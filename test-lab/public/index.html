@@ -963,16 +963,74 @@
   .excerpt.moved { border:1px dashed var(--warn); border-radius:10px; padding:10px 12px; margin-top:10px; }
   .excerpt.moved .eh { display:flex; gap:10px; justify-content:space-between; font-size:13px; }
   .excerpt.moved .moved-note { margin-top:6px; font-size:13px; color:var(--warn); }
+  /* ---- Areas: Home · Test new code · Test results · Live monitor ---- */
+  :root { --mon:#b4236b; --mon-soft:#fbe7f1; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --mon:#ff7ab8; --mon-soft:#3e1f33; } }
+  :root[data-theme="dark"] { --mon:#ff7ab8; --mon-soft:#3e1f33; }
+  .brand-btn { all:unset; cursor:pointer; font-weight:700; font-size:16px; letter-spacing:-.01em; }
+  .brand-btn:focus-visible { outline:2px solid var(--accent); outline-offset:4px; border-radius:4px; }
+  nav.areas { display:flex; gap:4px; padding:0; margin-left:12px; overflow:visible; flex-wrap:wrap; }
+  .area-tab { border:1px solid transparent; background:none; padding:6px 12px; border-radius:8px; cursor:pointer; font-size:13.5px; font-weight:600; color:var(--ink-2); }
+  .area-tab:hover { background:var(--surface-2); }
+  .area-tab.on { background:var(--accent-soft); border-color:var(--accent); color:var(--accent); }
+  .area-tab.live-tab.on { background:var(--mon-soft); border-color:var(--mon); color:var(--mon); }
+  #nav[hidden] { display:none; }
+  #nav { flex-wrap:wrap; }
+  #nav .nav-extras { display:flex; gap:2px; margin-left:auto; padding-left:10px; border-left:1px solid var(--line); }
+  #nav button.extra { color:var(--ink-2); }
+  #nav button.extra.on { color:var(--ink); border-bottom-color:var(--accent); font-weight:600; }
+  body[data-area="monitor"] header { border-bottom:3px solid var(--mon); }
+  /* Home */
+  .home-intro { max-width:1100px; margin:24px auto 22px; text-align:center; }
+  .home-intro h1 { font-size:26px; margin:0 0 6px; }
+  .home-intro p { margin:0; color:var(--muted); }
+  .home-grid { max-width:1100px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:18px; }
+  .home-card { all:unset; box-sizing:border-box; cursor:pointer; display:flex; flex-direction:column; gap:10px; padding:24px 24px 20px; border-radius:16px; background:var(--surface); border:1px solid var(--line); box-shadow:var(--shadow); min-height:260px; transition:border-color .15s, transform .15s; }
+  .home-card:hover, .home-card:focus-visible { border-color:var(--accent); transform:translateY(-2px); }
+  .home-card.live:hover, .home-card.live:focus-visible { border-color:var(--mon); }
+  .hc-icon { font-size:28px; line-height:1; }
+  .hc-title { font-size:20px; font-weight:700; color:var(--ink); }
+  .home-card.live .hc-title { color:var(--mon); }
+  .hc-what { color:var(--ink-2); font-size:14px; line-height:1.55; }
+  .hc-status { margin-top:auto; padding:10px 12px; border-radius:10px; background:var(--surface-2); font-size:13px; line-height:1.6; color:var(--ink-2); }
+  .hc-status code { font-size:12px; }
+  .hc-bad { color:var(--bad); } .hc-ok { color:var(--ok); } .hc-warn { color:var(--warn); font-weight:600; }
+  .hc-go { font-size:13px; font-weight:700; color:var(--accent); }
+  .home-card.live .hc-go { color:var(--mon); }
+  /* Area pages */
+  .area-head h1 { margin:0 0 6px; font-size:22px; }
+  .area-head p { margin:0; color:var(--ink-2); line-height:1.6; }
+  .area-head + * { margin-top:18px; }
+  #testView, #monView { max-width:1100px; margin:0 auto; }
+  #testView .ai-msg, #testView .code-steps { margin-top:14px; }
+  .tsteps { display:flex; flex-direction:column; gap:14px; margin-top:18px; }
+  .tstep { display:flex; gap:16px; padding:18px 20px; border-radius:14px; background:var(--surface); border:1px solid var(--line); box-shadow:var(--shadow); }
+  .tstep-n { flex:none; width:34px; height:34px; border-radius:50%; display:grid; place-items:center; font-weight:800; background:var(--accent); color:var(--accent-ink); }
+  .tstep.done .tstep-n { background:var(--ok); }
+  .tstep-b { flex:1; min-width:0; }
+  .tstep-b h3 { margin:4px 0 8px; font-size:16px; }
+  .tstep-b > p { margin:0 0 10px; }
+  .tstep .ai-keyrow { margin-top:6px; }
+  .tstep .ai-keyrow label { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; } .tstep .ai-keyrow label input, .rel-go label input { flex:none; width:auto; }
+  .tstep select { flex:1 1 260px; }
+  .tnow { display:flex; flex-direction:column; gap:2px; padding:10px 14px; border-radius:10px; background:var(--surface-2); border:1px solid var(--line); margin-bottom:10px; }
+  .tback { margin-top:12px !important; }
+  .tstep .rel-tiles { margin:8px 0 12px; }
+  /* Live monitor */
+  .live-head { border-top:4px solid var(--mon); }
+  .live-badge { display:inline-block; font-size:11px; font-weight:800; letter-spacing:.08em; color:var(--mon); background:var(--mon-soft); border:1px solid var(--mon); border-radius:999px; padding:2px 10px; margin-bottom:8px; }
 </style>
 </head>
 <body>
 <header>
   <div class="bar">
-    <span class="brand">Tri Coast Test Lab</span>
-    <button class="hbtn accent" id="presentBtn" title="Step through the issues one at a time, to present or review (keys: → next, ← back, Esc exit)">▶ Walkthrough</button>
-    <button class="hbtn navx" data-k="roles" title="Who can see and do what, for every role">👥 Roles</button>
-    <button class="hbtn navx" data-k="live" title="How the live app is connected: GitHub, Base44, the lead inbox and outside services">🌐 How it runs</button>
-    <button class="hbtn navx" data-k="releases" title="Every app code version tested here, and what changed between them">📦 Releases</button>
+    <button class="brand brand-btn" data-a="home" title="Home">Tri Coast Test Lab</button>
+    <nav class="areas" aria-label="Areas">
+      <button class="area-tab" data-a="home" title="Start here">🏠 Home</button>
+      <button class="area-tab" data-a="test" title="Pull a version of the app code from GitHub and test it">▶ Test new code</button>
+      <button class="area-tab" data-a="results" title="Every issue by stage, and what changed between code versions">📋 Test results</button>
+      <button class="area-tab live-tab" data-a="monitor" title="Look for real errors on the live system (read-only)">🩺 Live monitor</button>
+    </nav>
         <span class="grow"></span>
         <span class="conn-wrap"><button class="hbtn conn" id="connBtn" data-state="wait" title="Connections: click for details"><span class="cdot"></span><span id="connTxt">Checking…</span></button><div class="conn-pop" id="connPop" hidden></div></span>
     <span class="set-wrap"><button class="hbtn gear" id="setBtn" title="Settings" aria-label="Settings" aria-haspopup="true">⚙</button>
@@ -988,6 +1046,10 @@
 </header>
 
 <main>
+  <!-- Areas other than Test results (Home, Test new code, Live monitor) -->
+  <div data-area="home" hidden><div id="homeView"></div></div>
+  <div data-area="test" hidden><div id="testView"></div></div>
+  <div data-area="monitor" hidden><div id="monView"></div></div>
   <div id="twBar" hidden></div>
   <!-- ============================== LEADS ============================== -->
   <div data-stage="leads">
@@ -1239,7 +1301,6 @@
 
 <div id="pullAsk" hidden role="dialog" aria-label="Test the new code"><div class="tdlg"><div class="tdlg-h"><h2>📦 New app code loaded</h2><button class="btn" data-rel="later" title="Close">✕</button></div><div id="pullAskBody"></div><div class="pa-foot"><button class="btn primary" data-rel="test-now">▶ Test this code now</button><button class="btn" data-rel="later">Later</button><span class="hint">You can always start it from 📦 Releases.</span></div></div></div>
 <div id="relToast" hidden role="status"></div>
-<div id="codeDlg" hidden role="dialog" aria-label="App code"><div class="tdlg"><div class="tdlg-h"><h2>📦 App code</h2><span class="hint">Which version of the Tri Coast code the lab tests · pull branches from GitHub</span><button id="codeClose" class="btn" title="Close (Esc)">✕</button></div><div id="codeBody"></div></div></div>
 <div id="aiDlg" hidden role="dialog" aria-label="AI account"><div class="tdlg"><div class="tdlg-h"><h2>🤖 AI account</h2><span class="hint">Which Claude account the Test Lab’s AI buttons use</span><button id="aiClose" class="btn" title="Close (Esc)">✕</button></div><div id="aiBody"></div></div></div>
 <div id="termsDlg" hidden role="dialog" aria-label="Terms"><div class="tdlg"><div class="tdlg-h"><h2 id="termsTitle">Terms</h2><input id="termsQ" type="search" placeholder="Search a word, e.g. switched off"><button id="termsClose" class="btn" title="Close (Esc)">✕</button></div><div id="termsList"></div></div></div>
 <div id="present" hidden role="dialog" aria-label="Walkthrough">
@@ -1310,11 +1371,32 @@ applyTheme((() => { try { return localStorage.getItem('lab-theme') || 'auto'; } 
 // ---------------------------------------------------------------- navigation
 const stageData = (key) => (status?.stages || []).find((x) => x.key === key);
 const isReady = (s) => s.key === 'leads' || Boolean(stageData(s.key)?.cases?.length);
+// The page has four areas: Home, Test new code, Test results (the stages and everything
+// about past results) and Live monitor. `stage` is the page inside Test results.
+let area = 'home';
+const START_AREA = store.get('lab-after-pull') ? 'test' : 'home';
+const RESULT_EXTRAS = [['releases', '📦 Code versions', 'Every app code version tested here, and what changed between them'], ['roles', '👥 Roles', 'Who can see and do what, for every role'], ['live', '🌐 How it runs', 'How the live app is connected: GitHub, Base44, the lead inbox and outside services']];
+function showArea(a) {
+  if (typeof termWalk !== 'undefined' && termWalk && a !== 'results') endWalk();
+  area = a;
+  document.querySelectorAll('.area-tab').forEach((b) => b.classList.toggle('on', b.dataset.a === area));
+  document.body.dataset.area = area;
+  $('#nav').hidden = area !== 'results';
+  document.querySelectorAll('main > [data-area]').forEach((el) => { el.hidden = el.dataset.area !== area; });
+  if (area === 'results') { showStage(); return; }
+  document.querySelectorAll('main > [data-stage]').forEach((el) => { el.hidden = true; });
+  if (area === 'home') renderHome();
+  if (area === 'test') renderTestPage();
+  if (area === 'monitor') renderMonitor();
+  window.scrollTo({ top: 0 });
+}
 function renderNav() {
-  document.querySelectorAll('.navx').forEach((b) => b.classList.toggle('on', b.dataset.k === stage));
-  $('#nav').innerHTML = STAGES.map((s, i) => { const ok = isReady(s); return `<button data-k="${s.key}" class="${s.key === stage ? 'on' : ''} ${ok ? '' : 'soon'}"><span class="num">${i + 1}</span>${esc(s.name)}${ok ? '' : '<span class="soon-tag">soon</span>'}</button>`; }).join('');
+  const extras = `<span class="nav-extras">${RESULT_EXTRAS.map(([k, l, t]) => `<button data-k="${k}" class="extra ${k === stage ? 'on' : ''}" title="${esc(t)}">${l}</button>`).join('')}<button id="presentBtn" class="extra" title="Step through the issues one at a time, to present or review (keys: → next, ← back, Esc exit)">▶ Walkthrough</button></span>`;
+  $('#nav').innerHTML = STAGES.map((s, i) => { const ok = isReady(s); return `<button data-k="${s.key}" class="${s.key === stage ? 'on' : ''} ${ok ? '' : 'soon'}"><span class="num">${i + 1}</span>${esc(s.name)}${ok ? '': '<span class="soon-tag">soon</span>'}</button>`; }).join('') + extras;
 }
 function showStage() {
+  // Any page inside Test results: make sure that area is the one showing.
+  if (area !== 'results') { area = 'results'; document.querySelectorAll('.area-tab').forEach((b) => b.classList.toggle('on', b.dataset.a === area)); document.body.dataset.area = area; $('#nav').hidden = false; document.querySelectorAll('main > [data-area]').forEach((el) => { el.hidden = true; }); }
   renderNav();
   store.set('lab-stage', stage);
   document.querySelector('[data-stage=leads]').hidden = stage !== 'leads';
@@ -1337,8 +1419,10 @@ function showStage() {
   $('#sBlurb').textContent = sd.blurb || '';
   renderStageScore(); renderStageList(); renderStageDetail(); renderCoverage(stage, '#sCov'); renderRegisterCoverage(stage, '#sReg'); renderChips(stage);
 }
-$('#nav').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; stage = b.dataset.k; showStage(); };
-document.querySelectorAll('.navx').forEach((b) => { b.onclick = () => { if (typeof termWalk !== 'undefined' && termWalk) endWalk(); stage = b.dataset.k; showStage(); window.scrollTo({ top: 0 }); }; });
+$('#nav').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'presentBtn') { openPresent(); return; } if (typeof termWalk !== 'undefined' && termWalk) endWalk(); stage = b.dataset.k; showStage(); if (b.classList.contains('extra')) window.scrollTo({ top: 0 }); };
+// Area tabs and the brand (Home).
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && b.closest('header')) showArea(b.dataset.a); });
+// (Roles, How it runs, Code versions and Walkthrough are in the Test results row: see renderNav.)
 
 // ---------------------------------------------------------------- other stages
 const rk = (key, id) => `${key}:${id}`;               // result key (leads keep plain ids)
@@ -2560,35 +2644,60 @@ async function codeLoad() {
   const sub = $('#codeSetSub'); const r = codeInfo?.running;
   if (sub) sub.textContent = r ? `${r.label.replace(' (from GitHub)', '')} · ${r.short}` : 'Unknown';
 }
-function renderCodeDlg() {
-  const el = $('#codeBody'); if (!el) return;
-  const c = codeInfo; if (!c) { el.innerHTML = '<p class="hint">Loading…</p>'; return; }
+// ▶ Test new code: four steps on one page (source → pick a version → test it → what changed).
+function renderCodeDlg() { if (area === 'test') renderTestPage(); if (area === 'home') renderHome(); }
+function renderTestPage() {
+  const el = $('#testView'); if (!el) return;
+  const c = codeInfo;
+  if (!c) { el.innerHTML = '<div class="card pad">Loading…</div>'; codeLoad().then(() => { if (area === 'test' && codeInfo) renderTestPage(); }); return; }
+  if (!rel.runs) { relLoad().then(() => { if (area === 'test') renderTestPage(); }); }
   const r = c.running || c.now, n = c.now;
-  const fromGh = Boolean(r?.pulled);
   const busy = (k) => (codeBusy ? 'disabled' : '') + (codeBusy === k ? ' aria-busy="true"' : '');
   const last = c.last && Date.now() - Date.parse(c.last.at) < 10 * 60000 ? c.last : null;
   const branchOpts = (codeBranches || []).map((b) => `<option value="${esc(b.name)}"${b.name === r?.pulled ? ' selected' : ''}>${esc(b.name)} · ${esc(b.short)}</option>`).join('');
+  const runs = rel.runs || [];
+  const tested = runs.find((x) => x.code?.sha === r?.sha);
+  const j = rel.job;
+  const step = (n, title, done, body) => `<section class="tstep${done ? ' done' : ''}"><div class="tstep-n">${done ? '✓' : n}</div><div class="tstep-b"><h3>${title}</h3>${body}</div></section>`;
+  // Step 4: compare this code's latest run with the latest run of other code.
+  let changed = '<p class="hint">After step 3, this shows what is different from the code tested before.</p>';
+  if (tested) {
+    const prev = runs.find((x) => x.at < tested.at && x.code?.sha !== tested.code?.sha);
+    if (!prev) changed = `<p class="hint">This is the first code version tested here, so there is nothing to compare it with yet. It is the starting point for the next one.</p>`;
+    else if (rel.testCmp?.a === prev.id && rel.testCmp?.b === tested.id) {
+      const g = rel.testCmp.groups;
+      const tile = (k, label, cls) => `<a href="#" class="rel-tile t-${cls}${g[k].length ? '' : ' zero'}" data-cmp="${esc(prev.id)}|${esc(tested.id)}"><b>${g[k].length}</b><span>${label}</span></a>`;
+      changed = `<p class="hint">Compared with <b>${esc(prev.code?.label || '?')}</b> · <code>${esc(prev.code?.short || '')}</code> (tested ${esc(new Date(prev.at).toLocaleString())}).</p>
+        <div class="rel-tiles">${tile('newly_broken', 'Newly broken', 'bad')}${tile('fixed', 'Fixed', 'ok')}${tile('needs_update', 'Test needs updating', 'warn')}${tile('could_not_run', 'Could not run', 'warn')}${tile('still_broken', 'Still broken', 'none')}</div>
+        <button class="btn" data-cmp="${esc(prev.id)}|${esc(tested.id)}">See the full comparison →</button>`;
+    } else {
+      changed = '<p class="hint">Comparing…</p>';
+      api(`/api/runs/compare?a=${encodeURIComponent(prev.id)}&b=${encodeURIComponent(tested.id)}`).then((x) => { rel.testCmp = { a: prev.id, b: tested.id, groups: x.groups }; if (area === 'test') renderTestPage(); }).catch(() => {});
+    }
+  }
   el.innerHTML = `
-    <div class="ai-state ai-${n?.dirty ? 'warn' : 'ok'}"><b>Testing: ${esc(r?.label || '?')} · <code>${esc(r?.short || '')}</code></b><span>${esc(r?.subject || '')}${r?.date ? ' · ' + esc(new Date(r.date).toLocaleString()) : ''}</span>
-      <span class="hint">Both the Test Lab and the local app (127.0.0.1:5173) run this code, from the <code>repo</code> folder.${n?.dirty ? ` <b>${n.dirty} file(s) changed and not saved in git</b>: switching is blocked until they are committed or undone.` : ''}</span>
-      <span class="code-test"><button class="btn primary" data-rel="test-now">▶ Test this code</button><button class="btn" data-rel="go">📦 Releases and comparisons</button></span></div>
+    <div class="card pad area-head"><h1>▶ Test new code</h1><p>Load a version of the Tri Coast code from GitHub, run every test on it, and see what changed. Uses the test database only: the live system is never touched.</p></div>
     ${last && !last.ok ? `<div class="ai-msg ai-bad">The last switch did not finish: ${esc(last.error || 'unknown')}</div>` : ''}
     ${codeMsg ? `<div class="ai-msg ai-${codeMsg[0]}">${esc(codeMsg[1])}</div>` : ''}
     ${codeSteps ? `<ol class="code-steps">${codeSteps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
-    <div class="ai-opt">
-      <h3>1. GitHub repository</h3>
-      <p class="hint">The repository that holds the Tri Coast code. The lab only <b>downloads</b> from it, never uploads. For a private repository, GitHub’s own sign-in window opens the first time (it can open behind other windows).</p>
-      <div class="ai-keyrow"><input id="codeUrl" type="text" spellcheck="false" autocomplete="off" placeholder="https://github.com/your-name/tricoast-app" value="${esc(n?.url || '')}"><button class="btn" data-code="url" ${busy('url')}>${codeBusy === 'url' ? 'Connecting…' : n?.connected ? 'Save' : 'Connect'}</button></div>
-    </div>
-    <div class="ai-opt">
-      <h3>2. Pull a branch and test it</h3>
-      <p class="hint">Downloads the branch into the <code>repo</code> folder, installs its libraries if they differ, and restarts the app and the Test Lab on it. Then run tests as usual (Reproduce, or ▶ Run every issue in the ⓘ panel of each stage). Every result remembers which code it came from.</p>
-      <div class="ai-keyrow">${codeBranches ? `<select id="codeBranch">${branchOpts || '<option value="">No branches found</option>'}</select><button class="btn primary" data-code="switch" ${busy('switch')} ${n?.dirty || !branchOpts ? 'disabled' : ''}>${codeBusy === 'switch' ? 'Switching…' : 'Pull &amp; switch'}</button>` : ''}<button class="btn" data-code="branches" ${busy('branches')} ${n?.connected ? '' : 'disabled'}>${codeBusy === 'branches' ? 'Asking GitHub…' : codeBranches ? 'Refresh list' : 'Show branches'}</button></div>
-    </div>
-    ${n?.home && n.branch !== n.home ? `<div class="ai-opt"><h3>3. Back to your own working code</h3><p class="hint">Return the <code>repo</code> folder to your working branch <b>${esc(n.home)}</b>, as it was before the first pull.</p><div class="ai-keyrow"><button class="btn" data-code="home" ${busy('home')} ${n.dirty ? 'disabled' : ''}>Back to ${esc(n.home)}</button></div></div>` : ''}
-    `;
+    <div class="tsteps">
+    ${step(1, 'Where the code comes from', n?.connected, `
+      <p class="hint">The GitHub repository that holds the Tri Coast code. The lab only <b>downloads</b> from it, never uploads. For a private repository, GitHub’s own sign-in window opens the first time (it can open behind other windows).</p>
+      <div class="ai-keyrow"><input id="codeUrl" type="text" spellcheck="false" autocomplete="off" placeholder="https://github.com/your-name/tricoast-app" value="${esc(n?.url || '')}"><button class="btn" data-code="url" ${busy('url')}>${codeBusy === 'url' ? 'Connecting…' : n?.connected ? 'Save' : 'Connect'}</button></div>`)}
+    ${step(2, 'Pick a version and load it', false, `
+      <div class="tnow"><span class="hint">Loaded now</span><b>${esc(r?.label || '?')} · <code>${esc(r?.short || '')}</code></b><span class="hint">${esc(r?.subject || '')}${r?.date ? ' · ' + esc(new Date(r.date).toLocaleString()) : ''}</span></div>
+      ${n?.dirty ? `<div class="ai-msg ai-bad">${n.dirty} file(s) in the repo folder are changed and not saved in git: loading another version is blocked until they are committed or undone.</div>` : ''}
+      <p class="hint">Loading a version downloads it into the <code>repo</code> folder, installs its libraries if they differ, and restarts the app and the Test Lab on it (20 seconds, or a few minutes when libraries change). Test branches must be based on <b>stage1-and-coverage</b>.</p>
+      <div class="ai-keyrow">${codeBranches ? `<select id="codeBranch">${branchOpts || '<option value="">No branches found</option>'}</select><button class="btn primary" data-code="switch" ${busy('switch')} ${n?.dirty || !branchOpts ? 'disabled' : ''}>${codeBusy === 'switch' ? 'Loading…' : 'Load this version'}</button>` : ''}<button class="btn" data-code="branches" ${busy('branches')} ${n?.connected ? '' : 'disabled'}>${codeBusy === 'branches' ? 'Asking GitHub…' : codeBranches ? 'Refresh list' : 'Show versions on GitHub'}</button></div>
+      ${n?.home && n.branch !== n.home ? `<div class="ai-keyrow tback"><button class="btn" data-code="home" ${busy('home')} ${n.dirty ? 'disabled' : ''}>↩ Back to my working code (${esc(n.home)})</button></div>` : ''}`)}
+    ${step(3, 'Test it', Boolean(tested) && !j?.running, `
+      ${tested ? `<p class="hint">✓ This code was tested ${esc(new Date(tested.at).toLocaleString())}: ${problems(tested.counts)} problems, ${tested.counts?.['Not reproduced'] || 0} working, ${tested.counts?.['Test error'] || 0} test errors. You can test it again.</p>` : '<p class="hint">Runs every test (375) on the loaded code, about 3 minutes. The result is saved as a code version and, for code from GitHub, uploaded to the tricoast-lab repository.</p>'}
+      <div class="ai-keyrow"><button class="btn primary" data-rel="test-here" ${j?.running ? 'disabled' : ''}>${j?.running ? 'Testing…' : tested ? '▶ Test again' : '▶ Test this code'}</button><label class="hint"><input type="checkbox" id="relAi" ${rel.ai ? 'checked' : ''} ${status?.sonnet?.available ? '' : 'disabled'}> include the 3 real-AI tests</label></div>
+      ${relJobHtml(j)}`)}
+    ${step(4, 'What changed', false, changed)}
+    </div>`;
 }
-async function openCodeDlg() { $('#codeDlg').hidden = false; codeMsg = null; codeSteps = null; renderCodeDlg(); await codeLoad(); renderCodeDlg(); }
+async function openCodeDlg() { codeMsg = null; codeSteps = null; showArea('test'); await codeLoad(); renderTestPage(); }
 // After a switch the lab restarts: wait for it to answer with the new code, then reload the page.
 async function waitForLab(before) {
   const until = Date.now() + 15 * 60000; let down = false;
@@ -2603,27 +2712,23 @@ async function codeAct(k) {
   const br = k === 'switch' ? ($('#codeBranch')?.value || '') : '';
   codeBusy = k; codeMsg = null; renderCodeDlg();
   try {
-    if (k === 'url') { await api('/api/code/url', { url: urlIn }); codeMsg = ['ok', 'Saved. Press “Show branches” to see what is on GitHub.']; }
-    if (k === 'branches') { codeBranches = (await api('/api/code/branches', {})).branches; codeMsg = ['ok', `${codeBranches.length} branch(es) on GitHub.`]; }
+    if (k === 'url') { await api('/api/code/url', { url: urlIn }); codeMsg = ['ok', 'Saved. Press “Show versions on GitHub” to see what is there.']; }
+    if (k === 'branches') { codeBranches = (await api('/api/code/branches', {})).branches; codeMsg = ['ok', `${codeBranches.length} version(s) (branches) on GitHub.`]; }
     if (k === 'switch' || k === 'home') {
       const before = codeInfo?.running?.short;
       store.set('lab-after-pull', { from: before }); // after the reload, offer "Test this code"
       const r = await api('/api/code/switch', k === 'home' ? { home: true } : { branch: br });
-      codeSteps = r.steps; codeMsg = ['ok', 'Switching… the page reloads by itself when the lab is back.'];
+      codeSteps = r.steps; codeMsg = ['ok', 'Loading… the page reloads by itself when the lab is back.'];
       codeBusy = k; renderCodeDlg(); waitForLab(before); return;
     }
-  } catch (e) { codeMsg = ['bad', e.message]; }
+  } catch (e) { codeMsg = ['bad', e.message]; if (k === 'switch' || k === 'home') store.set('lab-after-pull', null); }
   codeBusy = ''; await codeLoad(); renderCodeDlg();
 }
 document.addEventListener('click', (e) => {
   if (e.target.closest('#codeBtn')) { $('#setPop').hidden = true; $('#setBtn').classList.remove('on'); openCodeDlg(); return; }
-  if (e.target.id === 'codeDlg' || e.target.closest('#codeClose')) { if (!codeBusy) $('#codeDlg').hidden = true; return; }
   const b = e.target.closest('[data-code]'); if (b && !b.disabled) codeAct(b.dataset.code);
 });
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !$('#codeDlg').hidden && !codeBusy) $('#codeDlg').hidden = true;
-  if (e.key === 'Enter' && e.target.id === 'codeUrl') codeAct('url');
-});
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'codeUrl') codeAct('url'); });
 codeLoad();
 
 // ---------------------------------------------------------------- 📦 Releases: "Test this code" runs and comparisons
@@ -2664,7 +2769,7 @@ function renderReleases() {
   const runs = rel.runs, cur = rel.current, j = rel.job;
   const curRun = runs.find((r) => r.code?.sha === cur?.sha);
   const opt = (sel) => runs.map((r) => `<option value="${esc(r.id)}"${r.id === sel ? ' selected' : ''}>${esc(runLabel(r))}</option>`).join('');
-  let h = `<div class="card pad rel-head"><div><h2>📦 Releases</h2><p class="hint">Every version of the app code tested here. Pull code in ⚙ Settings → 📦 App code, press <b>Test this code</b>, then compare it with an earlier version.</p></div>
+  let h = `<div class="card pad rel-head"><div><h2>📦 Code versions</h2><p class="hint">Every version of the app code tested here. Load and test a new one in <b>▶ Test new code</b>, then compare it with an earlier version below.</p></div>
     <div class="rel-now"><div><span class="hint">Code loaded now</span><b>${esc(cur?.label || '?')} · <code>${esc(cur?.short || '')}</code></b><span class="hint">${curRun ? `Tested ${esc(new Date(curRun.at).toLocaleString())}` : 'Not tested yet as a whole'}</span></div>
       <div class="rel-go"><button class="btn primary" data-rel="test" ${j?.running ? 'disabled' : ''}>${j?.running ? 'Testing…' : '▶ Test this code'}</button><label class="hint"><input type="checkbox" id="relAi" ${rel.ai ? 'checked' : ''} ${status?.sonnet?.available ? '' : 'disabled'}> include the 3 real-AI tests</label><span class="hint">All tests, about 4 minutes. Uses the test database only.</span></div></div>
     ${relJobHtml(j)}${rel.err ? `<div class="ai-msg ai-bad">${esc(rel.err)}</div>` : ''}</div>`;
@@ -2697,17 +2802,19 @@ function renderReleases() {
 }
 // Progress while a full run is going (any page): a small bar bottom-right; the Releases page updates too.
 let relPoll = null;
+// Redraw whichever page shows run progress: Code versions, Test new code or Home.
+function relViews() { if (area === 'results' && stage === 'releases') renderReleases(); if (area === 'test') renderTestPage(); if (area === 'home') renderHome(); }
 function relTrack() {
   if (relPoll) return;
   relPoll = setInterval(async () => {
     let j = null; try { j = (await api('/api/code/test-all')).job; } catch { return; }
     rel.job = j;
     const t = $('#relToast');
-    if (j?.running) { t.hidden = false; t.innerHTML = `<b>Testing this code</b> · ${esc(j.part)} · ${j.done}/${j.total}<div class="cbar"><i style="width:${j.total ? Math.round((j.done / j.total) * 100) : 0}%"></i></div>`; if (stage === 'releases') renderReleases(); return; }
+    if (j?.running) { t.hidden = false; t.innerHTML = `<b>Testing this code</b> · ${esc(j.part)} · ${j.done}/${j.total}<div class="cbar"><i style="width:${j.total ? Math.round((j.done / j.total) * 100) : 0}%"></i></div>`; relViews(); return; }
     const up = j?.upload;
     const upText = !up ? '' : up === 'uploading' ? '<div class="hint">Saving the results to GitHub (tricoast-lab)…</div>' : up === 'uploaded' ? '<div class="hint">✓ Results saved to GitHub (tricoast-lab)</div>' : `<div class="hint">Results: ${esc(up)}</div>`;
     t.hidden = false; t.innerHTML = j?.error ? `<b>Full run stopped</b> · ${esc(j.error)}` : `<b>✓ Code tested</b> · ${j?.total || ''} tests · <a href="#" data-rel="show">See the comparison</a>${upText}`;
-    if (!rel.shownDone) { rel.shownDone = true; rel.runs = null; rel.b = j?.runId || ''; rel.a = ''; await refresh?.(); if (stage === 'releases') renderReleases(); }
+    if (!rel.shownDone) { rel.shownDone = true; rel.testCmp = null; rel.runs = null; rel.b = j?.runId || ''; rel.a = ''; await refresh?.(); relViews(); }
     if (up === 'uploading') return; // keep watching until the upload is done
     clearInterval(relPoll); relPoll = null; rel.shownDone = false;
     setTimeout(() => { t.hidden = true; }, 20000);
@@ -2716,19 +2823,21 @@ function relTrack() {
 async function relStart() {
   rel.ai = Boolean($('#relAi')?.checked);
   try { const r = await api('/api/code/test-all', { withSonnet: rel.ai }); rel.job = r.job; rel.shownDone = false; relTrack(); } catch (e) { rel.err = e.message; }
-  if (stage === 'releases') renderReleases();
+  relViews();
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-rel]');
   if (b) {
     e.preventDefault();
-    if (b.dataset.rel === 'test') relStart();
-    if (b.dataset.rel === 'show' || b.dataset.rel === 'go') { $('#pullAsk').hidden = true; $('#codeDlg').hidden = true; stage = 'releases'; showStage(); window.scrollTo({ top: 0 }); }
-    if (b.dataset.rel === 'test-now') { $('#pullAsk').hidden = true; $('#codeDlg').hidden = true; stage = 'releases'; showStage(); relStart(); }
+    if (b.dataset.rel === 'test' || b.dataset.rel === 'test-here') relStart();
+    if (b.dataset.rel === 'show' || b.dataset.rel === 'go') { $('#pullAsk').hidden = true; stage = 'releases'; showStage(); window.scrollTo({ top: 0 }); }
+    if (b.dataset.rel === 'test-now') { $('#pullAsk').hidden = true; showArea('test'); relStart(); }
     if (b.dataset.rel === 'later') $('#pullAsk').hidden = true;
     return;
   }
   const o = e.target.closest('[data-open]'); if (o && o.closest('#relView')) openTest(o.dataset.open);
+  // Step 4 of Test new code: open the full comparison of these two runs.
+  const cmp = e.target.closest('[data-cmp]'); if (cmp) { e.preventDefault(); const [a, bb] = cmp.dataset.cmp.split('|'); rel.a = a; rel.b = bb; rel.cmp = null; stage = 'releases'; showStage(); relLoad().then(renderReleases); window.scrollTo({ top: 0 }); }
 });
 document.addEventListener('change', async (e) => {
   if (e.target.id === 'relA' || e.target.id === 'relB') { rel[e.target.id === 'relA' ? 'a' : 'b'] = e.target.value; rel.cmp = null; renderReleases(); await relLoad(); renderReleases(); }
@@ -2743,6 +2852,35 @@ document.addEventListener('change', async (e) => {
   $('#pullAsk').hidden = false;
 })();
 api('/api/code/test-all').then((r) => { if (r.job?.running) { rel.job = r.job; relTrack(); } }).catch(() => {});
+
+// ---------------------------------------------------------------- 🏠 Home: three ways in
+function renderHome() {
+  const el = $('#homeView'); if (!el) return;
+  if (!codeInfo) codeLoad().then(() => { if (area === 'home') renderHome(); });
+  if (!rel.runs) relLoad().then(() => { if (area === 'home') renderHome(); });
+  const r = codeInfo?.running, runs = rel.runs || [], j = rel.job;
+  const tested = r && runs.find((x) => x.code?.sha === r.sha);
+  const lastRun = runs[0];
+  const card = (a, icon, title, what, status, cls = '') => `<button class="home-card ${cls}" data-go="${a}"><span class="hc-icon">${icon}</span><span class="hc-title">${title}</span><span class="hc-what">${what}</span><span class="hc-status">${status}</span><span class="hc-go">Open →</span></button>`;
+  const testStatus = !r ? 'Loading…' : `Loaded: <b>${esc(r.label)}</b> · <code>${esc(r.short)}</code><br>${j?.running ? `Testing now: ${j.done} of ${j.total}` : tested ? `Tested ${esc(new Date(tested.at).toLocaleDateString())}` : '<span class="hc-warn">Not tested yet</span>'}`;
+  const resStatus = !rel.runs ? 'Loading…' : lastRun ? `Latest run: <b class="hc-bad">${problems(lastRun.counts)} problems</b> · <b class="hc-ok">${lastRun.counts?.['Not reproduced'] || 0} working</b><br>${runs.length} test run${runs.length === 1 ? '' : 's'} · ${new Set(runs.map((x) => x.code?.sha)).size} code version${new Set(runs.map((x) => x.code?.sha)).size === 1 ? '' : 's'} tested` : 'No full test runs yet';
+  const monStatus = mon.last ? `Last check ${esc(new Date(mon.last.at).toLocaleString())}<br>${mon.last.problems} problem${mon.last.problems === 1 ? '' : 's'} found` : 'Not run yet';
+  el.innerHTML = `
+    <div class="home-intro"><h1>What do you want to do?</h1><p>The Test Lab runs the real Tri Coast code on fake data to find problems, and (read-only) checks the live system for real errors.</p></div>
+    <div class="home-grid">
+      ${card('test', '▶', 'Test new code', 'Load a version of the code from GitHub, test it, and see what got fixed or newly broke.', testStatus)}
+      ${card('results', '📋', 'Test results', 'Every issue found, stage by stage, and how results changed between code versions.', resStatus)}
+      ${card('monitor', '🩺', 'Live monitor', 'Look for real errors on the live system: backups, leads, payments, roles. Read-only.', monStatus, 'live')}
+    </div>`;
+}
+document.addEventListener('click', (e) => { const g = e.target.closest('[data-go]'); if (g && g.closest('#homeView')) showArea(g.dataset.go); });
+
+// ---------------------------------------------------------------- 🩺 Live monitor (read-only checks on the live system)
+let mon = { last: null };
+function renderMonitor() {
+  const el = $('#monView'); if (!el) return;
+  el.innerHTML = `<div class="card pad area-head live-head"><span class="live-badge">LIVE · read-only</span><h1>🩺 Live monitor</h1><p>Read-only checks on the real Tri Coast system, to find real errors: backups, lead numbers, contract locks and payment schedules, roles, and whether the automations run. Only counts and record IDs are shown: never names, emails, phones or addresses.</p><p class="hint">Being built: connection test next.</p></div>`;
+}
 // ---------------------------------------------------------------- presentation mode
 // Slides: one test each. Playlist saved in localStorage ('lab-present-list'): ["stage|id", ...].
 const pv = { list: [], i: 0, reveal: Infinity, busy: false };
@@ -2997,7 +3135,7 @@ document.addEventListener('click', (e) => {
   if (b && !$('#present').hidden) { pvSide = pvSide === b.dataset.pvs ? '' : b.dataset.pvs; store.set('lab-present-side', pvSide); renderPvSide(); return; }
   if (e.target.closest('#pvOpen')) { const d = slideData(); if (!d) return; const key = resKey(d.stage, d.c.id); closePresent(); openTest(key.includes(':') ? key : key); window.scrollTo({ top: 0 }); }
 });
-$('#presentBtn').onclick = openPresent;
+// Walkthrough opens from the Test results row (#nav click handler).
 $('#pvExit').onclick = closePresent;
 $('#pvNextIssue').onclick = pvNextIssue;
 $('#pvPrev').onclick = pvPrev;
@@ -3017,6 +3155,7 @@ document.addEventListener('keydown', (e) => {
 // ---------------------------------------------------------------- start
 // Present waits for this: tests, results, realness (vulnerability marks) and stories all loaded.
 let labIsReady = false, markLabReady;
+showArea(START_AREA); // first paint: Home (data fills in when it arrives)
 const labReady = new Promise((r) => { markLabReady = () => { labIsReady = true; r(); }; });
 (async () => {
   renderNav();
@@ -3027,8 +3166,8 @@ const labReady = new Promise((r) => { markLabReady = () => { labIsReady = true; 
   await loadGlossary();
   await refresh();
   stage = store.get('lab-stage') || 'leads';
-  if (stage !== 'roles' && stage !== 'live' && !STAGES.some((x) => x.key === stage)) stage = 'leads';
-  showStage();
+  if (stage !== 'roles' && stage !== 'live' && stage !== 'releases' && !STAGES.some((x) => x.key === stage)) stage = 'leads';
+  showArea(area); // redraw the area shown since the page opened (Home, or Test new code right after a pull)
   fillForm(status.defaults);
   $('#scenarios').innerHTML = Object.entries(status.scenarios).map(([k, s]) => `<button data-s="${k}">${esc(s.label)}</button>`).join('');
   $('#behaviour').innerHTML = Object.entries(status.scripted_behaviours).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
