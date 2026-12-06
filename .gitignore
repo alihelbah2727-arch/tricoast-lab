@@ -36,3 +36,7 @@ desktop.ini
 
 # Saved test results: they contain the addresses the app tried to email (real staff / admin), and are recreated by running the tests.
 /test-lab/results/latest.json
+
+# Base44 live access token (read-only) and any other local secret files: never upload.
+/test-lab/*.local.*
+/test-lab/base44-token*
