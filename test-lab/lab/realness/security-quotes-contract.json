@@ -1,0 +1,52 @@
+{
+ "quotes:QX01": {
+  "kind": "now",
+  "misuse": true,
+  "how": "The function is live and is what the New Quote dialog uses, so it answers today; it has no login check of its own, and it hands back the quote id and copies the access codes whether a rep or a stranger asks. It only happens if someone sends the request on purpose. Check on live that Base44 lets a request with no login reach it, and that the customer-quote answer really contains lockbox_code."
+ },
+ "quotes:QX02": {
+  "kind": "now",
+  "misuse": true,
+  "how": "All three sending functions are live and used by the send dialogs every day; the only check is that someone is signed in, so any account, including an outside subcontractor login, can text any numbers. It takes a deliberate hand-made request. Check on live whether the Twilio account limits destination countries or has a spending cap."
+ },
+ "quotes:QX03": {
+  "kind": "now",
+  "misuse": true,
+  "how": "The rename function is live (its automation runs whenever a customer is renamed) and has no login check, and the customer id it needs comes back from the customer-quote data for any quote id. Only someone doing it on purpose would call it. Check on live that your quotes carry a customer id and that the customer-quote answer includes it."
+ },
+ "quotes:QX04": {
+  "kind": "now",
+  "misuse": true,
+  "how": "The tracked PDF link function is deployed and answers anyone with a quote id, so every opening pays for a PDF today — although no screen or email the app sends currently uses this link, so normal use does not hit it. Check on live whether the PDF plan bills per document or caps per month, and whether Base44 limits how often a function can be called without a login."
+ },
+ "quotes:QX05": {
+  "kind": "unsure",
+  "misuse": true,
+  "how": "The public function needs nothing but a quote id and tells the caller when an id is wrong, which is live today. Whether neighbouring ids can really be worked out depends on how Base44 builds its record numbers and whether it limits repeated attempts — only the live system can show that. Compare the ids of two quotes created minutes apart on live."
+ },
+ "quotes:QX06": {
+  "kind": "now",
+  "misuse": true,
+  "how": "Saved signatures are live: the rule lets any login create one, the lookup is by email address only, and every quote, contract, scope and automatic follow-up email uses it. It takes a deliberate hand-made save. Check on live which signature Base44 returns first when the staff member already has one of their own (if they have none, a planted one is the only row there is)."
+ },
+ "quotes:QX07": {
+  "kind": "now",
+  "misuse": true,
+  "how": "The suggestion screen and the notify function are both live and in daily use, the data rule lets any login create a suggestion, and the function has no login check and no record of having sent, so repeats work today. It takes a deliberate hand-made request. Check on live that the admin's mail reader shows the planted text as a link."
+ },
+ "contract:CX01": {
+  "kind": "now",
+  "misuse": true,
+  "how": "Both functions are live: the contract PDF one is what the customer page and the email previews call (no login), and the scope PDF one is used by the scheduling screens (any login). Every call pays for a document today. It takes a deliberate loop to run the bill up. Check on live what the PDF plan allows per month and what going over it costs."
+ },
+ "contract:CX02": {
+  "kind": "now",
+  "misuse": true,
+  "how": "The filing function is live and runs from the 'quote sold' automation, and it also answers a direct request with a quote id and no login, with nothing recording that it already ran. It takes a deliberate hand-made request to repeat it. Check on live whether re-uploading the same file names is refused or simply replaces them."
+ },
+ "contract:CX03": {
+  "kind": "now",
+  "misuse": true,
+  "how": "Attachment rows are live and the rule lets any login create one; the filing job fetches whatever address the row names and uploads it into the customer's folder. It takes a deliberate hand-made row plus the filing call. Check on live that a subcontractor account really can create an attachment row through the app's data interface, and whether Base44's functions can reach addresses inside a network."
+ }
+}

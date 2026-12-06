@@ -1,0 +1,74 @@
+{
+ "materials:MX01": {
+  "real_life": "After a bathroom job for Pat Example (store 7001) is sold and the deposit clears, the app starts an AI helper, the Rough Materials Advisor, that works out the full shopping list and prices it. That is a long, paid AI job, meant to run once per job.",
+  "goes_wrong": "The function that starts it never checks who is asking. A stranger who knows the app's address and a job id (every customer has one in their quote link) can send a bare request and start the advisor on any job, even a cancelled one, and start it again every time the last run finishes.",
+  "costs": "Every run is paid AI time. A stranger can run it over and over, and each finished run wipes and rewrites the job's rough lines on the purchase order, so purchasing's own edits can be lost.",
+  "who": "Anyone on the internet who knows the app's address and a job id, no login needed.",
+  "words": [["Rough Materials Advisor", "The AI helper that builds and prices a sold job's rough shopping list."], ["Manual generate", "A plain 'make the list' request that skips the safety checks the automatic runs use."]],
+  "checked": "The lab called the start function with no login on a cancelled job that already had a list; it started a new advisor run, re-used the run while it was going, and started a second run after the first finished. The lab records the advisor conversation but does not run the AI, so the credit cost and whether the advisor then overwrites the order are from reading the code and need a live check."
+ },
+ "materials:MX02": {
+  "real_life": "Purchasing turns a purchase order into a PDF through an outside service (DocRaptor) and downloads it to send to a supplier.",
+  "goes_wrong": "The PDF function only checks that you are logged in. Any account, even a subcontractor's, can send it any page content, not just a real PO, and get back a billed PDF stored at a public link.",
+  "costs": "The DocRaptor bill grows with each call, and anyone can create permanent company-hosted PDF files with content they choose.",
+  "who": "Anyone with a login to the app, whatever their role, including subcontractor accounts.",
+  "words": [["DocRaptor", "The paid outside service that turns a page into a PDF."], ["Public link", "A web address that anyone can open without logging in."]],
+  "checked": "The lab, signed in as a subcontractor, sent three pages of made-up content and got three billed PDFs back at public links, with no limit. The DocRaptor call is a lab stand-in; the per-document cost needs the live plan."
+ },
+ "materials:MX03": {
+  "real_life": "Site photos and drawings on a job help the AI advisor work out the materials; it is told to read them and add any fixtures or sizes they show.",
+  "goes_wrong": "Any account can add a 'photo' to any job, pointing at a picture anywhere on the internet. The advisor's photo reader sends every photo to the vision AI, one paid read each, with no limit, and the advisor follows what the picture says.",
+  "costs": "A picture whose text asks for extra materials can change what gets ordered; hundreds of fake photos turn one advisor run into hundreds of paid AI image reads. The outside picture host also learns when the job is being worked on.",
+  "who": "Anyone with a login to the app, whatever their role, including subcontractor accounts.",
+  "words": [["Vision AI", "An AI that looks at a picture and describes it."], ["Prompt injection", "Hiding instructions inside content the AI reads (here a photo) so it does what the outsider wrote."]],
+  "checked": "The lab, as a subcontractor, added 50 'photo' attachments to a job pointing at outside web addresses, then ran the photo reader as the PM: 50 attachments, 50 AI image reads. The AI answer is scripted, so whether the real vision AI copies text from a picture and the advisor then adds the items needs a live run."
+ },
+ "materials:MX04": {
+  "real_life": "The app keeps a history of who changed each material line and each quote, and emails purchasing a digest of the day's material changes every evening.",
+  "goes_wrong": "The two functions that write this history trust the request for everything, including who did it. With no login, anyone can write a fake 'material added' or 'status changed' entry under a real staff member's name, and a fake material change goes into the evening email to purchasing with its text (links included) pasted in as is.",
+  "costs": "Purchasing can get links or false 'removed' notices inside a trusted company email, and the job history can no longer prove who changed what, which matters in commission, refund and customer disputes.",
+  "who": "Anyone on the internet who knows the app's address and a job's id, no login needed (for the daily email, a sold job's id). Any login can also do it directly.",
+  "words": [["Audit trail forgery", "Writing fake 'who did what' history so the record can't be trusted."], ["Daily digest", "The 5 pm email to purchasing listing a sold job's material changes."]],
+  "checked": "The lab, with no login, wrote a fake material 'add' (with a link) and 'remove' under a sales manager's name, and a fake Sold-to-Cancelled status change under the same name; both showed in the history by that manager, and the evening email to both purchasing users carried the clickable link and the 'Removed DENSSHIELD' line."
+ },
+ "materials:MX05": {
+  "real_life": "When a project manager is assigned after the deposit clears, the app emails them that the rough materials list is ready for review, from the company address noreply@tricoast-os.com.",
+  "goes_wrong": "The email step checks only that the job really has its deposit verified and a rough list. The recipient address and all the email text come from the request, so a stranger with a sold job's id can make the company email any address with content and links they choose.",
+  "costs": "The company can be made to send email to anyone from its own domain (an open mail relay), copies go to the company CC list, logs look normal, and heavy use hurts the domain's reputation so real quotes and contracts start landing in spam.",
+  "who": "Anyone on the internet who knows the app's address and a sold job's id, no login needed.",
+  "words": [["Open mail relay", "A system that will send email for anyone, to any address, with content they choose, using the company's name."], ["CC list", "The fixed set of company addresses copied on these notices."]],
+  "checked": "The lab, with no login, sent the notice twice to an outside address with a link in the customer-name field; both went out from noreply@tricoast-os.com with the link, each copied to the CC address, and each wrote an EmailLog row marked success. The send is blocked in the lab; whether it leaves on live depends on the Resend key being set there."
+ },
+ "materials:MX06": {
+  "real_life": "Scheduling sets a customer's delivery date on a job; the app copies it onto the job's material orders so the Purchasing hub shows the 'Expected' date, and emails purchasing.",
+  "goes_wrong": "The function only checks that you are logged in. Any account, even a subcontractor's, can set a new delivery date on any job; the app rewrites every material order with full access, going around the order's own rule that only admin, purchasing and scheduling may change it.",
+  "costs": "Delivery dates can be moved quietly on any job, so materials get ordered late or early and crews arrive to no materials, with a believable email to purchasing. The change is not recorded against who made it.",
+  "who": "Anyone with a login to the app, whatever their role, including subcontractor accounts.",
+  "words": [["Material order", "The job's purchase order record; its 'Expected' date drives when materials are bought."], ["Data rule", "The entity rule that says which roles may change a record directly."]],
+  "checked": "The lab, as a subcontractor, moved both of a job's material orders to a new date and purchasing got the email; the lab also checked the material order's own rule and confirmed a direct edit by that subcontractor would be refused — the function goes around the rule."
+ },
+ "materials:MX07": {
+  "real_life": "On a material line, staff search for a Home Depot product to pick its name, SKU and price. homedepot.ca blocks the app, so the search falls back to a paid AI internet search.",
+  "goes_wrong": "The search only checks that you are logged in, with no limit. Any account can call it in a loop, and each call that falls back makes a paid AI call.",
+  "costs": "Paid AI credits can be drained by any account simply by calling the search over and over.",
+  "who": "Anyone with a login to the app, whatever their role, including subcontractor accounts.",
+  "words": [["AI internet search", "A paid AI call that searches the web when the direct scrape is blocked."]],
+  "checked": "The lab, as a subcontractor with homedepot.ca answering 'blocked', called the search five times and counted five paid AI calls. How often the live scrape is blocked (and so how often a normal user triggers the AI path) needs a live check."
+ },
+ "scheduling:SX01": {
+  "real_life": "When a sold job's work changes after the sale, staff flag a 'scope change'; the app tells scheduling and admins and has the AI work out the extra materials to add to the order.",
+  "goes_wrong": "The flag function trusts the request for everything, with no login. A stranger with a job id can write a fake scope-change note (with links) under any name; the app emails scheduling and admins with the note pasted in as is, and the AI reads the note and appends its extra materials to the job's purchase order.",
+  "costs": "A stranger can steer what Tri Coast orders for a real job, start paid AI runs, and send company-branded email with their own links to staff. The history names whoever the sender chooses.",
+  "who": "Anyone on the internet who knows the app's address and a quote id, no login needed.",
+  "words": [["Scope change", "A change to a sold job's work after the sale; triggers a small 'delta' materials list."], ["Delta list", "The extra-only materials the AI adds for a scope change, appended to the order."]],
+  "checked": "The lab, with no login, flagged a scope change on a sold job with a note containing a link, under 'ceo@example.test'; the note was saved on the job, three scheduling/admin emails went out with the raw link, and firing the scope-change automation ran the delta AI (scripted) on the note and appended a new rough line to the order. What the real AI adds from an injected note needs a live run."
+ },
+ "scheduling:SX02": {
+  "real_life": "The consultant route map plots each consultant's site visits and draws the driving routes between them, using the free OpenStreetMap service to turn addresses into map points and the free OSRM server to work out the routes.",
+  "goes_wrong": "The map function has no login check, and addresses that fail to resolve are never remembered, so the same look-ups repeat on every single call. Anyone can call it over and over, hammering the free services under the app's own name.",
+  "costs": "OpenStreetMap allows about one request a second and blocks clients that abuse them. If they block the app, new leads can't be mapped and the AI phone agent's availability check and booking, which use the same geocoder, can fail to book customer visits.",
+  "who": "Anyone on the internet who knows the app's address, no login needed.",
+  "words": [["Geocoding", "Turning a street address into map coordinates."], ["OpenStreetMap / OSRM", "Free public map and routing services the app uses, with fair-use limits."]],
+  "checked": "This is a code test with the two map services stubbed and counted; no real request was made. Two no-login calls each made the same 24 OpenStreetMap look-ups (failures not cached) and asked OSRM for the one route each time. How many live addresses fail, and whether the services have blocked the app, need a live check."
+ }
+}

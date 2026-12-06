@@ -1,0 +1,86 @@
+{
+ "leads:LX01": {
+  "real_life": "A Home Depot lead for Pat Example arrives at store 7001 and is given to Sam the rep. Sam is busy and has not called yet. Normally, after 24 hours Sam gets a nudge, after 5 days the sales manager gets a \"stuck in New\" alert, and the AI caller would also try Pat.",
+  "goes_wrong": "A stranger with no login first asks the app's open nudge \"trial run\" for the list of waiting leads (it gives their ids), then tells the app \"a call was logged on Pat's lead\". The app does not check who is asking or whether a call exists, and moves Pat's lead to In Progress.",
+  "costs": "Pat's lead drops out of the nudge, the stuck-in-New alert and the AI call queue. Nobody calls Pat, and Pat books with a competitor. Done to many leads, a whole store's fresh leads can go cold without anyone noticing.",
+  "who": "Anyone on the internet who knows the app's address, no login needed, doing it on purpose. Staff using the screens cannot cause it.",
+  "words": [
+   ["In Progress", "The lead status meaning a rep has started working on it. The follow-up reminders and the AI caller ignore it."],
+   ["Lead id", "The app's internal number for one lead record. Several open background steps act on any lead whose id they are given."]
+  ],
+  "checked": "The test showed it: with no login, the open trial run gave out Pat's id, the request moved Pat from New to In Progress with no activity logged, and afterwards Pat was gone from the nudge list and from the stuck-in-New check. That the AI caller skips the lead is from reading its code (only New and Pending are called)."
+ },
+ "leads:LX02": {
+  "real_life": "Pat Example's lead is New and belongs to Sam the rep at store 7001. When a quote for Pat is marked Sold, the app marks the lead Sold too.",
+  "goes_wrong": "A stranger with no login gets Pat's lead id from the open nudge trial run and tells the app \"Pat's quote was sold\". There is no quote at all, but the app marks the lead Sold.",
+  "costs": "A Sold lead leaves the open-lead lists and every reminder, so Pat is never called and the sale is lost. Sales reports count a sale that never happened.",
+  "who": "Anyone on the internet who knows the app's address, no login needed, doing it on purpose.",
+  "words": [
+   ["Sold (lead status)", "Means the customer bought. Reminders and clean-up emails skip Sold leads."]
+  ],
+  "checked": "The test showed the lead id handed out with no login, the lead set to Sold with no quote existing, and the lead gone from the nudge list. That the stale-lead reminder also skips it is from reading its code."
+ },
+ "leads:LX03": {
+  "real_life": "Home Depot sends lead emails to Tri Coast's lead mailbox. Every 5 minutes the app reads the emails of the last hour, has the AI pick out the customer details, and creates leads. The mailbox holds years of emails with customers' names, emails and Home Depot order subjects.",
+  "goes_wrong": "The 5-minute check also accepts a \"start date\" meant for a one-time admin catch-up. A stranger with no login sends it a start date of 2020. The app reads up to 100 emails from that period, sends each one to the AI again, creates leads from old emails, and answers the stranger with every email's subject, sender, date, lead id and, for new leads, the customer's name. Moving the dates back step by step reads the whole mailbox.",
+  "costs": "Customers' personal details leak, which is a privacy breach the business must report. Each request costs up to 100 AI reads (Base44 credits), with no limit. Old, long-closed enquiries turn into fresh leads that reps get emailed about and the AI caller may phone.",
+  "who": "Anyone on the internet who knows the app's address, no login needed, doing it on purpose.",
+  "words": [
+   ["Catch-up setting (backfill)", "An optional setting meant for a one-time admin job, like \"re-read the last 30 days\". Dangerous when anyone can pass it."],
+   ["AI read", "One request to the AI to pull customer details out of an email. Each costs credits."]
+  ],
+  "checked": "The test showed it with three fake 2024 emails: one request with no login listed all three with subjects, senders, dates and lead ids, made 3 AI reads, turned the two old emails that were not leads into leads, and a second request made 3 more AI reads. The lab's mailbox stand-in ignores the date filter, so that Outlook returns exactly the emails since 2020 is from reading the code (the filter the app sends was captured)."
+ },
+ "leads:LX04": {
+  "real_life": "Every morning the sales manager gets one \"leads stuck in New\" email and the data admin gets one \"duplicate clients\" email, both with customer names.",
+  "goes_wrong": "A stranger with no login can start both emails again, as often as they like. Each answer also tells the stranger who received it: the sales managers' and data admins' email addresses.",
+  "costs": "Managers' inboxes fill with copies, so real alerts are missed. The stranger learns exactly whom to target with phishing (for example the fake lockout alerts in WX01). Mail sending costs and reputation are used up.",
+  "who": "Anyone on the internet who knows the app's address, no login needed, doing it on purpose.",
+  "words": [
+   ["Scheduled-only step", "A background step meant to be run only by the app's timer. If it does not check who is calling, anyone can run it any time."]
+  ],
+  "checked": "The test showed five identical stuck-in-New emails to the sales manager from five requests with no login, each answer naming the manager's address, and two duplicate-client emails with the data admin's address in the answer. The payment-milestone digest in the same finding was only read in code, not run."
+ },
+ "leads:LX05": {
+  "real_life": "On the 10th of each month every rep with open leads gets a \"clean up your lead flow\" email, and on Mondays a weekly summary of pending quotes.",
+  "goes_wrong": "A stranger with no login can trigger both at any time, as often as they like. Each answer lists every rep the app emailed, with their address and how many open leads or pending quotes they have.",
+  "costs": "Reps get flooded with real-looking reminders and start ignoring them. The stranger gets the whole sales team's email list for phishing.",
+  "who": "Anyone on the internet who knows the app's address, no login needed, doing it on purpose.",
+  "words": [
+   ["Scheduled-only step", "A background step meant to be run only by the app's timer. If it does not check who is calling, anyone can run it any time."]
+  ],
+  "checked": "The test showed two clean-up runs with no login, each emailing rep1 and rep2 and answering with their addresses and open-lead counts, and the weekly summary answering with rep1's address. Whether live actually sends these two emails with no login is not known (they use the caller's own connection); the address list leaks either way, from reading the code. Four other timer steps named in the finding were only read in code."
+ },
+ "leads:LX06": {
+  "real_life": "Sam the rep calls Pat Example and logs \"Customer agreed to a site visit on Friday with Sam\" on the lead. Other reps can add an emoji reaction to it.",
+  "goes_wrong": "The data rule that allows reactions lets every sales rep change every field of every activity entry. Jordan, another rep, uses a developer tool to change Sam's note and put Jordan's own name on it.",
+  "costs": "The lead history no longer proves who called the customer or what was agreed, so disputes about lead ownership and commission cannot be settled from it.",
+  "who": "Anyone with the sales-rep role, doing it on purpose with a developer tool. New self-registered accounts get that role by default (S21).",
+  "words": [
+   ["Data rule", "A rule stored with each kind of record that says which logins may read or change it."],
+   ["Activity entry", "One line in a lead's history: a call, text, email, follow-up or note, with who logged it."]
+  ],
+  "checked": "The test read the real LeadActivity rules: they let rep1 change rep2's entry. The lab does not enforce data rules itself, so it then saved the change because the rule allows it; the entry showed rep1 as author. That live Base44 applies the rule the same way is a live check."
+ },
+ "after:WX01": {
+  "real_life": "If a staff member types the wrong PIN too many times, every admin gets a red \"Account Lockout Alert\" email from Tri Coast Renovations, with a link to unlock the user.",
+  "goes_wrong": "A stranger with no login can make the app send that alert to every admin, with any details, and as often as they like. The details are not cleaned, so the stranger can put an \"Unlock account\" button pointing to their own fake site into the email.",
+  "costs": "Admins can do everything in the app. A real company security email with a fake unlock button is very convincing; one admin entering their password on the fake site gives the stranger full access to all customer data. A stream of fake alerts also makes admins ignore real ones.",
+  "who": "Anyone on the internet who knows the app's address, no login needed, doing it on purpose.",
+  "words": [
+   ["Phishing", "A fake message that tricks someone into giving a password or money, usually through a link."],
+   ["Unescaped", "Text put into an email as-is, so web code in it (like a link) works instead of showing as plain text."]
+  ],
+  "checked": "The test showed it: three requests with no login sent three alerts to the lab admin, from \"Tri Coast Renovations\", each with a clickable link to an outside test address. Whether live admins receive them depends on the pin_lockout Notification Rule being on."
+ },
+ "after:WX02": {
+  "real_life": "When a new subcontractor joins, office staff send them a welcome email from the onboarding checklist.",
+  "goes_wrong": "The step behind it only checks that the caller is logged in. A subcontractor account (or any login) can use it to send any email, with any text and links, to any address, from noreply@tricoast-os.com under its own name.",
+  "costs": "Fake invoices or \"pay now\" emails from Tri Coast's own domain to customers or suppliers. If spam lists notice, real company emails start landing in junk.",
+  "who": "Anyone with a login to the app, whatever their role, including subcontractor accounts, doing it on purpose with a developer tool.",
+  "words": [
+   ["Sending domain", "The part after @ in the sender's address (tricoast-os.com). Mail from it looks like it comes from the company."]
+  ],
+  "checked": "The test showed it: signed in as a subcontractor, the request handed the mail provider an email to victim@example.test from \"Example Plumbing Ltd <noreply@tricoast-os.com>\" with the HTML exactly as written. With no login it was refused."
+ }
+}

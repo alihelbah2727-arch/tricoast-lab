@@ -1,0 +1,262 @@
+{
+ "jobs:J01": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any time WSIB or insurance dates on a subcontractor's own form run out. The daily check never looks at those dates, and booking the job from Schedule All Trades still emails the crew."
+ },
+ "jobs:J03": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any time a credential added on a subcontractor's page (the subcontractor detail panel saves it as a subcontractor credential) expires. The daily check marks it Expired, and the finance payment-hold notice quietly skips it."
+ },
+ "jobs:J04": {
+  "kind": "forced",
+  "misuse": false,
+  "how": "No screen can restrict an installer today: the Restrict button is only in the Installer Compliance Report, which no page uses. If an installer is marked restricted some other way (for example straight in the database), the finance automation finds nothing and finance is never told."
+ },
+ "jobs:J05": {
+  "kind": "now",
+  "misuse": false,
+  "how": "This happens with ordinary passing time. A credential that got an 'expiring' alert gets no alert when it actually expires, and none after it is renewed. In the lab we only moved the dates to stand in for days passing."
+ },
+ "jobs:J06": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Every daily run marks credentials 'Expiring Soon' 30 days ahead. The automation's description says 7, so the owner needs to pick which one is meant."
+ },
+ "jobs:J26": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Every credential alert is sent from Resend's test sender. The wrong 'Expiring' label shows whenever a credential goes straight to Expired without an earlier alert, for example when staff enter a credential whose date has already passed."
+ },
+ "jobs:J07": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Every Home Depot badge entered through the installer form or the badge upload is saved where the daily badge alert never looks, so no badge alert goes out."
+ },
+ "jobs:J08": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "This only matters for badge dates kept on the subcontractor itself or on an older installer stored inside the subcontractor; current screens don't save dates there. Check on live whether any subcontractor has such a badge date, and whether the badge automation runs at all (see J09)."
+ },
+ "jobs:J09": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "Open the run history of 'Daily Home Depot Badge Expiry Alerts' and 'Escalation Weekly Summary' in the Base44 dashboard. If they show 'admin access required' / 'Forbidden', neither has ever worked."
+ },
+ "jobs:J11": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Every scope link a subcontractor shares stays open forever. A link to a past job, or to a trade since moved to another company, still shows the customer's name, address and phone. We only back-dated the link to stand in for time passing."
+ },
+ "jobs:J12": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Every time an installer opens a scope link, their browser receives every line on the job with prices, including hidden lines and other trades. The page doesn't show them, but the installer, or anyone they forward the link to (no login needed), can read them by looking at what the browser received."
+ },
+ "jobs:J14": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We sent a hand-made request pointing the scope sender at a private stored file. No screen does this, but anyone with a login to the app, whatever their role — including a subcontractor or installer account — who knows a stored file's address could do it on live."
+ },
+ "jobs:J27": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Every scope a scheduler sends from the scheduling screen, once the Undo countdown ends, is recorded twice in the job's scope history."
+ },
+ "jobs:J28": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Every scope email sent through the Undo countdown goes out without the scheduler's saved signature."
+ },
+ "jobs:J29": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We sent a hand-made request with a queued scope's id once its countdown ended. No screen does this, but anyone on the internet who has the id (staff can read it in their browser) could send their own content under the scheduler's name — no login needed."
+ },
+ "jobs:J15": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "There is no Download PDF button in the scope panel today (the code for it is never called). Anyone with a login to the app, whatever their role (including a subcontractor), could still make a public scope file with a permanent link by sending a hand-made request."
+ },
+ "jobs:J16": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Every time a subcontractor opens the scope drawer for their own job, their browser receives the customer's emails, the job price and payments, and every active contractor's contacts. Opening other companies' jobs needs a hand-made request (their menu has no Scheduling)."
+ },
+ "jobs:J17": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any time an admin uploads a Home Depot badge spreadsheet in Installer Matching where one company's name contains another's, or a badge has expired, or a company is inactive, or a trade is unknown."
+ },
+ "jobs:J18": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Every weekly unaccepted-job reminder. Once one trade accepts a job, the other trades on it drop out of their reminder, and the office CC addresses appear in each contractor's To line."
+ },
+ "jobs:J19": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any time a scheduler assigns a Gantt task to a subcontractor that has a company email but no contacts listed. Nobody gets the task email."
+ },
+ "jobs:J20": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "No screen uses the old direct job-reply sender any more. We called it with a hand-made request; a scheduling login could still use it to send to any address with no Undo."
+ },
+ "jobs:J21": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "No button sends the building-permit notice. We sent a hand-made request; anyone with a login to the app, whatever their role — including a subcontractor or installer account — could do the same to email every admin with their own text and links."
+ },
+ "jobs:J23": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We sent a hand-made request with no sign-in. No screen sends false 'documentation flagged' details, but anyone on the internet who knows the app's address and a job id — no login needed — could tell its rep their commission is on hold."
+ },
+ "jobs:J24": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "Log in on live as two different reps and download the escalation report. Each should list only escalations assigned to or raised by that rep."
+ },
+ "jobs:J25": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We sent a hand-made request with no sign-in and made-up job details. No screen does this, but anyone on the internet who knows the app's address — no login needed (not a staff member, not a customer — any stranger) — could send staff a fake 'Scope Approved' email."
+ },
+ "jobs:J30": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Whenever an admin arms the kill switch in Security settings, the daily credential alert still goes out. The permit notice also ignores it, but no screen sends that notice."
+ },
+ "jobs:J31": {
+  "kind": "forced",
+  "misuse": false,
+  "how": "We hand-typed a broken kill-switch setting into the database. The screen always saves it correctly, so this only happens if the stored setting is damaged or Base44 fails to read it."
+ },
+ "finance:F01": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "The drop to 9% at the second verified payment hits every job priced in a tier above 9%. Check the tier table in Settings, Financial on live: if the limits read 11,000 / 15,000 / 20,000 this is happening; if they read 1,100,000 / 1,500,000 / 2,000,000, F02 is happening instead."
+ },
+ "finance:F02": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "Check the tier table in Settings, Financial on live. If it shows the screen's defaults (1,100,000 / 1,500,000 / 2,000,000), every real job is paid 9%."
+ },
+ "finance:F03": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Every sold AFS add-on. Its commission is left out of Commissions Payable and the other commission screens, which show only the parent job's commission."
+ },
+ "finance:F22": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any time a rep switches on the internal contingency in the AFS add-on screen. The contingency is added to the customer's add-on price and tax."
+ },
+ "finance:F26": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any time a rep changes a material's SKU or name on an AFS add-on and leaves its price empty. The screen allows it, and the customer is credited the old item and gets the new one free."
+ },
+ "finance:F27": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any time a rep adds an AFS add-on to a tax-exempt (0%) job from the job screen: the screen sends 13%. The edited-to-5% part needs a hand-made request."
+ },
+ "finance:F04": {
+  "kind": "now",
+  "misuse": false,
+  "how": "There is no “Bill” button. When a rep uses Sales → My Commission → “Download Billable Report” before finance has recorded the payout, the report finance gets shows Commission Owed $0.00, because it takes the amount from the payout recorded so far. (The single-job billing request the test sends is not used by any screen.)"
+ },
+ "finance:F05": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We edited the batch request to list the same payment twice. Commission Tracker lists each payment once, so only a consultant tampering with the request could double-bill."
+ },
+ "finance:F06": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We had an unrelated rep bill a job with no consultant through a hand-made request; the tracker only lists a rep's own jobs. Any rep could do this on purpose for such jobs."
+ },
+ "finance:F18": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We sent a hand-made request with an outside .exe link. The screen always sends its own upload link, but a consultant could send finance any link this way."
+ },
+ "finance:F07": {
+  "kind": "forced",
+  "misuse": false,
+  "how": "No screen runs the commission backfill; we started it the way a developer would. If an admin runs it on live, $0 jobs that have line items stay at $0 while it reports success."
+ },
+ "finance:F09": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We had a rep save a commission rate straight to their own quote, which no screen offers. A rep doing this on purpose would be paid at their chosen rate (if Base44 applies the same access rules as the repo)."
+ },
+ "finance:F10": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We had a rep read another rep's payment record directly from the browser. No screen shows it, but anyone with a login to the app, whatever their role — including a subcontractor or installer account — could read the payments and commission payouts this way."
+ },
+ "finance:F11": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "Reps have no menu link to Subcontractor Payments. We called it as a rep; a rep who opens the page address or sends the request gets every subcontractor's amounts and other reps' customers."
+ },
+ "finance:F12": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any time a job is set to 'Sold Paid in Full'. Its subcontractors show as Paid in Subcontractor Payments even if no payout was recorded."
+ },
+ "finance:F24": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any time a scope line is ticked 'hidden from subcontractor'. Payables and invoicing still count it in what that subcontractor is owed, while their scope document leaves it out."
+ },
+ "finance:F28": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any time the scheduler reassigns a trade line to a different company in the scope editor without changing the job's trade assignment. Payables owe the old company the whole amount, and both companies see the job as theirs."
+ },
+ "finance:F14": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Every Monday finance digest. A job whose quote was written over 60 days before it sold is listed as overdue, and the pipeline total includes tax."
+ },
+ "finance:F15": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any time a sales manager limited to some regions opens Reporting while another region has a sold add-on. The add-on is counted as one of their sales."
+ },
+ "finance:F20": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "As an admin on live, run the SharePoint finance export from Settings. Check that each SharePoint row carries the right job's figures."
+ },
+ "finance:F23": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Every Monday rep summary. The 'pending 7+ days' box is always empty, and quotes already sent to customers are never listed."
+ },
+ "finance:F16": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "The Dashboard always asks only for the rep's own jobs. We sent a changed request without the rep's email; a rep doing this on purpose sees company revenue and other reps' customers."
+ },
+ "finance:F17": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any time a staff member asks the in-app assistant how many jobs are sold. Its instructions require this count, which includes deleted jobs and add-ons and covers the whole company for anyone with a login, whatever their role."
+ },
+ "finance:F21": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any subcontractor login whose display name is not exactly the company name opens Invoicing from its own menu and gets the first company alphabetically, with that company's jobs and payouts. A rep only gets there by typing the page address."
+ },
+ "finance:F25": {
+  "kind": "forced",
+  "misuse": false,
+  "how": "We gave a rep's login the exact name of a subcontractor company. This only happens if an admin names a non-subcontractor login after a company."
+ }
+}

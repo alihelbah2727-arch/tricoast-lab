@@ -1,0 +1,2236 @@
+{
+ "generated": "2026-11-30",
+ "roles": [
+  {
+   "key": "admin",
+   "name": "Admin",
+   "who": "The owner and office leads who run the whole system.",
+   "how_assigned": "Invited as Admin on the Users page (Admin > Users). Invite sends a platform 'admin' invite and the role is then saved. Can also be switched into by anyone an admin (or sales manager / data admin) has listed it for in 'available roles'.",
+   "screens": [
+    "Dashboard — company-wide sales, payments and pipeline",
+    "Messages — mentions and comments",
+    "Calendar — master calendar of jobs, visits and meetings",
+    "Sales — leads, customers, quotes",
+    "Reporting — company revenue and commission reports",
+    "Operations menu — Ops Dashboard, Ops Manager, Lead Automation, Scheduling Hub, Purchasing Hub, Project Manager, Subcontractors",
+    "Approvals — quotes and custom items waiting for approval",
+    "Finance Hub — payments, commissions, contracts",
+    "HR Portal — staff, installers, compliance, documents",
+    "Admin menu — Users, Role Accountability, Reassignment Tool, Database Backup, Support Tickets, QA, Email Logs, Settings, Service Catalog, Notifications, SOPs, Support"
+   ],
+   "can_see": [
+    "Everything: every lead, customer, quote, payment, commission, material order, schedule, staff and HR record",
+    "Settings: app settings, security settings, backups, role PINs, Home Depot integration set-up",
+    "Security: security activity log, PIN lockouts, AI call recordings"
+   ],
+   "can_do": [
+    "Users: invite people, set and change anyone's role, extra roles, region, commission rate",
+    "Leads: edit, reassign, delete leads (with all linked records)",
+    "Quotes: approve, send, cancel, restore, reactivate; correct or lock a sold price",
+    "Payments: verify deposits and payments, set commission, mark paid in full",
+    "Purchasing: approve POs, process returns, approve rough-material lists",
+    "Scheduling: reschedule tasks, set up scheduling templates",
+    "System: backups and restore drills, emergency kill switch, read-only mode, role PINs, Home Depot set-up, AI-calling settings, software updates",
+    "The only role that can delete most records (Quote, Customer, Material Order, etc.)"
+   ],
+   "cannot": [
+    "Nothing is blocked for an admin by design"
+   ],
+   "gaps": [
+    {
+     "text": "The role PIN that protects admin sessions is shared by every admin, is stored in a readable, reversible form, and any login can read or change it, so it gives little protection.",
+     "tests": [
+      "S2"
+     ]
+    }
+   ],
+   "evidence": [
+    "base44/entities/User.jsonc:5-22 — the 13 role values; default 'user'",
+    "src/components/Layout.jsx:53-97 — menu list; Admin dropdown is adminOnly",
+    "src/pages/Users.jsx:132-153 — invite sends 'admin' or 'user', then saves the chosen role",
+    "base44/functions/setEmergencyKillSwitch, setReadOnlyMode, backupDatabaseToS3, runRestoreDrill — admin-only checks",
+    "base44/entities/RolePIN.jsonc:51-60 — PIN create/delete admin only, but read and update open to any login",
+    "src/pages/PasscodeGate.jsx:25,110 — one PIN per role, checked in the browser with btoa (not a real hash)"
+   ],
+   "short": "Admin",
+   "kind": "office"
+  },
+  {
+   "key": "user",
+   "name": "Consultant (sales rep)",
+   "who": "A sales consultant who visits homes, writes quotes and sells jobs. Shown as 'Consultant' in the app (older name: Sales Rep).",
+   "how_assigned": "Invited as Consultant on the Users page. ALSO the default role: anyone who registers on the /register page gets 'user' automatically (if self-registration is switched on in Base44). A customer who signs up to use the customer portal also lands here.",
+   "screens": [
+    "Dashboard — own leads, own pipeline, own sold jobs, own commissions",
+    "Messages — mentions and comments",
+    "Calendar — own visits and meetings (limited event types)",
+    "Sales — own leads, customers and quotes; Quote Builder",
+    "Email Logs — emails they sent",
+    "Support — help chat and tickets",
+    "My Profile — signature, GST number, commission tracker"
+   ],
+   "can_see": [
+    "Leads: leads they created or are assigned to",
+    "Customers: customers they created or are assigned to",
+    "Quotes: quotes they created or where they are the rep",
+    "Payments: every job's payment record (data rule is open to any login)",
+    "Commission: own deductions and own sales targets; commission tiers are hidden",
+    "Materials: every material order that is linked to a quote (data rule 'quote id exists')",
+    "Staff: the full staff list with every field, through the mention picker function"
+   ],
+   "can_do": [
+    "Leads: create leads, work their own leads (cannot reassign them)",
+    "Quotes: build and edit own quotes; send them (blocked only while 'pending approval')",
+    "Ask for an archived quote to be reactivated (a manager decides)",
+    "Bill their commission (consultant invoice)",
+    "Raise support tickets, comment, log calls and notes"
+   ],
+   "cannot": [
+    "Reassign a lead to someone else (field rule on Lead)",
+    "Send a quote that is pending approval",
+    "Verify payments through the finance screen",
+    "See Finance Hub, Operations, Approvals, Admin menus"
+   ],
+   "gaps": [
+    {
+     "text": "Can rewrite any lead's activity history, including who wrote a note (the data rule gives the whole 'user' role update rights).",
+     "tests": [
+      "leads:LX06"
+     ]
+    },
+    {
+     "text": "Can read a colleague's private lead notes by asking for them together with one of their own leads.",
+     "tests": [
+      "leads:L07"
+     ]
+    },
+    {
+     "text": "Can set their own commission rate by saving the quote directly (15% instead of 9%).",
+     "tests": [
+      "finance:F09"
+     ]
+    },
+    {
+     "text": "Can mark a payment verified by saving the payment record directly, although the finance screen refuses.",
+     "tests": [
+      "payments:P09",
+      "finance:F10"
+     ]
+    },
+    {
+     "text": "Can approve their own quote and skip the approval step.",
+     "tests": [
+      "NEW-SCR-5"
+     ]
+    },
+    {
+     "text": "Gets the full subcontractor payables list and a subcontractor's payout ledger.",
+     "tests": [
+      "finance:F11",
+      "finance:F21",
+      "finance:F25"
+     ]
+    },
+    {
+     "text": "Can freeze a sent version of another rep's quote and get its customer link; can make another rep's quote PDF.",
+     "tests": [
+      "quotes:Q18",
+      "quotes:Q16"
+     ]
+    },
+    {
+     "text": "Can merge a Sold job; can send a $9,200 PO that is still waiting for approval; can clear a colleague's 'on leave' flag.",
+     "tests": [
+      "quotes:Q06",
+      "materials:PO01",
+      "scheduling:S27"
+     ]
+    },
+    {
+     "text": "Like every login (even a subcontractor or a self-registered account): can text customers from the company number, plant an email signature for a colleague, change delivery dates on any material order, rewrite Home Depot prices, send company-branded emails, read company-wide revenue from Reporting, and read every payment record. None of this is on their menu.",
+     "tests": [
+      "quotes:QX02",
+      "quotes:QX06",
+      "quotes:QX07",
+      "materials:MX02",
+      "materials:MX03",
+      "materials:MX06",
+      "materials:MX07",
+      "materials:MX08",
+      "jobs:JX01",
+      "finance:FX03",
+      "after:WX02",
+      "finance:F16",
+      "scheduling:S20",
+      "contract:C13",
+      "quotes:Q31",
+      "materials:R11",
+      "jobs:J15",
+      "jobs:J21"
+     ]
+    }
+   ],
+   "evidence": [
+    "base44/entities/User.jsonc:22 — default role is 'user'",
+    "src/pages/Register.jsx:31 — public registration page (base44.auth.register)",
+    "src/lib/roleLabels.js — 'user' is labelled 'Consultant'",
+    "src/components/Layout.jsx:239 — consultant menu whitelist",
+    "base44/entities/Lead.jsonc:444 — leads: own (creator or assigned) unless admin/sales_manager/data_admin",
+    "base44/entities/Lead.jsonc:90-130 — only admin, sales_manager, data_admin may write assigned_to",
+    "base44/entities/LeadActivity.jsonc:168 — 'user' role may update any lead activity",
+    "base44/entities/QuoteReport.jsonc:4-7 — payment records: read, create, update open to any login",
+    "base44/entities/MaterialOrder.jsonc:380 — any login reads material orders that have a quote id",
+    "base44/functions/getSubcontractorPayables/entry.ts:48 — 'user' role let through",
+    "base44/functions/listAllUsers/entry.ts:13-15 — any login gets the full staff list",
+    "base44/functions/sendQuoteEmail/entry.ts:104-112 — pending-approval quotes only sendable by admin/sales_manager"
+   ],
+   "short": "Sales rep",
+   "kind": "office"
+  },
+  {
+   "key": "sales_manager",
+   "name": "Sales Manager",
+   "who": "Runs the sales team: assigns leads, approves quotes, tracks reps and targets.",
+   "how_assigned": "Set on the Users page by an admin (or by another sales manager / data admin, who can also change roles). Reporting needs 'managed regions' set on their user record.",
+   "screens": [
+    "Dashboard — team pipeline and approvals",
+    "Messages, Calendar",
+    "Sales — all leads, customers, quotes; Sales Manager dashboard; Sales Reps; Quote Engagement",
+    "Reporting — only if managed regions are set, and limited to those regions",
+    "Approvals — approve or reject quotes and custom items",
+    "Email Logs, Support, My Profile"
+   ],
+   "can_see": [
+    "Leads: all leads",
+    "Quotes: all quotes and their sections, versions, attachments",
+    "Commission: commission tiers, deductions, sales targets",
+    "AI calling: dashboards, analytics, call details and recordings",
+    "Staff: employee records and time off (read)",
+    "Warranties, material returns, PO history (read)"
+   ],
+   "can_do": [
+    "Leads: edit and reassign any lead; uncalled-leads report",
+    "Quotes: approve quotes for sending; decide reactivation requests; reactivate quotes; restore auto-archived sold jobs",
+    "Add-ons (AFS change orders) and contract-value lock checks",
+    "Sales targets: set them; add commission deductions",
+    "Users: change any user's data, including role (via the Users page function)",
+    "Mark a job 'Sold Paid in Full'"
+   ],
+   "cannot": [
+    "Delete leads (admin / data admin only)",
+    "Verify payments or set commission percentages",
+    "Cancel a sold job or correct a sold price",
+    "Open Finance Hub, Operations or Admin menus"
+   ],
+   "gaps": [
+    {
+     "text": "Can make any account an admin, including their own, through the user-update function the Users page uses. The SOP calls this a 'view-only oversight role'.",
+     "tests": [
+      "S1"
+     ]
+    },
+    {
+     "text": "Like every login (even a subcontractor or a self-registered account): can text customers from the company number, plant an email signature for a colleague, change delivery dates on any material order, rewrite Home Depot prices, send company-branded emails, read company-wide revenue from Reporting, and read every payment record. None of this is on their menu.",
+     "tests": [
+      "quotes:QX02",
+      "quotes:QX06",
+      "quotes:QX07",
+      "materials:MX02",
+      "materials:MX03",
+      "materials:MX06",
+      "materials:MX07",
+      "materials:MX08",
+      "jobs:JX01",
+      "finance:FX03",
+      "after:WX02",
+      "finance:F16",
+      "scheduling:S20",
+      "contract:C13",
+      "quotes:Q31",
+      "materials:R11",
+      "jobs:J15",
+      "jobs:J21"
+     ]
+    }
+   ],
+   "evidence": [
+    "src/components/Layout.jsx:236 — sales manager menu whitelist",
+    "src/components/Layout.jsx:205-207 — Reporting only with managed regions",
+    "base44/shared/reportingScope.ts:11-18 — sales manager limited to managed regions",
+    "base44/functions/adminUpdateUser/entry.ts:9-19 — admin, sales_manager, data_admin may update any user, any field",
+    "base44/functions/decideQuoteReactivation/entry.ts:4,16 and reactivateQuote/entry.ts:18 — admin / sales_manager",
+    "base44/functions/restoreAutoArchivedSoldJobs/entry.ts:37 — admin / sales_manager",
+    "base44/entities/SalesTarget.jsonc:28 — create/update admin + sales_manager",
+    "src/pages/SystemDocumentation.jsx:260 — SOP calls it 'View-only oversight role'"
+   ],
+   "short": "Sales manager",
+   "kind": "office"
+  },
+  {
+   "key": "scheduling",
+   "name": "Scheduling (scheduler)",
+   "who": "Office scheduler who books trades and subcontractors onto sold jobs and sets start dates. Some code calls this 'estimator'.",
+   "how_assigned": "Set on the Users page.",
+   "screens": [
+    "Messages, Calendar",
+    "Scheduling Hub (lands here on login) — jobs ready to schedule, trade dates, scopes, Gantt",
+    "Email Logs, Support, My Profile",
+    "Also reachable from links: Ops Dashboard, Contractor Report, Sales Reps, Material Orders, Customers, Materials Status, Quotes"
+   ],
+   "can_see": [
+    "Quotes/jobs: all",
+    "Customers: all",
+    "Materials: all material orders, material requests, PO history",
+    "Subcontractors, contractors, installers and their prices",
+    "Schedule tasks and reschedule alerts",
+    "Escalations"
+   ],
+   "can_do": [
+    "Scheduling: assign trades, set and move task dates, reschedule tasks",
+    "Edit any quote/job (data rule) and any customer",
+    "Mark a job complete (final payment flag) and 'Sold Paid in Full'",
+    "Create and edit subcontractor, contractor and installer records",
+    "Create material requests; edit material orders",
+    "Send trade scopes to subcontractors"
+   ],
+   "cannot": [
+    "Verify the deposit or second payment, set commission",
+    "See financial figures on the Contractor Report",
+    "Open Finance Hub or Admin"
+   ],
+   "gaps": [
+    {
+     "text": "Like every login (even a subcontractor or a self-registered account): can text customers from the company number, plant an email signature for a colleague, change delivery dates on any material order, rewrite Home Depot prices, send company-branded emails, read company-wide revenue from Reporting, and read every payment record. None of this is on their menu.",
+     "tests": [
+      "quotes:QX02",
+      "quotes:QX06",
+      "quotes:QX07",
+      "materials:MX02",
+      "materials:MX03",
+      "materials:MX06",
+      "materials:MX07",
+      "materials:MX08",
+      "jobs:JX01",
+      "finance:FX03",
+      "after:WX02",
+      "finance:F16",
+      "scheduling:S20",
+      "contract:C13",
+      "quotes:Q31",
+      "materials:R11",
+      "jobs:J15",
+      "jobs:J21"
+     ]
+    }
+   ],
+   "evidence": [
+    "src/components/Layout.jsx:230 — scheduling menu whitelist; Layout.jsx:144 lands on /scheduling",
+    "base44/entities/Quote.jsonc:24-28 — scheduling reads and updates all quotes",
+    "base44/functions/updateFinancialFields/entry.ts:12-14 — scheduling may set Paid in Full and complete",
+    "base44/functions/rescheduleContractorTasks/entry.ts:3,24 — staff roles incl. scheduling",
+    "src/pages/ContractorReport.jsx:50 — financials hidden from scheduling",
+    "base44/functions/notifyPaymentVerification/entry.ts:52 — a staff member hard-coded by name as fallback scheduler"
+   ],
+   "short": "Scheduler",
+   "kind": "office"
+  },
+  {
+   "key": "po_orderer",
+   "name": "PO Orderer (purchasing)",
+   "who": "Purchasing staff who order materials, send POs to vendors and track deliveries.",
+   "how_assigned": "Set on the Users page.",
+   "screens": [
+    "Messages, Calendar",
+    "Purchasing Hub (lands here on login) — jobs needing materials, POs, deliveries",
+    "Support, My Profile",
+    "Also reachable from links: Material Orders, Materials Status, Subcontractors, Vendors, Rough Materials Advisor"
+   ],
+   "can_see": [
+    "Quotes/jobs: all",
+    "Materials: all material orders, requests, returns, PO audit log, rough-material runs",
+    "Vendors and vendor log-ins (credentials)",
+    "Subcontractors, contractors, installers"
+   ],
+   "can_do": [
+    "Material orders: edit any; mark requests fulfilled/cancelled; process returns",
+    "Vendors: create and edit",
+    "Rough materials: approve lists on the rough-materials screen, chat with the materials AI, record learnings",
+    "Edit any quote/job (data rule)"
+   ],
+   "cannot": [
+    "Approve a PO in the Purchasing action list (that button is admin / finance / contract admin)",
+    "See leads, finance, reporting"
+   ],
+   "gaps": [
+    {
+     "text": "Can reschedule any job and change its trade contractors and project manager by saving the job directly.",
+     "tests": [
+      "scheduling:S14"
+     ]
+    },
+    {
+     "text": "The two approval buttons disagree: purchasing can approve in one, not the other.",
+     "tests": [
+      "materials:R02"
+     ]
+    },
+    {
+     "text": "Like every login (even a subcontractor or a self-registered account): can text customers from the company number, plant an email signature for a colleague, change delivery dates on any material order, rewrite Home Depot prices, send company-branded emails, read company-wide revenue from Reporting, and read every payment record. None of this is on their menu.",
+     "tests": [
+      "quotes:QX02",
+      "quotes:QX06",
+      "quotes:QX07",
+      "materials:MX02",
+      "materials:MX03",
+      "materials:MX06",
+      "materials:MX07",
+      "materials:MX08",
+      "jobs:JX01",
+      "finance:FX03",
+      "after:WX02",
+      "finance:F16",
+      "scheduling:S20",
+      "contract:C13",
+      "quotes:Q31",
+      "materials:R11",
+      "jobs:J15",
+      "jobs:J21"
+     ]
+    }
+   ],
+   "evidence": [
+    "src/components/Layout.jsx:229 — PO orderer menu whitelist; Layout.jsx:143 lands on /purchasing",
+    "base44/entities/Quote.jsonc:39-43 — po_orderer reads/updates all quotes",
+    "src/components/purchasing/PurchasingActionItems.jsx:71 — PO approve button: admin, finance, contract_admin",
+    "src/components/roughmaterials/RoughMaterialDetail.jsx:97 — rough list approve: admin, po_orderer, project_manager",
+    "base44/functions/updateMaterialRequestStatus/entry.ts:4,12 and processReturn/entry.ts:10",
+    "base44/entities/Vendor.jsonc:73 — vendors create/update admin + po_orderer"
+   ],
+   "short": "Purchasing",
+   "kind": "office"
+  },
+  {
+   "key": "contractor",
+   "name": "Contractor (older external trade role)",
+   "who": "An outside trade company login. The SOP calls it 'External subcontractors only'; it overlaps with the newer 'subcontractor' role.",
+   "how_assigned": "Set on the Users page. Their own Contractor record is matched by their email.",
+   "screens": [
+    "Dashboard (general dashboard; mostly empty for this role)",
+    "Messages",
+    "Invoicing — their invoices and payout ledger",
+    "Support, My Profile"
+   ],
+   "can_see": [
+    "Their own Contractor record and their own contractor invoices",
+    "Quotes: only ones they created (normally none)",
+    "Payments: every job's payment record (open to any login)",
+    "Materials: every material order linked to a quote",
+    "Job issues, job checklists, work logs, rough-material items (open to any login)"
+   ],
+   "can_do": [
+    "Submit contractor invoices",
+    "Edit their own Contractor record"
+   ],
+   "cannot": [
+    "QA module, Calendar, Sales, Operations, Finance"
+   ],
+   "gaps": [
+    {
+     "text": "Can edit its own company record, including compliance details such as insurance and WSIB dates.",
+     "tests": [
+      "NEW-SCR-11"
+     ]
+    },
+    {
+     "text": "Like every login (even a subcontractor or a self-registered account): can text customers from the company number, plant an email signature for a colleague, change delivery dates on any material order, rewrite Home Depot prices, send company-branded emails, read company-wide revenue from Reporting, and read every payment record. None of this is on their menu.",
+     "tests": [
+      "quotes:QX02",
+      "quotes:QX06",
+      "quotes:QX07",
+      "materials:MX02",
+      "materials:MX03",
+      "materials:MX06",
+      "materials:MX07",
+      "materials:MX08",
+      "jobs:JX01",
+      "finance:FX03",
+      "after:WX02",
+      "finance:F16",
+      "scheduling:S20",
+      "contract:C13",
+      "quotes:Q31",
+      "materials:R11",
+      "jobs:J15",
+      "jobs:J21"
+     ]
+    }
+   ],
+   "evidence": [
+    "src/components/Layout.jsx:231 — contractor menu whitelist",
+    "base44/entities/Contractor.jsonc:94 — read/update own record by email",
+    "base44/entities/ContractorInvoice.jsonc:83 — create any login; read own",
+    "src/pages/SystemDocumentation.jsx:264 — SOP: 'External subcontractors only'"
+   ],
+   "short": "Contractor (old)",
+   "kind": "outside"
+  },
+  {
+   "key": "subcontractor",
+   "name": "Subcontractor",
+   "who": "An outside trade company (plumber, electrician, tiler...) that Tri Coast hires to do the work on a job.",
+   "how_assigned": "Set on the Users page. Their company record is matched by email (company or installer email).",
+   "screens": [
+    "Dashboard — subcontractor home: their upcoming jobs and tasks",
+    "Messages",
+    "Subcontractors (My Jobs) — their assigned jobs, scopes, task dates, scope sharing",
+    "Invoicing — their payout ledger and invoices",
+    "Support, My Profile"
+   ],
+   "can_see": [
+    "Quotes/jobs: ALL quotes (customer, address, price, notes), not just their own — the screen filters, the data rule does not",
+    "Schedule: all schedule tasks and job messages",
+    "Trade installer pricing",
+    "Payments: every job's payment record (open to any login)",
+    "Materials: every material order linked to a quote",
+    "Their own subcontractor company record"
+   ],
+   "can_do": [
+    "Accept and acknowledge scopes, move their task dates",
+    "Share a scope link with their installer",
+    "Edit ANY quote/job (data rule allows subcontractor to update every quote)",
+    "Edit their own company record",
+    "Report QA bugs"
+   ],
+   "cannot": [
+    "QA dashboard, Calendar, Sales, Finance, Reporting menus",
+    "Change other companies' records"
+   ],
+   "gaps": [
+    {
+     "text": "Can make a permanent no-login link to any job's customer details and scope, skipping the 'assigned company only' check.",
+     "tests": [
+      "jobs:JX02"
+     ]
+    },
+    {
+     "text": "Can read every job (customer, address, price, every contractor's contacts) and change any job, including its trade contractors and project manager.",
+     "tests": [
+      "jobs:J16",
+      "scheduling:S14"
+     ]
+    },
+    {
+     "text": "Can email any private stored file, as a PDF, to any outside address.",
+     "tests": [
+      "jobs:J14"
+     ]
+    },
+    {
+     "text": "Can edit its own compliance record (insurance / WSIB dates) so expired cover looks valid.",
+     "tests": [
+      "NEW-SCR-11"
+     ]
+    },
+    {
+     "text": "Reads all schedule tasks for every job.",
+     "tests": [
+      "NEW-SCR-31"
+     ]
+    },
+    {
+     "text": "Gets company-wide revenue and customer lists from Reporting, and the QA overview.",
+     "tests": [
+      "finance:F16",
+      "NEW-ADM-3",
+      "NEW-ADM-2"
+     ]
+    },
+    {
+     "text": "Like every login (even a subcontractor or a self-registered account): can text customers from the company number, plant an email signature for a colleague, change delivery dates on any material order, rewrite Home Depot prices, send company-branded emails, read company-wide revenue from Reporting, and read every payment record. None of this is on their menu.",
+     "tests": [
+      "quotes:QX02",
+      "quotes:QX06",
+      "quotes:QX07",
+      "materials:MX02",
+      "materials:MX03",
+      "materials:MX06",
+      "materials:MX07",
+      "materials:MX08",
+      "jobs:JX01",
+      "finance:FX03",
+      "after:WX02",
+      "finance:F16",
+      "scheduling:S20",
+      "contract:C13",
+      "quotes:Q31",
+      "materials:R11",
+      "jobs:J15",
+      "jobs:J21"
+     ]
+    },
+    {
+     "text": "Add an attachment pointing at any web address; the SharePoint filing then downloads it into the customer’s folder.",
+     "tests": [
+      "contract:CX03"
+     ]
+    }
+   ],
+   "evidence": [
+    "src/components/Layout.jsx:232 — subcontractor menu whitelist",
+    "src/pages/Dashboard.jsx:747 — subcontractor gets SubcontractorHome",
+    "base44/entities/Quote.jsonc:59-63 — subcontractor may read every quote",
+    "base44/entities/Quote.jsonc:114-118 — subcontractor may update every quote",
+    "base44/entities/ScheduleTask.jsonc:144 — subcontractor reads all schedule tasks",
+    "base44/entities/Subcontractor.jsonc:321 — read/update own record by email or installer email",
+    "base44/functions/createInstallerScopeLink/entry.ts:22-25 — only subcontractor/admin, but no check that they are assigned",
+    "src/lib/useSubcontractorWork.js:68,84 — the screen filters quotes; the data rule does not"
+   ],
+   "short": "Subcontractor",
+   "kind": "outside"
+  },
+  {
+   "key": "finance",
+   "name": "Finance",
+   "who": "Office finance staff: verify customer payments, pay commissions and subcontractors, watch overdue payments.",
+   "how_assigned": "Set on the Users page.",
+   "screens": [
+    "Dashboard — payments and cash view",
+    "Messages, Calendar",
+    "Sales (read), Reporting (all regions)",
+    "Operations > Ops Dashboard",
+    "Finance Hub — payments, commissions, contracts, subcontractor payments, receipts, PO tracking, overdue payments",
+    "HR Portal",
+    "Email Logs, Support, My Profile"
+   ],
+   "can_see": [
+    "Quotes/jobs: all",
+    "Payments: all, plus saved card vault records",
+    "Commission: tiers, deductions, consultant payouts, subcontractor payouts",
+    "Receipts, material returns, warranties, signed-contract logs",
+    "Staff: employee records, HR documents, time off"
+   ],
+   "can_do": [
+    "Verify / unverify payments; set commission percentage",
+    "Cancel a sold job; correct or lock a sold contract price",
+    "Approve POs (Purchasing action list); process returns",
+    "Pay subcontractors; manage commission tiers and deductions",
+    "Review service-catalog suggestions; high material cost report; weekly finance digest",
+    "Manage employees, HR documents, time off, subcontractor records"
+   ],
+   "cannot": [
+    "Users / Admin settings",
+    "Edit leads"
+   ],
+   "gaps": [
+    {
+     "text": "Like every login (even a subcontractor or a self-registered account): can text customers from the company number, plant an email signature for a colleague, change delivery dates on any material order, rewrite Home Depot prices, send company-branded emails, read company-wide revenue from Reporting, and read every payment record. None of this is on their menu.",
+     "tests": [
+      "quotes:QX02",
+      "quotes:QX06",
+      "quotes:QX07",
+      "materials:MX02",
+      "materials:MX03",
+      "materials:MX06",
+      "materials:MX07",
+      "materials:MX08",
+      "jobs:JX01",
+      "finance:FX03",
+      "after:WX02",
+      "finance:F16",
+      "scheduling:S20",
+      "contract:C13",
+      "quotes:Q31",
+      "materials:R11",
+      "jobs:J15",
+      "jobs:J21"
+     ]
+    }
+   ],
+   "evidence": [
+    "src/components/Layout.jsx:233 — finance menu whitelist",
+    "base44/functions/updateFinancialFields/entry.ts:6-14 — finance roles: admin, finance, contract_admin",
+    "base44/functions/cancelQuote/entry.ts:12; correctContractValue/entry.ts:9,26; lockContractValue/entry.ts:11,29",
+    "base44/entities/CommissionSlab.jsonc, CommissionDeduction.jsonc:64, SubcontractorPayout.jsonc:80",
+    "base44/entities/CustomerCardVault.jsonc:51 — read admin, finance, contract_admin",
+    "base44/entities/Employee.jsonc:166, HRDocument.jsonc:66"
+   ],
+   "short": "Finance",
+   "kind": "office"
+  },
+  {
+   "key": "contract_admin",
+   "name": "Contract Admin",
+   "who": "Office staff who check signed contracts, credits and compliance; a finance-like role with fewer tabs.",
+   "how_assigned": "Set on the Users page.",
+   "screens": [
+    "Dashboard, Messages, Calendar",
+    "Operations > Ops Dashboard",
+    "Finance Hub (limited tabs) — payments summary, contracts, compliance, credits, quotes",
+    "Email Logs, Support, My Profile"
+   ],
+   "can_see": [
+    "Quotes/jobs: all",
+    "Payments, card vault, commission tiers and deductions, subcontractor payouts",
+    "Signed contracts and signature logs, warranties, receipts"
+   ],
+   "can_do": [
+    "Same money actions as Finance: verify payments, set commission, cancel a sold job, correct or lock a sold price",
+    "Approve POs; mark an unsigned sold job as signed (logged)",
+    "Pay subcontractors; review service-catalog suggestions"
+   ],
+   "cannot": [
+    "Reporting and HR Portal are not on its menu",
+    "Users / Admin settings"
+   ],
+   "gaps": [
+    {
+     "text": "Reporting is not on its menu, but the Reporting data function gives it full company figures anyway.",
+     "tests": [
+      "finance:F16"
+     ]
+    },
+    {
+     "text": "Like every login (even a subcontractor or a self-registered account): can text customers from the company number, plant an email signature for a colleague, change delivery dates on any material order, rewrite Home Depot prices, send company-branded emails, read company-wide revenue from Reporting, and read every payment record. None of this is on their menu.",
+     "tests": [
+      "quotes:QX02",
+      "quotes:QX06",
+      "quotes:QX07",
+      "materials:MX02",
+      "materials:MX03",
+      "materials:MX06",
+      "materials:MX07",
+      "materials:MX08",
+      "jobs:JX01",
+      "finance:FX03",
+      "after:WX02",
+      "finance:F16",
+      "scheduling:S20",
+      "contract:C13",
+      "quotes:Q31",
+      "materials:R11",
+      "jobs:J15",
+      "jobs:J21"
+     ]
+    }
+   ],
+   "evidence": [
+    "src/components/Layout.jsx:234 — contract admin menu whitelist",
+    "src/components/Layout.jsx:247 — HR Portal group excludes contract_admin",
+    "base44/shared/reportingScope.ts:11-18 — only sales managers are restricted",
+    "src/pages/SystemDocumentation.jsx:267 — SOP description"
+   ],
+   "short": "Contract admin",
+   "kind": "office"
+  },
+  {
+   "key": "data_admin",
+   "name": "Data Admin",
+   "who": "Back-office data person: keeps leads, customers, store and lead-type set-up clean.",
+   "how_assigned": "Set on the Users page.",
+   "screens": [
+    "Dashboard, Messages, Calendar",
+    "Sales — all leads and customers",
+    "Operations > Ops Dashboard, Lead Automation, Scheduling Hub",
+    "HR Portal",
+    "Email Logs, Support, My Profile"
+   ],
+   "can_see": [
+    "Leads: all; Home Depot intake logs; duplicate-client alerts",
+    "Quotes/jobs: all",
+    "AI calling: dashboards, call details, recordings",
+    "Staff: employee records, HR documents, email signatures",
+    "Subcontractor payouts (read), subcontractor scope prices"
+   ],
+   "can_do": [
+    "Leads: edit, reassign and delete leads (with linked records)",
+    "Set-up: store assignments, store catalog, lead-type switches, rep capacity, AI-calling stores, AI qualification questions",
+    "Users: change any user's data, including role (via the Users page function)",
+    "QA: manage QA settings and releases",
+    "Edit any quote/job (data rule)"
+   ],
+   "cannot": [
+    "Finance Hub, Reporting, Admin menu"
+   ],
+   "gaps": [
+    {
+     "text": "The SOP calls this a 'read-only' role, but it can edit and delete leads, edit any job, and make any account an admin.",
+     "tests": [
+      "S1"
+     ]
+    },
+    {
+     "text": "Like every login (even a subcontractor or a self-registered account): can text customers from the company number, plant an email signature for a colleague, change delivery dates on any material order, rewrite Home Depot prices, send company-branded emails, read company-wide revenue from Reporting, and read every payment record. None of this is on their menu.",
+     "tests": [
+      "quotes:QX02",
+      "quotes:QX06",
+      "quotes:QX07",
+      "materials:MX02",
+      "materials:MX03",
+      "materials:MX06",
+      "materials:MX07",
+      "materials:MX08",
+      "jobs:JX01",
+      "finance:FX03",
+      "after:WX02",
+      "finance:F16",
+      "scheduling:S20",
+      "contract:C13",
+      "quotes:Q31",
+      "materials:R11",
+      "jobs:J15",
+      "jobs:J21"
+     ]
+    }
+   ],
+   "evidence": [
+    "src/components/Layout.jsx:235 — data admin menu whitelist",
+    "base44/functions/adminUpdateUser/entry.ts:9 — data_admin may update any user",
+    "base44/functions/deleteLeadCascade/entry.ts:16 — admin / data_admin",
+    "base44/entities/StoreAssignment.jsonc:31, LeadTypeIntakeControl, RepCapacityConfig — admin + data_admin",
+    "base44/entities/Quote.jsonc:49-53 — data_admin reads/updates all quotes",
+    "src/pages/SystemDocumentation.jsx:266,1247 — SOP says read-only"
+   ],
+   "short": "Data admin",
+   "kind": "office"
+  },
+  {
+   "key": "project_manager",
+   "name": "Project Manager",
+   "who": "On-site manager for sold jobs: checks progress, materials and subcontractors.",
+   "how_assigned": "Set on the Users page; named on each job as the project manager.",
+   "screens": [
+    "Messages, Calendar",
+    "Project Manager Hub (lands here on login) — their jobs, rough materials, PM checklist",
+    "Support, My Profile"
+   ],
+   "can_see": [
+    "Quotes/jobs: all",
+    "Schedule tasks, scheduling templates, reschedule alerts",
+    "Materials: material requests, rough-material lists and runs",
+    "Subcontractors, contractors, installers, scope prices"
+   ],
+   "can_do": [
+    "Approve or delete rough-material lists; chat with the materials AI",
+    "Reschedule tasks; create material requests",
+    "Edit any quote/job (data rule)"
+   ],
+   "cannot": [
+    "Sales, Finance, Reporting, Admin menus"
+   ],
+   "gaps": [
+    {
+     "text": "Like every login (even a subcontractor or a self-registered account): can text customers from the company number, plant an email signature for a colleague, change delivery dates on any material order, rewrite Home Depot prices, send company-branded emails, read company-wide revenue from Reporting, and read every payment record. None of this is on their menu.",
+     "tests": [
+      "quotes:QX02",
+      "quotes:QX06",
+      "quotes:QX07",
+      "materials:MX02",
+      "materials:MX03",
+      "materials:MX06",
+      "materials:MX07",
+      "materials:MX08",
+      "jobs:JX01",
+      "finance:FX03",
+      "after:WX02",
+      "finance:F16",
+      "scheduling:S20",
+      "contract:C13",
+      "quotes:Q31",
+      "materials:R11",
+      "jobs:J15",
+      "jobs:J21"
+     ]
+    }
+   ],
+   "evidence": [
+    "src/components/Layout.jsx:237 — PM menu whitelist; Layout.jsx:145 lands on /project-manager",
+    "src/pages/Dashboard.jsx:748 — PM dashboard",
+    "base44/functions/approveRoughMaterialsManually/entry.ts:7,15; deleteRoughMaterialList",
+    "base44/entities/Quote.jsonc:44-48 — project_manager reads/updates all quotes"
+   ],
+   "short": "Project manager",
+   "kind": "office"
+  },
+  {
+   "key": "senior_project_manager",
+   "name": "Senior PM",
+   "who": "Senior on-site manager over several project managers.",
+   "how_assigned": "Set on the Users page; named on jobs as senior PM.",
+   "screens": [
+    "In the code the menu treats a Senior PM like a Consultant: Dashboard, Messages, Calendar, Sales, Email Logs, Support, My Profile",
+    "The SOP says it should match the Project Manager menu — it does not"
+   ],
+   "can_see": [
+    "Quotes/jobs: only ones they created (Senior PM is NOT in the Quote read rule)",
+    "Rough-material chats, scope review acknowledgements, scheduler assignments, reschedule alerts",
+    "Subcontractor scope prices, trade installer pricing"
+   ],
+   "can_do": [
+    "Approve rough-material lists (function allows it)",
+    "Reschedule subcontractor tasks; chat with the materials AI",
+    "Acknowledge scope reviews"
+   ],
+   "cannot": [
+    "Read or edit most jobs through the normal data rules",
+    "Project Manager Hub is not on its menu"
+   ],
+   "gaps": [
+    {
+     "text": "Mismatch, not extra power: it gets the sales menu but cannot read jobs, so most screens will look empty; meanwhile some functions (approve rough materials, reschedule) accept it.",
+     "tests": []
+    },
+    {
+     "text": "Like every login (even a subcontractor or a self-registered account): can text customers from the company number, plant an email signature for a colleague, change delivery dates on any material order, rewrite Home Depot prices, send company-branded emails, read company-wide revenue from Reporting, and read every payment record. None of this is on their menu.",
+     "tests": [
+      "quotes:QX02",
+      "quotes:QX06",
+      "quotes:QX07",
+      "materials:MX02",
+      "materials:MX03",
+      "materials:MX06",
+      "materials:MX07",
+      "materials:MX08",
+      "jobs:JX01",
+      "finance:FX03",
+      "after:WX02",
+      "finance:F16",
+      "scheduling:S20",
+      "contract:C13",
+      "quotes:Q31",
+      "materials:R11",
+      "jobs:J15",
+      "jobs:J21"
+     ]
+    }
+   ],
+   "evidence": [
+    "src/components/Layout.jsx:193 — 'isUser' is true for any role not listed; senior_project_manager is not listed",
+    "src/pages/SystemDocumentation.jsx:268 — SOP says same menu as Project Manager",
+    "base44/entities/Quote.jsonc:6-64 — senior_project_manager absent from Quote read",
+    "base44/functions/approveRoughMaterialsManually/entry.ts:7 and rescheduleContractorTasks/entry.ts:3"
+   ],
+   "short": "Senior PM",
+   "kind": "office"
+  },
+  {
+   "key": "operations_manager",
+   "name": "Operations Manager",
+   "who": "Runs day-to-day operations across scheduling, purchasing and project managers.",
+   "how_assigned": "Set on the Users page.",
+   "screens": [
+    "Dashboard, Messages, Calendar",
+    "Operations menu — Ops Dashboard, Ops Manager (lands here), Scheduling Hub, Purchasing Hub, Project Manager",
+    "Also reachable: Subcontractors, Vendors, Escalations, Warranties, Material Orders, Materials Status, Quote Engagement, Contractor Report, SOPs",
+    "Support, My Profile"
+   ],
+   "can_see": [
+    "Subcontractor payouts; subcontractor payables list",
+    "Scheduler assignments, reschedule alerts, rough-material chats, scope prices",
+    "Quotes/jobs: only ones they created (NOT in the Quote read rule)",
+    "Subcontractor records: not in the read rule either"
+   ],
+   "can_do": [
+    "Create and edit subcontractor payouts",
+    "Reschedule tasks; chat with the materials AI"
+   ],
+   "cannot": [
+    "Read most jobs, escalations or subcontractor records through the data rules",
+    "Finance Hub, Sales, Admin"
+   ],
+   "gaps": [
+    {
+     "text": "Mismatch: its hub screens read jobs, subcontractors and escalations that its data rules do not let it read, so they will show little or nothing; it can still record subcontractor payouts.",
+     "tests": []
+    },
+    {
+     "text": "Like every login (even a subcontractor or a self-registered account): can text customers from the company number, plant an email signature for a colleague, change delivery dates on any material order, rewrite Home Depot prices, send company-branded emails, read company-wide revenue from Reporting, and read every payment record. None of this is on their menu.",
+     "tests": [
+      "quotes:QX02",
+      "quotes:QX06",
+      "quotes:QX07",
+      "materials:MX02",
+      "materials:MX03",
+      "materials:MX06",
+      "materials:MX07",
+      "materials:MX08",
+      "jobs:JX01",
+      "finance:FX03",
+      "after:WX02",
+      "finance:F16",
+      "scheduling:S20",
+      "contract:C13",
+      "quotes:Q31",
+      "materials:R11",
+      "jobs:J15",
+      "jobs:J21"
+     ]
+    }
+   ],
+   "evidence": [
+    "src/components/Layout.jsx:238 — operations manager menu whitelist; Layout.jsx:142 lands on /operations-manager",
+    "src/pages/OperationsManagerDashboard.jsx:34,41 — reads Escalation and Subcontractor",
+    "base44/entities/Subcontractor.jsonc:321 and Escalation.jsonc:100 — operations_manager not in read",
+    "base44/entities/SubcontractorPayout.jsonc:80 — create/update includes operations_manager"
+   ],
+   "short": "Ops manager",
+   "kind": "office"
+  },
+  {
+   "key": "hr",
+   "name": "HR (in data rules only)",
+   "who": "Intended for HR staff. Used in data rules but NOT in the list of roles on the User record, and not offered on the Users page.",
+   "how_assigned": "Cannot be picked on the Users page. Only possible if someone writes 'hr' straight onto a user record (the user-update function passes any value through; whether Base44 accepts a value outside the list is unknown).",
+   "screens": [
+    "Would get the Consultant menu (any role the menu does not know is treated as a consultant)"
+   ],
+   "can_see": [
+    "Quotes/jobs: all (hr is in the Quote read rule)",
+    "Staff: employee records, HR documents, time off, email signatures",
+    "Subcontractor records"
+   ],
+   "can_do": [
+    "Create and edit employees, HR documents, time off, subcontractor records, email signatures"
+   ],
+   "cannot": [
+    "Edit quotes"
+   ],
+   "gaps": [
+    {
+     "text": "An HR login can have a customer's deposit letter sent to an outside address.",
+     "tests": [
+      "payments:P13"
+     ]
+    },
+    {
+     "text": "Like every login (even a subcontractor or a self-registered account): can text customers from the company number, plant an email signature for a colleague, change delivery dates on any material order, rewrite Home Depot prices, send company-branded emails, read company-wide revenue from Reporting, and read every payment record. None of this is on their menu.",
+     "tests": [
+      "quotes:QX02",
+      "quotes:QX06",
+      "quotes:QX07",
+      "materials:MX02",
+      "materials:MX03",
+      "materials:MX06",
+      "materials:MX07",
+      "materials:MX08",
+      "jobs:JX01",
+      "finance:FX03",
+      "after:WX02",
+      "finance:F16",
+      "scheduling:S20",
+      "contract:C13",
+      "quotes:Q31",
+      "materials:R11",
+      "jobs:J15",
+      "jobs:J21"
+     ]
+    }
+   ],
+   "evidence": [
+    "base44/entities/User.jsonc:5-22 — 'hr' is not in the role list",
+    "base44/entities/Quote.jsonc:54-58 — hr reads all quotes",
+    "base44/entities/Employee.jsonc:166, HRDocument.jsonc:66, Subcontractor.jsonc:321, EmailSignature.jsonc:79 — hr granted",
+    "src/pages/Users.jsx:183-189 — role list on Users page has no hr"
+   ],
+   "short": "HR",
+   "kind": "office"
+  },
+  {
+   "key": "pseudo:customer_link",
+   "name": "Customer with a link",
+   "who": "A homeowner who got an email or text from Tri Coast with a link to their quote, contract, payment page or survey. No login.",
+   "how_assigned": "Anyone holding the link. The link contains the quote id (sometimes plus a version code). Quote ids are a time stamp plus a counter, so they are not secret.",
+   "screens": [
+    "Public quote page (/public-quote/...) — view the quote, prices and lines; views are tracked",
+    "Sign contract page (/sign-contract/...) — read and sign the contract, save a card",
+    "Customer survey (/voc-response/...) — answer the satisfaction survey",
+    "Meeting reply (/rsvp/...) and installer scope page (/installer-scope/...) are similar no-login link pages for staff and installers",
+    "Customer portal (/customer-portal) needs a login; a customer who registers becomes a 'Consultant' account"
+   ],
+   "can_see": [
+    "Their quote: lines, prices, totals, address, phone, email",
+    "Lockbox / buzzer / parking codes copied from the lead are not removed from the public quote data",
+    "Their contract PDF"
+   ],
+   "can_do": [
+    "Sign the contract (job becomes Sold and locked at once)",
+    "Save a payment card",
+    "Post comments on the quote",
+    "Answer the survey"
+   ],
+   "cannot": [
+    "Log in to staff screens (unless they self-register, which gives the Consultant role)"
+   ],
+   "gaps": [
+    {
+     "text": "Can work out other customers' quote ids from their own and open those quotes.",
+     "tests": [
+      "quotes:QX05"
+     ]
+    },
+    {
+     "text": "Can sign another option or an old link and be sold the wrong quote; the signer chooses the signing date.",
+     "tests": [
+      "quotes:Q04",
+      "quotes:Q09",
+      "contract:C11"
+     ]
+    },
+    {
+     "text": "Comments go unescaped into the rep's email.",
+     "tests": [
+      "quotes:Q13"
+     ]
+    },
+    {
+     "text": "Opening the survey page approves the review at once, with no code.",
+     "tests": [
+      "S25"
+     ]
+    }
+   ],
+   "evidence": [
+    "src/App.jsx:237-246 — public routes outside the login check",
+    "base44/functions/getPublicQuoteData/entry.ts:7-28 — returns quote by id or version token using full access",
+    "src/pages/SignContract.jsx:66,200 — loads quote and submits signature",
+    "base44/functions/submitCustomerSignature — no login check",
+    "src/components/contract/CardVaultSection.jsx — card saving on the contract page",
+    "src/pages/CustomerPortal.jsx:27 — portal reads Quote by customer_email, which the Quote rule does not allow"
+   ],
+   "short": "Customer with link",
+   "kind": "nologin"
+  },
+  {
+   "key": "pseudo:no_login",
+   "name": "No login (anyone on the internet who knows the app's address)",
+   "who": "Anyone at all, with no account, who calls the app's backend directly.",
+   "how_assigned": "Nothing to assign. About 100 of the app's 286 backend functions never ask who is calling (by a code scan; some of these check a secret key instead).",
+   "screens": [
+    "None. They call backend functions directly, not through screens."
+   ],
+   "can_see": [
+    "Kinds of open functions: (1) customer link pages (quote, contract, card, survey, RSVP, installer scope); (2) webhooks from outside services (Home Depot, Resend email, Vapi phone AI, Meta) — most check a key; (3) scheduled alerts and digests (daily summary, stale leads, weekly reminders, material alerts); (4) 'on record change' automations that send emails or update records; (5) AI and calling actions; (6) a few direct business actions",
+    "Examples of what can be read: lead customer details by lead id; the lead inbox list; reps' commission rates; customer names and home locations from the route map; manager and rep email addresses in digest replies"
+   ],
+   "can_do": [
+    "Examples: mark a lead Sold or In Progress; create a quote on a lead; rename a customer on every quote; start the paid materials AI; fire digests and alerts; send company-branded emails; attach a card to any quote; reroute incoming leads; start or clear AI calls"
+   ],
+   "cannot": [
+    "Read data tables directly (Base44 data rules need a login) — only through these functions",
+    "Use webhooks that check a secret key (Home Depot API, Vapi results, Resend)"
+   ],
+   "gaps": [
+    {
+     "text": "Lead tampering: switch New to In Progress, mark Sold, list the lead inbox, re-fire digests that reveal staff emails.",
+     "tests": [
+      "leads:LX01",
+      "leads:LX02",
+      "leads:LX03",
+      "leads:LX04",
+      "leads:LX05",
+      "leads:L08",
+      "leads:L11",
+      "leads:L16"
+     ]
+    },
+    {
+     "text": "Quotes and contracts: add a quote to any lead and read lockbox codes; rename customers; make paid PDFs; lock a price; fake 'sold' or 'approved' emails; download contracts.",
+     "tests": [
+      "quotes:QX01",
+      "quotes:QX03",
+      "quotes:QX04",
+      "contract:C05",
+      "contract:C07",
+      "contract:C14",
+      "contract:C15",
+      "quotes:Q20",
+      "quotes:Q29",
+      "quotes:Q30"
+     ]
+    },
+    {
+     "text": "Materials and jobs: start the paid materials AI, add fake job history, send 'Rough Materials' email anywhere, fake scope-approved and commission-hold emails.",
+     "tests": [
+      "materials:MX01",
+      "materials:MX04",
+      "materials:MX05",
+      "jobs:J23",
+      "jobs:J25",
+      "jobs:J29"
+     ]
+    },
+    {
+     "text": "Money and admin: run alert jobs, recalculate paid commission, fake lock-out alerts to admins, attach a card to any quote, file support tickets under a staff name, send surveys.",
+     "tests": [
+      "finance:FX01",
+      "finance:FX02",
+      "after:WX01",
+      "payments:P12",
+      "after:W01",
+      "after:W06"
+     ]
+    },
+    {
+     "text": "Reroute incoming leads to their own email; start or clear AI calls; send company email to any address.",
+     "tests": [
+      "S8",
+      "S7",
+      "leads:L09",
+      "leads:L19"
+     ]
+    },
+    {
+     "text": "Write a fake “scope change” on any job, which emails admins and that district’s schedulers and makes the materials AI add items to the order.",
+     "tests": [
+      "scheduling:SX01"
+     ]
+    },
+    {
+     "text": "Make the app flood the free map services under its own name (route map), which can get it blocked.",
+     "tests": [
+      "scheduling:SX02"
+     ]
+    },
+    {
+     "text": "Make the app create billed contract PDFs and re-file a sold job’s documents into SharePoint again and again.",
+     "tests": [
+      "contract:CX01",
+      "contract:CX02"
+     ]
+    }
+   ],
+   "evidence": [
+    "base44/functions/*/entry.ts — scan: 106 of 286 functions contain no base44.auth.me() call",
+    "base44/functions/autoProgressLead, syncLeadStatusOnQuoteSold, createQuoteFromLead, syncCustomerNameToQuotes, assignLeaveCoverage, getRepConfig — no login check",
+    "base44/functions/hdLeadCreate, receiveVapiCallWebhook, resendEmailStatusWebhook — check a secret key"
+   ],
+   "short": "No login",
+   "kind": "nologin"
+  }
+ ],
+ "matrix": {
+  "columns": [
+   "admin",
+   "user",
+   "sales_manager",
+   "scheduling",
+   "po_orderer",
+   "contractor",
+   "subcontractor",
+   "finance",
+   "contract_admin",
+   "data_admin",
+   "project_manager",
+   "senior_project_manager",
+   "operations_manager",
+   "hr",
+   "pseudo:customer_link",
+   "pseudo:no_login"
+  ],
+  "rows": [
+   {
+    "area": "See leads",
+    "values": {
+     "admin": "yes",
+     "user": "own only",
+     "sales_manager": "yes",
+     "scheduling": "own only",
+     "po_orderer": "own only",
+     "contractor": "own only",
+     "subcontractor": "own only",
+     "finance": "own only",
+     "contract_admin": "own only",
+     "data_admin": "yes",
+     "project_manager": "own only",
+     "senior_project_manager": "own only",
+     "operations_manager": "own only",
+     "hr": "own only",
+     "pseudo:customer_link": "no",
+     "pseudo:no_login": "partial"
+    },
+    "group": "Leads",
+    "risks": [
+     {
+      "roles": [
+       "pseudo:no_login"
+      ],
+      "why": "Can list the lead inbox (subjects, senders, customer names) for any period.",
+      "tests": [
+       "leads:LX03"
+      ]
+     }
+    ]
+   },
+   {
+    "area": "Edit leads",
+    "values": {
+     "admin": "yes",
+     "user": "own only",
+     "sales_manager": "yes",
+     "scheduling": "own only",
+     "po_orderer": "own only",
+     "contractor": "own only",
+     "subcontractor": "own only",
+     "finance": "own only",
+     "contract_admin": "own only",
+     "data_admin": "yes",
+     "project_manager": "own only",
+     "senior_project_manager": "own only",
+     "operations_manager": "own only",
+     "hr": "own only",
+     "pseudo:customer_link": "no",
+     "pseudo:no_login": "partial"
+    },
+    "group": "Leads",
+    "risks": [
+     {
+      "roles": [
+       "pseudo:no_login"
+      ],
+      "why": "Can switch any lead to In Progress or mark it Sold.",
+      "tests": [
+       "leads:LX01",
+       "leads:LX02"
+      ]
+     },
+     {
+      "roles": [
+       "user"
+      ],
+      "why": "Can rewrite any lead’s activity history, including who wrote a note.",
+      "tests": [
+       "leads:LX06"
+      ]
+     }
+    ]
+   },
+   {
+    "area": "Reassign leads to another rep",
+    "values": {
+     "admin": "yes",
+     "user": "no",
+     "sales_manager": "yes",
+     "scheduling": "no",
+     "po_orderer": "no",
+     "contractor": "no",
+     "subcontractor": "no",
+     "finance": "no",
+     "contract_admin": "no",
+     "data_admin": "yes",
+     "project_manager": "no",
+     "senior_project_manager": "no",
+     "operations_manager": "no",
+     "hr": "no",
+     "pseudo:customer_link": "no",
+     "pseudo:no_login": "partial"
+    },
+    "group": "Leads",
+    "risks": [
+     {
+      "roles": [
+       "pseudo:no_login"
+      ],
+      "why": "Can reroute incoming leads to their own email.",
+      "tests": [
+       "S8"
+      ]
+     }
+    ]
+   },
+   {
+    "area": "Delete leads",
+    "values": {
+     "admin": "yes",
+     "user": "no",
+     "sales_manager": "no",
+     "scheduling": "no",
+     "po_orderer": "no",
+     "contractor": "no",
+     "subcontractor": "no",
+     "finance": "no",
+     "contract_admin": "no",
+     "data_admin": "yes",
+     "project_manager": "no",
+     "senior_project_manager": "no",
+     "operations_manager": "no",
+     "hr": "no",
+     "pseudo:customer_link": "no",
+     "pseudo:no_login": "no"
+    },
+    "group": "Leads"
+   },
+   {
+    "area": "See quotes and jobs (customer, address, price)",
+    "values": {
+     "admin": "yes",
+     "user": "own only",
+     "sales_manager": "yes",
+     "scheduling": "yes",
+     "po_orderer": "yes",
+     "contractor": "own only",
+     "subcontractor": "yes",
+     "finance": "yes",
+     "contract_admin": "yes",
+     "data_admin": "yes",
+     "project_manager": "yes",
+     "senior_project_manager": "own only",
+     "operations_manager": "own only",
+     "hr": "yes",
+     "pseudo:customer_link": "own only",
+     "pseudo:no_login": "partial"
+    },
+    "group": "Quotes, contracts and jobs",
+    "risks": [
+     {
+      "roles": [
+       "subcontractor"
+      ],
+      "why": "Reads every job, not just its own: customer, address, price and every contractor’s contacts.",
+      "tests": [
+       "jobs:J16"
+      ]
+     },
+     {
+      "roles": [
+       "pseudo:customer_link"
+      ],
+      "why": "Can work out other customers’ quote ids from their own and open those quotes.",
+      "tests": [
+       "quotes:QX05"
+      ]
+     },
+     {
+      "roles": [
+       "pseudo:no_login"
+      ],
+      "why": "With a lead id, can add a quote and read the customer’s lockbox and buzzer codes.",
+      "tests": [
+       "quotes:QX01"
+      ]
+     }
+    ]
+   },
+   {
+    "area": "Edit quotes and jobs",
+    "values": {
+     "admin": "yes",
+     "user": "own only",
+     "sales_manager": "yes",
+     "scheduling": "yes",
+     "po_orderer": "yes",
+     "contractor": "own only",
+     "subcontractor": "yes",
+     "finance": "yes",
+     "contract_admin": "yes",
+     "data_admin": "yes",
+     "project_manager": "yes",
+     "senior_project_manager": "own only",
+     "operations_manager": "own only",
+     "hr": "own only",
+     "pseudo:customer_link": "no",
+     "pseudo:no_login": "partial"
+    },
+    "group": "Quotes, contracts and jobs",
+    "risks": [
+     {
+      "roles": [
+       "subcontractor",
+       "po_orderer"
+      ],
+      "why": "Can reschedule any job and change its trade contractors and project manager by saving the job directly.",
+      "tests": [
+       "scheduling:S14"
+      ]
+     }
+    ]
+   },
+   {
+    "area": "Approve a quote for sending",
+    "values": {
+     "admin": "yes",
+     "user": "partial",
+     "sales_manager": "yes",
+     "scheduling": "no",
+     "po_orderer": "no",
+     "contractor": "no",
+     "subcontractor": "no",
+     "finance": "no",
+     "contract_admin": "no",
+     "data_admin": "no",
+     "project_manager": "no",
+     "senior_project_manager": "no",
+     "operations_manager": "no",
+     "hr": "no",
+     "pseudo:customer_link": "no",
+     "pseudo:no_login": "no"
+    },
+    "group": "Quotes, contracts and jobs",
+    "risks": [
+     {
+      "roles": [
+       "user"
+      ],
+      "why": "Can approve their own quote and skip the approval step.",
+      "tests": [
+       "NEW-SCR-5"
+      ]
+     }
+    ]
+   },
+   {
+    "area": "Sign a contract (job becomes Sold)",
+    "values": {
+     "admin": "no",
+     "user": "no",
+     "sales_manager": "no",
+     "scheduling": "no",
+     "po_orderer": "no",
+     "contractor": "no",
+     "subcontractor": "no",
+     "finance": "no",
+     "contract_admin": "no",
+     "data_admin": "no",
+     "project_manager": "no",
+     "senior_project_manager": "no",
+     "operations_manager": "no",
+     "hr": "no",
+     "pseudo:customer_link": "yes",
+     "pseudo:no_login": "yes"
+    },
+    "group": "Quotes, contracts and jobs"
+   },
+   {
+    "area": "Cancel a sold job / correct or lock a sold price",
+    "values": {
+     "admin": "yes",
+     "user": "no",
+     "sales_manager": "no",
+     "scheduling": "no",
+     "po_orderer": "no",
+     "contractor": "no",
+     "subcontractor": "no",
+     "finance": "yes",
+     "contract_admin": "yes",
+     "data_admin": "no",
+     "project_manager": "no",
+     "senior_project_manager": "no",
+     "operations_manager": "no",
+     "hr": "no",
+     "pseudo:customer_link": "no",
+     "pseudo:no_login": "partial"
+    },
+    "group": "Quotes, contracts and jobs"
+   },
+   {
+    "area": "See payment records (deposit, 2nd, final)",
+    "values": {
+     "admin": "yes",
+     "user": "yes",
+     "sales_manager": "yes",
+     "scheduling": "yes",
+     "po_orderer": "yes",
+     "contractor": "yes",
+     "subcontractor": "yes",
+     "finance": "yes",
+     "contract_admin": "yes",
+     "data_admin": "yes",
+     "project_manager": "yes",
+     "senior_project_manager": "yes",
+     "operations_manager": "yes",
+     "hr": "yes",
+     "pseudo:customer_link": "no",
+     "pseudo:no_login": "no"
+    },
+    "group": "Money"
+   },
+   {
+    "area": "Verify payments (finance screen)",
+    "values": {
+     "admin": "yes",
+     "user": "no",
+     "sales_manager": "partial",
+     "scheduling": "partial",
+     "po_orderer": "no",
+     "contractor": "no",
+     "subcontractor": "no",
+     "finance": "yes",
+     "contract_admin": "yes",
+     "data_admin": "no",
+     "project_manager": "no",
+     "senior_project_manager": "no",
+     "operations_manager": "no",
+     "hr": "no",
+     "pseudo:customer_link": "no",
+     "pseudo:no_login": "no"
+    },
+    "group": "Money",
+    "risks": [
+     {
+      "roles": [
+       "user"
+      ],
+      "why": "The finance screen refuses, but saving the payment record directly marks it verified.",
+      "tests": [
+       "payments:P09",
+       "finance:F10"
+      ]
+     }
+    ]
+   },
+   {
+    "area": "Set commission % / commission tiers",
+    "values": {
+     "admin": "yes",
+     "user": "partial",
+     "sales_manager": "no",
+     "scheduling": "no",
+     "po_orderer": "no",
+     "contractor": "no",
+     "subcontractor": "no",
+     "finance": "yes",
+     "contract_admin": "yes",
+     "data_admin": "no",
+     "project_manager": "no",
+     "senior_project_manager": "no",
+     "operations_manager": "no",
+     "hr": "no",
+     "pseudo:customer_link": "no",
+     "pseudo:no_login": "no"
+    },
+    "group": "Money",
+    "risks": [
+     {
+      "roles": [
+       "user"
+      ],
+      "why": "Can set their own commission rate (15% instead of 9%) by saving the quote directly.",
+      "tests": [
+       "finance:F09"
+      ]
+     },
+     {
+      "roles": [
+       "pseudo:no_login"
+      ],
+      "why": "Can make the app recalculate a commission that was already paid, or give 9% on a job never paid.",
+      "tests": [
+       "finance:FX02"
+      ]
+     }
+    ]
+   },
+   {
+    "area": "See company-wide revenue (Reporting data)",
+    "values": {
+     "admin": "yes",
+     "user": "yes",
+     "sales_manager": "own regions",
+     "scheduling": "yes",
+     "po_orderer": "yes",
+     "contractor": "yes",
+     "subcontractor": "yes",
+     "finance": "yes",
+     "contract_admin": "yes",
+     "data_admin": "yes",
+     "project_manager": "yes",
+     "senior_project_manager": "yes",
+     "operations_manager": "yes",
+     "hr": "yes",
+     "pseudo:customer_link": "no",
+     "pseudo:no_login": "no"
+    },
+    "group": "Money",
+    "risks": [
+     {
+      "roles": [
+       "user",
+       "contractor",
+       "subcontractor",
+       "contract_admin"
+      ],
+      "why": "The Reporting data function gives full company figures and other reps’ customers to any login.",
+      "tests": [
+       "finance:F16"
+      ]
+     }
+    ]
+   },
+   {
+    "area": "See material orders",
+    "values": {
+     "admin": "yes",
+     "user": "yes",
+     "sales_manager": "yes",
+     "scheduling": "yes",
+     "po_orderer": "yes",
+     "contractor": "yes",
+     "subcontractor": "yes",
+     "finance": "yes",
+     "contract_admin": "yes",
+     "data_admin": "yes",
+     "project_manager": "yes",
+     "senior_project_manager": "yes",
+     "operations_manager": "yes",
+     "hr": "yes",
+     "pseudo:customer_link": "no",
+     "pseudo:no_login": "no"
+    },
+    "group": "Materials and purchasing"
+   },
+   {
+    "area": "Edit material orders",
+    "values": {
+     "admin": "yes",
+     "user": "own only",
+     "sales_manager": "own only",
+     "scheduling": "yes",
+     "po_orderer": "yes",
+     "contractor": "own only",
+     "subcontractor": "own only",
+     "finance": "yes",
+     "contract_admin": "yes",
+     "data_admin": "own only",
+     "project_manager": "own only",
+     "senior_project_manager": "own only",
+     "operations_manager": "own only",
+     "hr": "own only",
+     "pseudo:customer_link": "no",
+     "pseudo:no_login": "no"
+    },
+    "group": "Materials and purchasing"
+   },
+   {
+    "area": "Approve POs (Purchasing button)",
+    "values": {
+     "admin": "yes",
+     "user": "no",
+     "sales_manager": "no",
+     "scheduling": "no",
+     "po_orderer": "partial",
+     "contractor": "no",
+     "subcontractor": "no",
+     "finance": "yes",
+     "contract_admin": "yes",
+     "data_admin": "no",
+     "project_manager": "no",
+     "senior_project_manager": "no",
+     "operations_manager": "no",
+     "hr": "no",
+     "pseudo:customer_link": "no",
+     "pseudo:no_login": "no"
+    },
+    "group": "Materials and purchasing"
+   },
+   {
+    "area": "Change delivery dates on any material order (function)",
+    "values": {
+     "admin": "yes",
+     "user": "yes",
+     "sales_manager": "yes",
+     "scheduling": "yes",
+     "po_orderer": "yes",
+     "contractor": "yes",
+     "subcontractor": "yes",
+     "finance": "yes",
+     "contract_admin": "yes",
+     "data_admin": "yes",
+     "project_manager": "yes",
+     "senior_project_manager": "yes",
+     "operations_manager": "yes",
+     "hr": "yes",
+     "pseudo:customer_link": "no",
+     "pseudo:no_login": "no"
+    },
+    "group": "Materials and purchasing",
+    "risks": [
+     {
+      "roles": [
+       "user",
+       "sales_manager",
+       "scheduling",
+       "po_orderer",
+       "contractor",
+       "subcontractor",
+       "finance",
+       "contract_admin",
+       "data_admin",
+       "project_manager",
+       "senior_project_manager",
+       "operations_manager",
+       "hr"
+      ],
+      "why": "Any login, even a subcontractor, can change the delivery date on every material order of any job.",
+      "tests": [
+       "materials:MX06"
+      ]
+     }
+    ]
+   },
+   {
+    "area": "Vendors (add / edit)",
+    "values": {
+     "admin": "yes",
+     "user": "no",
+     "sales_manager": "no",
+     "scheduling": "no",
+     "po_orderer": "yes",
+     "contractor": "no",
+     "subcontractor": "no",
+     "finance": "no",
+     "contract_admin": "no",
+     "data_admin": "no",
+     "project_manager": "no",
+     "senior_project_manager": "no",
+     "operations_manager": "no",
+     "hr": "no",
+     "pseudo:customer_link": "no",
+     "pseudo:no_login": "no"
+    },
+    "group": "Materials and purchasing"
+   },
+   {
+    "area": "See all schedule tasks",
+    "values": {
+     "admin": "yes",
+     "user": "no",
+     "sales_manager": "no",
+     "scheduling": "yes",
+     "po_orderer": "no",
+     "contractor": "no",
+     "subcontractor": "yes",
+     "finance": "no",
+     "contract_admin": "no",
+     "data_admin": "no",
+     "project_manager": "yes",
+     "senior_project_manager": "no",
+     "operations_manager": "no",
+     "hr": "no",
+     "pseudo:customer_link": "no",
+     "pseudo:no_login": "no"
+    },
+    "group": "Scheduling and trades",
+    "risks": [
+     {
+      "roles": [
+       "subcontractor"
+      ],
+      "why": "Reads all schedule tasks for every job, not just its own.",
+      "tests": [
+       "NEW-SCR-31"
+      ]
+     }
+    ]
+   },
+   {
+    "area": "Reschedule trades / tasks",
+    "values": {
+     "admin": "yes",
+     "user": "no",
+     "sales_manager": "no",
+     "scheduling": "yes",
+     "po_orderer": "partial",
+     "contractor": "no",
+     "subcontractor": "partial",
+     "finance": "no",
+     "contract_admin": "no",
+     "data_admin": "no",
+     "project_manager": "yes",
+     "senior_project_manager": "yes",
+     "operations_manager": "yes",
+     "hr": "no",
+     "pseudo:customer_link": "no",
+     "pseudo:no_login": "no"
+    },
+    "group": "Scheduling and trades",
+    "risks": [
+     {
+      "roles": [
+       "subcontractor",
+       "po_orderer"
+      ],
+      "why": "Can reschedule any job by saving the job directly.",
+      "tests": [
+       "scheduling:S14"
+      ]
+     }
+    ]
+   },
+   {
+    "area": "Edit subcontractor company records",
+    "values": {
+     "admin": "yes",
+     "user": "no",
+     "sales_manager": "no",
+     "scheduling": "yes",
+     "po_orderer": "yes",
+     "contractor": "own only",
+     "subcontractor": "own only",
+     "finance": "yes",
+     "contract_admin": "no",
+     "data_admin": "yes",
+     "project_manager": "no",
+     "senior_project_manager": "no",
+     "operations_manager": "no",
+     "hr": "yes",
+     "pseudo:customer_link": "no",
+     "pseudo:no_login": "no"
+    },
+    "group": "Scheduling and trades",
+    "risks": [
+     {
+      "roles": [
+       "contractor",
+       "subcontractor"
+      ],
+      "why": "Can edit its own insurance / WSIB dates, so expired cover can look valid.",
+      "tests": [
+       "NEW-SCR-11"
+      ]
+     }
+    ]
+   },
+   {
+    "area": "Pay subcontractors (payout records)",
+    "values": {
+     "admin": "yes",
+     "user": "no",
+     "sales_manager": "no",
+     "scheduling": "no",
+     "po_orderer": "no",
+     "contractor": "no",
+     "subcontractor": "no",
+     "finance": "yes",
+     "contract_admin": "yes",
+     "data_admin": "no",
+     "project_manager": "no",
+     "senior_project_manager": "no",
+     "operations_manager": "yes",
+     "hr": "no",
+     "pseudo:customer_link": "no",
+     "pseudo:no_login": "no"
+    },
+    "group": "Scheduling and trades"
+   },
+   {
+    "area": "Staff and HR records",
+    "values": {
+     "admin": "yes",
+     "user": "own only",
+     "sales_manager": "read",
+     "scheduling": "own only",
+     "po_orderer": "own only",
+     "contractor": "own only",
+     "subcontractor": "own only",
+     "finance": "yes",
+     "contract_admin": "own only",
+     "data_admin": "yes",
+     "project_manager": "own only",
+     "senior_project_manager": "own only",
+     "operations_manager": "own only",
+     "hr": "yes",
+     "pseudo:customer_link": "no",
+     "pseudo:no_login": "no"
+    },
+    "group": "People and access"
+   },
+   {
+    "area": "Full staff list with every field",
+    "values": {
+     "admin": "yes",
+     "user": "yes",
+     "sales_manager": "yes",
+     "scheduling": "yes",
+     "po_orderer": "yes",
+     "contractor": "yes",
+     "subcontractor": "yes",
+     "finance": "yes",
+     "contract_admin": "yes",
+     "data_admin": "yes",
+     "project_manager": "yes",
+     "senior_project_manager": "yes",
+     "operations_manager": "yes",
+     "hr": "yes",
+     "pseudo:customer_link": "no",
+     "pseudo:no_login": "no"
+    },
+    "group": "People and access"
+   },
+   {
+    "area": "Change anyone's role (incl. making an admin)",
+    "values": {
+     "admin": "yes",
+     "user": "no",
+     "sales_manager": "yes",
+     "scheduling": "no",
+     "po_orderer": "no",
+     "contractor": "no",
+     "subcontractor": "no",
+     "finance": "no",
+     "contract_admin": "no",
+     "data_admin": "yes",
+     "project_manager": "no",
+     "senior_project_manager": "no",
+     "operations_manager": "no",
+     "hr": "no",
+     "pseudo:customer_link": "no",
+     "pseudo:no_login": "no"
+    },
+    "group": "People and access",
+    "risks": [
+     {
+      "roles": [
+       "sales_manager",
+       "data_admin"
+      ],
+      "why": "The written procedures call this role view-only / read-only, yet it can make any account an admin, including its own.",
+      "tests": [
+       "S1"
+      ]
+     }
+    ]
+   },
+   {
+    "area": "Read or change role PINs",
+    "values": {
+     "admin": "yes",
+     "user": "yes",
+     "sales_manager": "yes",
+     "scheduling": "yes",
+     "po_orderer": "yes",
+     "contractor": "yes",
+     "subcontractor": "yes",
+     "finance": "yes",
+     "contract_admin": "yes",
+     "data_admin": "yes",
+     "project_manager": "yes",
+     "senior_project_manager": "yes",
+     "operations_manager": "yes",
+     "hr": "yes",
+     "pseudo:customer_link": "no",
+     "pseudo:no_login": "no"
+    },
+    "group": "People and access",
+    "risks": [
+     {
+      "roles": [
+       "user",
+       "sales_manager",
+       "scheduling",
+       "po_orderer",
+       "contractor",
+       "subcontractor",
+       "finance",
+       "contract_admin",
+       "data_admin",
+       "project_manager",
+       "senior_project_manager",
+       "operations_manager",
+       "hr"
+      ],
+      "why": "The shared role PINs are stored in a reversible form and any login can read or change them.",
+      "tests": [
+       "S2"
+      ]
+     }
+    ]
+   },
+   {
+    "area": "Text customers from the company number",
+    "values": {
+     "admin": "yes",
+     "user": "yes",
+     "sales_manager": "yes",
+     "scheduling": "yes",
+     "po_orderer": "yes",
+     "contractor": "yes",
+     "subcontractor": "yes",
+     "finance": "yes",
+     "contract_admin": "yes",
+     "data_admin": "yes",
+     "project_manager": "yes",
+     "senior_project_manager": "yes",
+     "operations_manager": "yes",
+     "hr": "yes",
+     "pseudo:customer_link": "no",
+     "pseudo:no_login": "no"
+    },
+    "group": "Messages sent in the company’s name",
+    "risks": [
+     {
+      "roles": [
+       "user",
+       "sales_manager",
+       "scheduling",
+       "po_orderer",
+       "contractor",
+       "subcontractor",
+       "finance",
+       "contract_admin",
+       "data_admin",
+       "project_manager",
+       "senior_project_manager",
+       "operations_manager",
+       "hr"
+      ],
+      "why": "Any login, even a subcontractor, can send texts from the company number to any phone, with any link.",
+      "tests": [
+       "quotes:QX02"
+      ]
+     }
+    ]
+   },
+   {
+    "area": "Send company-branded email with own content",
+    "values": {
+     "admin": "yes",
+     "user": "yes",
+     "sales_manager": "yes",
+     "scheduling": "yes",
+     "po_orderer": "yes",
+     "contractor": "yes",
+     "subcontractor": "yes",
+     "finance": "yes",
+     "contract_admin": "yes",
+     "data_admin": "yes",
+     "project_manager": "yes",
+     "senior_project_manager": "yes",
+     "operations_manager": "yes",
+     "hr": "yes",
+     "pseudo:customer_link": "no",
+     "pseudo:no_login": "yes"
+    },
+    "group": "Messages sent in the company’s name",
+    "risks": [
+     {
+      "roles": [
+       "user",
+       "sales_manager",
+       "scheduling",
+       "po_orderer",
+       "contractor",
+       "subcontractor",
+       "finance",
+       "contract_admin",
+       "data_admin",
+       "project_manager",
+       "senior_project_manager",
+       "operations_manager",
+       "hr"
+      ],
+      "why": "Any login, even a subcontractor, can send a Tri Coast email with any content to any address.",
+      "tests": [
+       "materials:R11",
+       "after:WX02"
+      ]
+     },
+     {
+      "roles": [
+       "pseudo:no_login"
+      ],
+      "why": "No login needed: make the company email any address, or send every admin a fake lockout alert.",
+      "tests": [
+       "materials:MX05",
+       "after:WX01"
+      ]
+     }
+    ]
+   },
+   {
+    "area": "Settings, backups, kill switch, read-only mode",
+    "values": {
+     "admin": "yes",
+     "user": "no",
+     "sales_manager": "no",
+     "scheduling": "no",
+     "po_orderer": "no",
+     "contractor": "no",
+     "subcontractor": "no",
+     "finance": "no",
+     "contract_admin": "no",
+     "data_admin": "no",
+     "project_manager": "no",
+     "senior_project_manager": "no",
+     "operations_manager": "no",
+     "hr": "no",
+     "pseudo:customer_link": "no",
+     "pseudo:no_login": "no"
+    },
+    "group": "Admin and after the job"
+   },
+   {
+    "area": "Warranties (see / edit)",
+    "values": {
+     "admin": "yes",
+     "user": "no",
+     "sales_manager": "read",
+     "scheduling": "no",
+     "po_orderer": "no",
+     "contractor": "no",
+     "subcontractor": "no",
+     "finance": "yes",
+     "contract_admin": "yes",
+     "data_admin": "no",
+     "project_manager": "no",
+     "senior_project_manager": "no",
+     "operations_manager": "no",
+     "hr": "no",
+     "pseudo:customer_link": "no",
+     "pseudo:no_login": "no"
+    },
+    "group": "Admin and after the job"
+   }
+  ]
+ },
+ "notes": [
+  "Values in the matrix: yes = all records or allowed; own only = only records they created or are assigned to; partial = only some records or only through a side door (see the role's gaps); read = can look, not change; no = blocked.",
+  "The 13 roles on the User record: admin, user, sales_manager, scheduling, po_orderer, contractor, subcontractor, finance, data_admin, project_manager, senior_project_manager, operations_manager, contract_admin (base44/entities/User.jsonc:5-22). The code also names roles that do not exist on the User record: 'hr' (in many data rules), 'purchasing' (queueEmail, sendJobReply, fetchInboundReplyBody, updateMaterialRequestStatus, EmailLog/MaterialLineItemLog/MaterialRequest rules), 'consultant' (QuoteBuilder.jsx:104, QuotesDashboard.jsx:147), 'estimator' (ReceiptBreakdown.jsx:147, onServiceLineItemChange). Those checks never match a real user unless a value outside the list is stored.",
+  "No page in the app checks a role on the way in (src/App.jsx routes). The menu hides pages, but anyone signed in can type a page address. A few pages refuse on their own: Settings, Stale Quotes (admin); Lead Automation (admin, data admin); Payment Summary, Overdue Payments, Tax Rates (admin, finance, contract admin); Payment Alerts; Role Accountability; Database Backup; Master Calendar. What a page then shows still depends on the data rules.",
+  "Role switching: an admin (or sales manager / data admin) lists extra roles in 'available roles' on the Users page; the person switches in the sidebar (switchActiveRole). The function only checks that list; whether a user can edit their own list through the profile update is not shown in code and needs a live check (bug S22).",
+  "Role PIN: after login each role can have one shared PIN (PasscodeGate). It is checked in the browser only, stored as base64 (reversible), and the RolePIN table can be read and changed by any login (RolePIN.jsonc:51-60). Lockouts can be cleared the same way.",
+  "Self-registration: the /register page exists and new accounts get role 'user' (Consultant). Whether Base44 lets the public register (or only invited people) is an app setting outside the code — check it live.",
+  "Two tables have no data rules at all: MaterialLineItem and ServiceLineItem (quote line items and prices). The built-in User table has none in code either. What Base44 does by default for these needs a live check.",
+  "Senior PM and Operations Manager: the data rules leave them out of reading quotes, so their screens may show little. Shown as a mismatch, not confirmed in the live app.",
+  "Everything here is read from the code. Whether Base44 enforces each data rule exactly as written (for example 'quote id exists' meaning every order) can only be confirmed on the live system.",
+  "A staff member is hard-coded by name as the fallback scheduler at base44/functions/notifyPaymentVerification/entry.ts:52; other staff addresses are hard-coded in several notify functions.",
+  "Test ids: 'stage:ID' are Test Lab tests; ids like S1, S2, S7, S8, S25, NEW-SCR-5, NEW-SCR-11, NEW-SCR-31, NEW-ADM-2, NEW-ADM-3 are bug-register items without a lab test yet."
+ ],
+ "legend": [
+  [
+   "yes",
+   "Yes: all records, or allowed"
+  ],
+  [
+   "own only",
+   "Only records they created or are assigned to"
+  ],
+  [
+   "partial",
+   "Only some records, or only through a side door"
+  ],
+  [
+   "read",
+   "Can look, not change"
+  ],
+  [
+   "no",
+   "Blocked"
+  ]
+ ],
+ "headlines": [
+  {
+   "role": "subcontractor",
+   "text": "Subcontractor accounts can read and change every job and quote, not just their own, and make a no-login link to any customer’s details."
+  },
+  {
+   "role": "user",
+   "text": "Every login, even a subcontractor’s, can text customers from the company number and send Tri Coast emails with any content."
+  },
+  {
+   "role": "sales_manager",
+   "text": "Sales managers and data admins, called view-only / read-only in the written procedures, can make any account an admin."
+  },
+  {
+   "role": "pseudo:no_login",
+   "text": "Anyone on the internet who knows the app’s address, no login needed, can mark leads Sold, list the lead inbox and send company emails."
+  }
+ ]
+}

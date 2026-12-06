@@ -1,0 +1,694 @@
+{
+ "stage": "finance",
+ "terms": [
+  {
+   "term": "Commission",
+   "aka": [
+    "commission",
+    "commission amount",
+    "commission screens",
+    "consultant's commission"
+   ],
+   "what": "What the sales rep (consultant) earns on a sold job: a percentage of the job's price before tax. The app works it out automatically each time finance ticks one of the customer's payments verified, and stores the rate and amount on the quote.",
+   "where": "Reporting → Commissions tab, Finance Hub → Commissions Payable tab, and the rep's own Sales → My Commission tab. Automation 'Auto-populate commission on payment verification'.",
+   "example": "$20,000 before tax × 9% = $1,800.",
+   "tests": [
+    "finance:F01",
+    "finance:F03",
+    "finance:F08",
+    "finance:F09"
+   ]
+  },
+  {
+   "term": "Consultant (sales rep)",
+   "aka": [
+    "consultant",
+    "sales rep",
+    "rep",
+    "Rep 1",
+    "Rep 2",
+    "reps"
+   ],
+   "what": "The salesperson on the job. The role list calls the role 'Sales Rep' (stored as 'user'); commission screens and emails call the same person 'consultant'. Each job records one consultant email, and only that person should bill its commission.",
+   "where": "Role 'Sales Rep' under Admin → Users.",
+   "tests": [
+    "finance:F04",
+    "finance:F06",
+    "finance:F09",
+    "finance:F10",
+    "finance:F16"
+   ]
+  },
+  {
+   "term": "Commission tiers (Commission Slabs)",
+   "aka": [
+    "commission tiers",
+    "tiers",
+    "tier",
+    "tier rate",
+    "tier table",
+    "default commission tiers",
+    "first tier",
+    "Commission Slabs",
+    "slab"
+   ],
+   "what": "A table of price bands with a commission rate for each, so bigger jobs can earn a higher rate (for example 9%, 10%, 10.5%, 11%). The app looks up the job's band when it works out commission.",
+   "where": "Admin → Settings → Financial tab → 'Commission Slabs' (admins only; the whole Settings page is admin-only).",
+   "watch": "The screen's default limits look like cents but are compared with dollars, so the first step up is at $1.1 million (F02). After the second verified payment the rate drops to 9% (F01).",
+   "tests": [
+    "finance:F01",
+    "finance:F02",
+    "finance:F07"
+   ]
+  },
+  {
+   "term": "Rate set by finance (commission rate box)",
+   "aka": [
+    "rate box",
+    "rate finance chose",
+    "finance-set rate",
+    "finance's choice",
+    "its own rate",
+    "commission rate",
+    "15%"
+   ],
+   "what": "Finance can replace the automatic rate on a job with its own. Once a rate is stored on the quote, later recalculations treat it as finance's decision and keep it.",
+   "where": "Reporting → Commissions tab (commission detail), Admin, Finance and Contract Admin through the finance tools.",
+   "watch": "The app writes 9% into this box itself (F01), and a rep can write their own rate straight to the quote (F09).",
+   "tests": [
+    "finance:F01",
+    "finance:F09"
+   ]
+  },
+  {
+   "term": "Commission payout",
+   "aka": [
+    "payout",
+    "commission payout",
+    "payout finance has recorded",
+    "records a payout",
+    "paid out"
+   ],
+   "what": "The commission money finance has actually paid the consultant, recorded per customer payment (1st, 2nd, 3rd). Once any payout is recorded, the job's commission is frozen so paid and remaining amounts stay consistent.",
+   "where": "Payment Summary job cards (Finance Hub → Payments) and Reporting → Commissions; stored on the job's payment record.",
+   "tests": [
+    "finance:F04",
+    "finance:F08",
+    "finance:F10",
+    "finance:F18",
+    "finance:FX02"
+   ]
+  },
+  {
+   "term": "Commission Tracker (My Commission)",
+   "aka": [
+    "Commission Tracker",
+    "My Commission Tracker",
+    "My Commission",
+    "tracker",
+    "billing screen"
+   ],
+   "what": "The rep's own page listing their sold jobs and, per payment, the commission: 'Awaiting verification', ready to bill, or 'Billed'. From here the rep sends finance their commission claim.",
+   "where": "Menu Sales → 'My Commission' tab (Sales Reps only). Buttons: 'Download Billable Report' and 'Upload Invoice'.",
+   "tests": [
+    "finance:F04",
+    "finance:F05",
+    "finance:F06",
+    "finance:F19"
+   ]
+  },
+  {
+   "term": "Billing commission (commission report)",
+   "aka": [
+    "bill",
+    "bills",
+    "billing",
+    "billed",
+    "Bill",
+    "commission report",
+    "you can now bill",
+    "Commission Owed",
+    "Download Billable Report",
+    "batch report",
+    "batch commission report",
+    "batch"
+   ],
+   "what": "How a consultant claims commission: once a payment is verified they send finance a commission report for it, and that payment is then marked 'Billed' so it cannot be claimed twice. On screen this is the 'Download Billable Report' button, which downloads a PDF and emails finance and admins one report for all chosen payments (the 'batch').",
+   "where": "Sales → My Commission → 'Download Billable Report'. Office email 'Commission Report — <consultant> — <date> — N item(s)'. There is no button labelled 'Bill'; the single-job billing step exists on the server but no screen calls it.",
+   "watch": "The amount in the report is the payout already recorded, so before finance pays it says $0.00 (F04); repeats in an edited request are counted twice (F05); jobs with no consultant can be billed by anyone (F06).",
+   "tests": [
+    "finance:F04",
+    "finance:F05",
+    "finance:F06",
+    "finance:F13"
+   ]
+  },
+  {
+   "term": "Uploaded commission report (Upload Invoice)",
+   "aka": [
+    "uploaded commission report",
+    "upload",
+    "uploads",
+    "Upload Invoice",
+    "Commission Report (Uploaded)",
+    "link"
+   ],
+   "what": "Instead of the generated report, a consultant can upload their own invoice file. The screen stores the file and emails its link to every finance and admin user, and marks the payment billed.",
+   "where": "Sales → My Commission → 'Upload Invoice'.",
+   "watch": "The server accepts any link, even to a .exe on another site (F18).",
+   "tests": [
+    "finance:F18",
+    "finance:FX03"
+   ]
+  },
+  {
+   "term": "Billing window (pay week)",
+   "aka": [
+    "billing window",
+    "pay week",
+    "pay-week",
+    "off week",
+    "billing closed",
+    "Billing window closed",
+    "pay run"
+   ],
+   "what": "Commission is paid every second week. Consultants may bill only in the week before a pay week or on its Monday, so claims arrive in time for the pay run. The rhythm comes from a setting, and the check uses Toronto time.",
+   "where": "Sales → My Commission: message 'Billing window closed — You can only bill during the open pay-week window.' The pay-week start date is an app setting not found on any screen.",
+   "tests": [
+    "finance:F19"
+   ]
+  },
+  {
+   "term": "'Payment verified, you can now bill' notice",
+   "aka": [
+    "notice",
+    "Payment 2 Verified",
+    "Payment 1 Verified",
+    "you can now bill for the job"
+   ],
+   "what": "When finance ticks a customer payment verified, the job's consultant gets a bell notice and an email telling them that payment is verified and they can bill for it from the Commission Tracker.",
+   "where": "Bell icon and email 'Payment N Verified — Quote <#> — <customer>'. Automation 'Notify Consultant on Payment Verified'.",
+   "tests": [
+    "finance:F13"
+   ]
+  },
+  {
+   "term": "Commissions Payable",
+   "aka": [
+    "Commissions Payable",
+    "Commission Payable",
+    "Finance Hub, Commissions"
+   ],
+   "what": "Finance's list of what each consultant is owed in commission, job by job, and what has been paid.",
+   "where": "Finance Hub → 'Commissions Payable' tab, or Reporting → Commissions (Admin, Finance; Contract Admin does not see this tab).",
+   "watch": "Leaves out AFS add-on commission (F03).",
+   "tests": [
+    "finance:F01",
+    "finance:F03",
+    "finance:F08",
+    "finance:F09"
+   ]
+  },
+  {
+   "term": "Commission backfill",
+   "aka": [
+    "commission backfill",
+    "backfill",
+    "admin tool",
+    "admin tools"
+   ],
+   "what": "A one-off repair tool that recalculates commission for sold jobs still showing $0 (sold before any payment was verified).",
+   "where": "Not found on any screen. It is a server function only an admin can start, the way a developer would.",
+   "watch": "Skips every job that has line items and still reports success (F07).",
+   "tests": [
+    "finance:F07"
+   ]
+  },
+  {
+   "term": "Commission deductions",
+   "aka": [
+    "deductions",
+    "commission deductions",
+    "chargebacks"
+   ],
+   "what": "Amounts taken back from a consultant's commission (for example a chargeback). Access is limited to the rep and office roles.",
+   "where": "Finance Hub → Payments tab → 'Commission Deductions / Chargebacks' panel.",
+   "tests": [
+    "finance:F10"
+   ]
+  },
+  {
+   "term": "Sales targets",
+   "aka": [
+    "sales targets",
+    "targets"
+   ],
+   "what": "Sales goals set per rep. Access is limited to the rep and office roles.",
+   "where": "Shown in the rep's target tracker on the sales screens.",
+   "tests": [
+    "finance:F10"
+   ]
+  },
+  {
+   "term": "AFS add-on (change order)",
+   "aka": [
+    "AFS",
+    "AFS add-on",
+    "add-on",
+    "add-ons",
+    "change order",
+    "change-order",
+    "parent job",
+    "parent",
+    "AFS Add-on",
+    "Material AFS Add-On",
+    "Configure AFS"
+   ],
+   "what": "A change to a job after the customer signed (AFS = 'after signing'): extra work, swapped materials or credits. The app saves it as a separate small quote linked to the original job (the parent), with its own price, tax, payments and commission. Only the rep who owns the sold job may add one.",
+   "where": "Quote Builder on a sold job → 'Material AFS Add-On' button → 'Configure AFS' (the AFS Configurator). An add-on quote has renovation type 'AFS Add-on' and an 'Update AFS' button.",
+   "watch": "Commission screens drop the add-on's commission (F03); the internal contingency is charged to the customer (F22); a swapped item with no price is free (F26); a 0% tax job is charged 13% (F27).",
+   "tests": [
+    "finance:F03",
+    "finance:F15",
+    "finance:F17",
+    "finance:F22",
+    "finance:F26",
+    "finance:F27"
+   ]
+  },
+  {
+   "term": "Folding add-ons into the parent job",
+   "aka": [
+    "folds",
+    "fold",
+    "folded",
+    "folds each AFS add-on into its parent"
+   ],
+   "what": "Reports and commission screens show an AFS add-on inside its parent job (one line per job) instead of as a separate sale, by adding the add-on's price to the parent.",
+   "where": "Reporting and Commissions Payable lists (behind the scenes, no control on screen).",
+   "tests": [
+    "finance:F03",
+    "finance:F15"
+   ]
+  },
+  {
+   "term": "Internal contingency",
+   "aka": [
+    "contingency",
+    "internal contingency",
+    "internal",
+    "buffer"
+   ],
+   "what": "An extra amount a rep can set aside on an AFS add-on as a safety margin. It is meant for the company only: the screen says it is 'Not shown on the AFS quote or contract, and not included in its totals.'",
+   "where": "AFS Configurator → 'Contingency' switch marked 'internal'.",
+   "watch": "The code adds it to the customer's subtotal, tax and total (F22).",
+   "tests": [
+    "finance:F22"
+   ]
+  },
+  {
+   "term": "SKU swap (replacement on a change order)",
+   "aka": [
+    "SKU",
+    "swap",
+    "swapping",
+    "tile swap",
+    "replacement",
+    "credited",
+    "allowance"
+   ],
+   "what": "A SKU is a product code. On an AFS add-on, changing a material's SKU or name counts as a replacement: the original item is credited back in full and the new one is charged at the price typed in.",
+   "where": "AFS Configurator → material lines.",
+   "watch": "If no price is typed for the new item it costs $0 (F26).",
+   "tests": [
+    "finance:F26"
+   ]
+  },
+  {
+   "term": "Tax rate (13% HST, tax-exempt)",
+   "aka": [
+    "tax",
+    "13%",
+    "HST",
+    "tax-exempt",
+    "0%",
+    "tax rate",
+    "5%",
+    "pre-tax",
+    "before tax",
+    "including tax"
+   ],
+   "what": "Each job carries its sales-tax rate (13% HST in Ontario; some customers are exempt at 0%). Commission and Reporting use the price before tax; some emails use the price with tax.",
+   "where": "Rates set in Finance Hub → 'Tax Rate Settings' (/tax-rates) and Admin → Settings → Tax Rates.",
+   "watch": "A 0% job is treated as 'no rate' and charged 13% on add-ons (F27); the weekly digest totals include tax while Reporting does not (F14).",
+   "tests": [
+    "finance:F14",
+    "finance:F27"
+   ]
+  },
+  {
+   "term": "Subcontractor and trade",
+   "aka": [
+    "subcontractor",
+    "subcontractors",
+    "sub",
+    "plumber",
+    "trade",
+    "trade company",
+    "company",
+    "EXAMPLE PLUMBING LTD"
+   ],
+   "what": "Outside companies (plumbing, electrical, HVAC, labour) that do parts of a job. Each part of the work is a 'trade'. Subcontractors can have their own login to see their jobs and invoices.",
+   "where": "Subcontractor companies: Operations → Subcontractors (/subcontractors). Their own login sees 'Subcontractors' (My Jobs) and 'Invoicing'.",
+   "tests": [
+    "finance:F11",
+    "finance:F12",
+    "finance:F21",
+    "finance:F24",
+    "finance:F28"
+   ]
+  },
+  {
+   "term": "Subcontractor Payments (payables)",
+   "aka": [
+    "Subcontractor Payments",
+    "payables",
+    "payables list",
+    "subcontractor payables",
+    "owed",
+    "amounts owed",
+    "Assigned Jobs & Amounts Due"
+   ],
+   "what": "Finance's list of what the company owes each subcontractor per job, what has been paid and the balance.",
+   "where": "Finance Hub → Subcontractors tab, or the full page /subcontractor-payments (heading 'Subcontractor Payments'). Menu link only for Admin, Finance, Contract Admin, but neither page checks the role, and the server also answers Sales Reps.",
+   "watch": "Reps can pull it (F11); a 'Sold Paid in Full' job shows the sub as Paid (F12); lines hidden from the sub are counted (F24); a reassigned line stays with the old company (F28).",
+   "tests": [
+    "finance:F11",
+    "finance:F12",
+    "finance:F24",
+    "finance:F28"
+   ]
+  },
+  {
+   "term": "Subcontractor payout (payout ledger)",
+   "aka": [
+    "payout ledger",
+    "payouts",
+    "payout",
+    "released"
+   ],
+   "what": "A record that the company actually paid a subcontractor a sum for a job. The access rule allows only office roles to see these.",
+   "where": "Shown to the subcontractor on Invoicing and to finance in Subcontractor Payments.",
+   "tests": [
+    "finance:F12",
+    "finance:F21",
+    "finance:F25"
+   ]
+  },
+  {
+   "term": "Invoicing (Subcontractor Invoicing)",
+   "aka": [
+    "Subcontractor Invoicing",
+    "Invoicing",
+    "subcontractor-invoicing",
+    "invoicing"
+   ],
+   "what": "The subcontractor's own page: their jobs, the invoices they submit and the payouts received, with pay-week deadline reminders. The app decides which company the login belongs to by matching the display name, then the email.",
+   "where": "Menu 'Invoicing' (/invoicing), shown only to Contractor and Subcontractor logins. Note: the address is /invoicing, not /subcontractor-invoicing.",
+   "watch": "Every login matches the first company alphabetically (F21); a staff login named like a company sees that company (F25).",
+   "tests": [
+    "finance:F21",
+    "finance:F24",
+    "finance:F25",
+    "finance:F28"
+   ]
+  },
+  {
+   "term": "Display name",
+   "aka": [
+    "display name",
+    "name matches",
+    "named"
+   ],
+   "what": "The person's name on their login (free text set on the user account).",
+   "where": "Admin → Users, and My Profile.",
+   "tests": [
+    "finance:F25"
+   ]
+  },
+  {
+   "term": "Scope line and scope document",
+   "aka": [
+    "scope line",
+    "scope document",
+    "scope",
+    "line",
+    "trade line",
+    "plumbing line",
+    "scope editor",
+    "Scope Documents by Trade"
+   ],
+   "what": "A job's work is broken into lines per trade (the scope). For each trade the app produces a scope document that is sent to the subcontractor to tell them exactly what to do and for how much.",
+   "where": "Scope panel ('Scope Documents by Trade'), opened from a job in Scheduling Hub, Approvals or the quote preview.",
+   "tests": [
+    "finance:F24",
+    "finance:F28"
+   ]
+  },
+  {
+   "term": "Hidden from subcontractor",
+   "aka": [
+    "hidden from subcontractor",
+    "hidden line",
+    "hidden",
+    "hide from subcontractor",
+    "Hide from subcontractor"
+   ],
+   "what": "A switch on a scope line that leaves it off the subcontractor's scope document, for work or allowances the company keeps internal.",
+   "where": "Scope panel → line → 'Hide from subcontractor'.",
+   "watch": "Payables and Invoicing still count the hidden line in what the sub is owed (F24).",
+   "tests": [
+    "finance:F24"
+   ]
+  },
+  {
+   "term": "Trade assignment",
+   "aka": [
+    "trade assignment",
+    "reassigns",
+    "reassigned",
+    "assigned company",
+    "Assign contractor"
+   ],
+   "what": "Which subcontractor company does each trade on a job. The app stores this in more than one place: once for the job's trade and again on each scope line.",
+   "where": "Scope panel → line → '— Assign contractor —' drop-down (scheduling staff).",
+   "watch": "Payables read the job's trade, Invoicing reads the line, so they disagree after a reassignment (F28).",
+   "tests": [
+    "finance:F28"
+   ]
+  },
+  {
+   "term": "Sold Paid in Full",
+   "aka": [
+    "Sold Paid in Full",
+    "paid in full",
+    "customer pays in full"
+   ],
+   "what": "The quote status meaning the customer paid everything; it archives the job from finance's payments list. See the payments glossary.",
+   "where": "Payment Summary → 'Paid in Full' button (Finance Hub → Payments).",
+   "watch": "Subcontractor Payments then shows the subs as Paid even with no payout (F12).",
+   "tests": [
+    "finance:F12"
+   ]
+  },
+  {
+   "term": "Reporting (Overview)",
+   "aka": [
+    "Reporting",
+    "Reporting overview",
+    "Overview",
+    "Reporting totals",
+    "company-wide revenue"
+   ],
+   "what": "The company's sales and money reports: sold jobs, revenue (before tax), by region, rep and type. Tabs: Overview, Sales, Finance, Commissions, Leads, Waste Mgmt, Scheduling, Purchasing, ERP & POS Analytics.",
+   "where": "Top menu → Reporting (/reporting): Admin, Finance, and Sales Managers who have regions assigned (limited to those regions). Other roles opening the page get 'Admin Access Required'.",
+   "watch": "The numbers behind the Overview are also given to any login that asks the server directly, so a rep can get company-wide figures with a changed request, though the Reporting page itself refuses reps (F16). Regional managers get other regions' add-ons (F15).",
+   "tests": [
+    "finance:F15",
+    "finance:F16"
+   ]
+  },
+  {
+   "term": "Region and regional sales manager",
+   "aka": [
+    "region",
+    "regions",
+    "regional manager",
+    "BC",
+    "Ontario",
+    "managed regions",
+    "limited to BC"
+   ],
+   "what": "Jobs belong to a region (for example Ontario, BC). A sales manager can be limited to certain regions, so their reports only show those.",
+   "where": "Managed regions are set on the sales manager's user account; used in Reporting.",
+   "tests": [
+    "finance:F15"
+   ]
+  },
+  {
+   "term": "Dashboard",
+   "aka": [
+    "Dashboard"
+   ],
+   "what": "Everyone's start page. For a sales rep it shows their own sales figures, which it gets by asking the server for that rep's jobs only.",
+   "where": "Top menu → Dashboard (/).",
+   "tests": [
+    "finance:F16"
+   ]
+  },
+  {
+   "term": "Finance Weekly Digest",
+   "aka": [
+    "Finance Weekly Digest",
+    "weekly digest",
+    "digest",
+    "Monday digest",
+    "Active Sold Pipeline",
+    "pipeline",
+    "Overdue Jobs",
+    "Unsigned Contracts",
+    "overdue"
+   ],
+   "what": "An email every Monday (12:00 UTC) to Finance users summarising the sold pipeline (value of sold jobs), unsigned contracts and 'Overdue Jobs (>60 days)'.",
+   "where": "Email only, subject 'Finance Weekly Digest — <date>'. Automation 'Finance Weekly Digest'.",
+   "watch": "Overdue is counted from when the quote was written, and the pipeline includes tax (F14).",
+   "tests": [
+    "finance:F14",
+    "finance:FX01"
+   ]
+  },
+  {
+   "term": "Weekly rep summary",
+   "aka": [
+    "weekly rep summary",
+    "Weekly Summary",
+    "rep summary",
+    "pending 7+ days",
+    "Action Required",
+    "pending quotes",
+    "Monday rep summary"
+   ],
+   "what": "An email every Monday (09:00 UTC) to each sales rep listing their quotes still waiting on the customer, with an 'Action Required: Quote(s) Pending 7+ Days' box for ones waiting a week or more.",
+   "where": "Email only, subject 'Weekly Summary: N Pending Quotes'. Automation 'Weekly Rep Summary Email'.",
+   "watch": "The 7+ day box is always empty and Sent quotes are never listed (F23).",
+   "tests": [
+    "finance:F23"
+   ]
+  },
+  {
+   "term": "SharePoint finance export",
+   "aka": [
+    "SharePoint",
+    "SharePoint finance export",
+    "finance export",
+    "export",
+    "Financial Reports",
+    "Microsoft"
+   ],
+   "what": "Copies every sold job's money figures (totals, payments, commission, trade costs) into a list on the company's Microsoft SharePoint, for records outside the app.",
+   "where": "Admin → Settings → System tab → 'Financial Reports' card → 'Export to SharePoint' (admins only).",
+   "tests": [
+    "finance:F20"
+   ]
+  },
+  {
+   "term": "AI Assistant and quote statistics",
+   "aka": [
+    "assistant",
+    "in-app assistant",
+    "AI Assistant",
+    "quote statistics",
+    "quote-statistics endpoint"
+   ],
+   "what": "The chat assistant built into the app answers staff questions. To answer 'how many jobs are sold' it calls a quote-statistics function that counts quotes by status across the whole company.",
+   "where": "'AI Assistant' button on every page (all logins). The quote-statistics function itself is not on any screen.",
+   "watch": "Counts deleted jobs and add-ons as sold and answers any login (F17).",
+   "tests": [
+    "finance:F17"
+   ]
+  },
+  {
+   "term": "Hand-made request / any login",
+   "aka": [
+    "hand-made request",
+    "edited request",
+    "changed request",
+    "from the browser",
+    "straight from the browser",
+    "anyone with a login",
+    "whatever their role",
+    "no screen offers it"
+   ],
+   "what": "Sending an instruction to the app's server yourself instead of using a screen. The server only stops what its own checks and data rules stop, so 'any login, whatever the role' means every sign-in, including subcontractor and installer accounts. See the payments glossary.",
+   "where": "Not on any screen.",
+   "tests": [
+    "finance:F05",
+    "finance:F06",
+    "finance:F09",
+    "finance:F10",
+    "finance:F16",
+    "finance:F18",
+    "finance:FX02",
+    "finance:FX03"
+   ]
+  },
+  {
+   "term": "Finance Hub",
+   "aka": [
+    "Finance Hub"
+   ],
+   "what": "Finance's home page with tabs Overview, Job Search, Contracts, Payments, Commissions Payable, Subcontractors, Reports, Payroll.",
+   "where": "Top menu → Finance Hub (/finance): Admin, Finance, Contract Admin.",
+   "tests": [
+    "finance:F01",
+    "finance:F03",
+    "finance:F11",
+    "finance:F12",
+    "finance:F24"
+   ]
+  },
+  {
+   "term": "Fail open",
+   "aka": [
+    "fail-open",
+    "fails open",
+    "only if there is a user",
+    "no login gets through"
+   ],
+   "what": "A check that lets a request through when it cannot tell who is asking, instead of refusing it. In this app some steps check the role only “if someone is logged in”, so a caller with no login skips the check entirely while a logged-in staff member is refused.",
+   "where": "Not on a screen: inside backend steps such as the finance weekly digest and the contract value lock.",
+   "example": "A logged-in finance user asking for the weekly digest is refused (403); a request with no login runs it and the digest goes out.",
+   "watch": "The safe pattern is the opposite (fail closed): no login, no access.",
+   "tests": [
+    "finance:FX01"
+   ]
+  },
+  {
+   "term": "Scheduled job (timer)",
+   "aka": [
+    "scheduled job",
+    "scheduled jobs",
+    "runs on a schedule",
+    "scheduled alert",
+    "digest"
+   ],
+   "what": "Work the app does by itself at set times: daily alerts, weekly digests, nightly clean-ups. Base44 starts them on a timer. In this app the same steps can also be started by anyone who calls them, because most do not check who is asking.",
+   "where": "Base44’s automation list (not a screen in the app).",
+   "example": "The finance weekly digest is meant to go out once a week; a request with no login sends it again immediately (FX01).",
+   "watch": "Repeated runs flood staff inboxes and can give out staff addresses in the reply.",
+   "tests": [
+    "finance:FX01"
+   ]
+  }
+ ]
+}

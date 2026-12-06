@@ -1,0 +1,883 @@
+{
+  "stage": "jobs",
+  "terms": [
+    {
+      "term": "Sold job",
+      "aka": [
+        "sold job",
+        "sold quote",
+        "Sold Paid in Full"
+      ],
+      "what": "A quote the customer has signed (status Sold, or Sold Paid in Full). Only sold jobs are booked with contractors.",
+      "where": "Quote status on the Quotes list and quote page; the Scheduling Hub lists sold jobs.",
+      "tests": [
+        "jobs:J01",
+        "jobs:J13",
+        "jobs:J18",
+        "jobs:J22",
+        "jobs:J27",
+        "jobs:J28"
+      ]
+    },
+    {
+      "term": "Trade",
+      "aka": [
+        "trades"
+      ],
+      "what": "A kind of work on a job (Plumbing, Electrical, Tile, Carpentry, Painting…). Each trade on a job is booked with one contractor company.",
+      "where": "Scope panel and Scheduling Hub show one section per trade; the list of trades is fixed in the app.",
+      "tests": [
+        "jobs:J01",
+        "jobs:J10",
+        "jobs:J11",
+        "jobs:J12",
+        "jobs:J14",
+        "jobs:J17",
+        "jobs:J18",
+        "jobs:J25",
+        "jobs:J27",
+        "jobs:J29"
+      ]
+    },
+    {
+      "term": "Subcontractor (contractor company)",
+      "aka": [
+        "subcontractor",
+        "subcontractors",
+        "TEST PLUMBING LTD",
+        "Subcontractors page"
+      ],
+      "what": "An outside company Tri Coast books to do a trade on a job (for example a plumbing company). It has a main company email, a contacts list and its own installers.",
+      "where": "Subcontractors page (/subcontractors, heading \"Subcontractors\"): Dashboard quick link for admins, Scheduling Hub → Subcontractors tab link, HR Portal → Subcontractors. Careful: the menu item Operations → \"Subcontractors\" opens My Jobs (a subcontractor's own jobs), not this list.",
+      "tests": [
+        "jobs:J01",
+        "jobs:J03",
+        "jobs:J06",
+        "jobs:J07",
+        "jobs:J08",
+        "jobs:J10",
+        "jobs:J11",
+        "jobs:J12",
+        "jobs:J13",
+        "jobs:J14",
+        "jobs:J15",
+        "jobs:J16",
+        "jobs:J17",
+        "jobs:J18",
+        "jobs:J19",
+        "jobs:J21",
+        "jobs:J27",
+        "jobs:J28"
+      ]
+    },
+    {
+      "term": "Installer",
+      "aka": [
+        "SAM INSTALLER",
+        "installer list",
+        "installer's list",
+        "its own installers"
+      ],
+      "what": "A person who does the hands-on work, employed by a subcontractor (or a vendor). On Home Depot jobs each installer needs a Home Depot badge.",
+      "where": "Listed under their company on the Subcontractors page; HR Portal → Installer Directory (/hr/installers).",
+      "tests": [
+        "jobs:J03",
+        "jobs:J04",
+        "jobs:J07",
+        "jobs:J08",
+        "jobs:J10",
+        "jobs:J11",
+        "jobs:J12",
+        "jobs:J14",
+        "jobs:J15",
+        "jobs:J17",
+        "jobs:J18",
+        "jobs:J21"
+      ]
+    },
+    {
+      "term": "Subcontractor login",
+      "aka": [
+        "subcontractor login",
+        "subcontractor account",
+        "installer account",
+        "contractor login",
+        "subcontractor or installer account",
+        "a login with any role"
+      ],
+      "what": "An app account for an outside company, with role Subcontractor. Its menu shows only its own jobs, invoicing, messages and profile.",
+      "where": "Users page role \"Subcontractor\"; its menu link \"Subcontractors\" opens My Jobs (/my-jobs).",
+      "watch": "Many functions only check that someone is logged in, so this account can do far more than its menu shows (jobs:J14, jobs:J16, jobs:J21).",
+      "tests": [
+        "jobs:J14",
+        "jobs:J15",
+        "jobs:J16",
+        "jobs:J18",
+        "jobs:J21"
+      ]
+    },
+    {
+      "term": "Scheduling Hub (scheduler)",
+      "aka": [
+        "Scheduling Hub",
+        "scheduler",
+        "schedulers",
+        "scheduling user",
+        "Schedule All Trades",
+        "scheduling screen",
+        "district"
+      ],
+      "what": "Where the scheduling team books sold jobs: assigns each trade to a contractor, sets dates and sends scopes. A scheduler is a user with the Scheduling role; each covers a district.",
+      "where": "Operations → Scheduling Hub (/scheduling): admins, operations managers, data admins; scheduling users get a direct \"Scheduling Hub\" link. Booking all trades at once: \"Schedule All Trades\" in the scope panel.",
+      "tests": [
+        "jobs:J01",
+        "jobs:J13",
+        "jobs:J15",
+        "jobs:J18",
+        "jobs:J19",
+        "jobs:J20",
+        "jobs:J27",
+        "jobs:J28",
+        "jobs:J29",
+        "jobs:J30",
+        "jobs:J31"
+      ]
+    },
+    {
+      "term": "Scope of work (trade scope)",
+      "aka": [
+        "scope of work",
+        "trade scope",
+        "scope document",
+        "Plumbing scope",
+        "scope email"
+      ],
+      "what": "The written list of what a contractor must build for their trade on the job, taken from the quote lines. It is what the crew works from.",
+      "where": "Scope panel of a job (Scheduling Hub → job → scope panel).",
+      "tests": [
+        "jobs:J10",
+        "jobs:J12",
+        "jobs:J13",
+        "jobs:J14",
+        "jobs:J27",
+        "jobs:J28",
+        "jobs:J29"
+      ]
+    },
+    {
+      "term": "Scope panel",
+      "aka": [
+        "scope panel",
+        "scope drawer",
+        "scope panel data",
+        "scope panel history"
+      ],
+      "what": "The side panel on a job that shows each trade's scope, the assigned contractor, sending history and attachments.",
+      "where": "Scheduling Hub → a job → scope panel; subcontractors see a version of it in My Jobs.",
+      "watch": "It loads every email on the job and every contractor's contacts into the browser (jobs:J16).",
+      "tests": [
+        "jobs:J13",
+        "jobs:J15",
+        "jobs:J16",
+        "jobs:J27",
+        "jobs:J28",
+        "jobs:J29"
+      ]
+    },
+    {
+      "term": "Sending a scope to the contractor",
+      "aka": [
+        "send the scope",
+        "send the Plumbing scope",
+        "scope sender",
+        "scope sent",
+        "scope history",
+        "sent rows",
+        "Communications",
+        "Plumbing Scope",
+        "scope_sent_versions"
+      ],
+      "what": "Emails the trade's scope as a PDF to the assigned contractor and records it in the job's scope history (which version went, when, to whom).",
+      "where": "Scope panel → send for a trade (or \"Schedule All Trades\"); the email shows under the job's Communications / Email Logs.",
+      "watch": "One send is recorded twice (jobs:J27); the sender can be pointed at any stored file (jobs:J14) or used without login (jobs:J29).",
+      "tests": [
+        "jobs:J10",
+        "jobs:J12",
+        "jobs:J13",
+        "jobs:J14",
+        "jobs:J27",
+        "jobs:J28",
+        "jobs:J29"
+      ]
+    },
+    {
+      "term": "Undo Send window (email queue)",
+      "aka": [
+        "Undo",
+        "Undo Send",
+        "Undo window",
+        "Undo countdown",
+        "queued email",
+        "queue record",
+        "email queue",
+        "Undo record"
+      ],
+      "what": "After you click send, the email is held for 30–60 seconds so you can cancel it; only then is it built and sent by the system on your behalf.",
+      "where": "Undo bar at the bottom of the screen after sending; length set by admins on the Email Logs page (\"Undo Send window\"). Held emails are ScheduledEmail records.",
+      "watch": "On this path the sender's signature is dropped (jobs:J28).",
+      "tests": [
+        "jobs:J13",
+        "jobs:J14",
+        "jobs:J20",
+        "jobs:J27",
+        "jobs:J28",
+        "jobs:J29"
+      ]
+    },
+    {
+      "term": "Email signature",
+      "aka": [
+        "signature",
+        "email signature",
+        "saved signature",
+        "signature block"
+      ],
+      "what": "The name, title and phone block a staff member saves to appear under their emails.",
+      "where": "My Profile → Email Signature.",
+      "tests": [
+        "jobs:J28"
+      ]
+    },
+    {
+      "term": "Installer scope link (no-login link)",
+      "aka": [
+        "scope link",
+        "scope links",
+        "installer link",
+        "share a scope link",
+        "share the scope",
+        "/installer-scope/",
+        "no-login link",
+        "no pricing"
+      ],
+      "what": "A web link a subcontractor makes to hand one trade's scope to one of its own installers. It opens without signing in and shows the customer's name, address and phone. It can be set to show or hide prices.",
+      "where": "Subcontractor: My Jobs → a job → scope → pick an installer → \"Copy this link\" / \"Email the link\". The page opens at /installer-scope/….",
+      "watch": "Links never expire (jobs:J11) and send hidden lines and prices to the browser (jobs:J12).",
+      "tests": [
+        "jobs:J10",
+        "jobs:J11",
+        "jobs:J12",
+        "jobs:JX02"
+      ]
+    },
+    {
+      "term": "My Jobs and Accept Job",
+      "aka": [
+        "My Jobs",
+        "accepted",
+        "Accept Job",
+        "unaccepted",
+        "never accepted"
+      ],
+      "what": "A subcontractor's own view of the jobs booked with them. They confirm they will do a job with \"Accept Job\".",
+      "where": "Subcontractor login → menu \"Subcontractors\" (/my-jobs) → job → \"Accept Job\".",
+      "watch": "The job has one accepted mark for all trades (jobs:J18).",
+      "tests": [
+        "jobs:J10",
+        "jobs:J17",
+        "jobs:J18"
+      ]
+    },
+    {
+      "term": "Weekly Unaccepted Job Alert",
+      "aka": [
+        "Weekly Unaccepted Job Alert",
+        "unaccepted-job reminder",
+        "weekly reminder",
+        "please accept"
+      ],
+      "what": "Weekly email reminding each contractor of booked jobs they have not accepted yet.",
+      "where": "Automation \"Weekly Unaccepted Job Alert\"; emails to contractors.",
+      "watch": "Once one trade accepts, the others drop out; internal CC addresses show in the To line (jobs:J18).",
+      "tests": [
+        "jobs:J18",
+        "jobs:J19"
+      ]
+    },
+    {
+      "term": "Gantt and tasks",
+      "aka": [
+        "Gantt",
+        "Gantt task",
+        "task notice",
+        "assign a task"
+      ],
+      "what": "A timeline chart of a job's work, with bars for each task; a task can be assigned to a subcontractor, who should then be emailed.",
+      "where": "Scheduling Hub → a job → Gantt; also on the Calendar. Task records are ScheduleTask.",
+      "watch": "Only the contacts list is emailed, not the main company email (jobs:J19).",
+      "tests": [
+        "jobs:J19"
+      ]
+    },
+    {
+      "term": "Contacts list vs main company email",
+      "aka": [
+        "contacts list",
+        "main company email",
+        "company email",
+        "main record"
+      ],
+      "what": "A subcontractor record has one main company email plus an optional list of named contacts with their own emails. Different notices read different ones.",
+      "where": "Subcontractors page → the company's detail panel.",
+      "tests": [
+        "jobs:J19"
+      ]
+    },
+    {
+      "term": "Credential (compliance document)",
+      "aka": [
+        "credential expires",
+        "vendor credential",
+        "subcontractor credential",
+        "Liability Insurance credential"
+      ],
+      "what": "A dated document a contractor must keep valid: WSIB, liability insurance, licences, Home Depot badge. Each has an expiry date and a status (Active, Expiring Soon, Expired). A credential belongs to a vendor, an installer or a subcontractor.",
+      "where": "Added on Subcontractors page → company detail panel (saved as subcontractor credentials); listed in HR Portal → Compliance Center (/hr/compliance) and Finance → Payment Holds. No current screen adds vendor or installer credentials (that panel exists in the code but is not on any page).",
+      "watch": "Because the screens only create subcontractor credentials, the J03 gap (no payment-hold email for subcontractors) covers every credential staff enter; the working path in J02 (vendor credential) can only be set up in the database.",
+      "tests": [
+        "jobs:J01",
+        "jobs:J02",
+        "jobs:J03",
+        "jobs:J04",
+        "jobs:J05",
+        "jobs:J06",
+        "jobs:J26",
+        "jobs:J30"
+      ]
+    },
+    {
+      "term": "WSIB",
+      "aka": [
+        "WSIB",
+        "WSIB/WCB",
+        "WCB"
+      ],
+      "what": "Ontario's workplace injury insurance board (WCB in other provinces). A contractor must have current WSIB coverage, or Tri Coast can be liable if a worker is hurt in a customer's home.",
+      "where": "Credential type \"WSIB/WCB\"; also a WSIB expiry date field on the subcontractor's own form.",
+      "tests": [
+        "jobs:J01",
+        "jobs:J02",
+        "jobs:J03",
+        "jobs:J04",
+        "jobs:J06",
+        "jobs:J26"
+      ]
+    },
+    {
+      "term": "Liability insurance",
+      "aka": [
+        "liability insurance",
+        "uninsured"
+      ],
+      "what": "The contractor's insurance that pays if they damage the customer's home or injure someone. It must be current to work on Tri Coast jobs.",
+      "where": "Credential type \"Liability Insurance\"; also an expiry date field on the subcontractor's own form.",
+      "tests": [
+        "jobs:J01",
+        "jobs:J03",
+        "jobs:J05",
+        "jobs:J26"
+      ]
+    },
+    {
+      "term": "Dates on the subcontractor's own form",
+      "aka": [
+        "own form",
+        "subcontractor's own form",
+        "wsib_expiry",
+        "insurance expiry",
+        "expiry dates"
+      ],
+      "what": "Besides credential records, a subcontractor has WSIB and insurance expiry date fields directly on its main record. They look like the same thing but are stored separately.",
+      "where": "Subcontractors page → company form (WSIB / insurance expiry fields).",
+      "watch": "The daily expiry check never reads these dates (jobs:J01).",
+      "tests": [
+        "jobs:J01"
+      ]
+    },
+    {
+      "term": "Daily Credential Expiry Check",
+      "aka": [
+        "Daily Credential Expiry Check",
+        "daily expiry check",
+        "daily check",
+        "credential check",
+        "expiry alert",
+        "credential alert",
+        "Vendor Credential(s) Expiring or Expired"
+      ],
+      "what": "A daily automatic job that updates each credential's status from its expiry date and emails finance and data admin about ones expiring or expired.",
+      "where": "Automation \"Daily Credential Expiry Check\" (function checkCredentialExpiry); alert email \"Vendor Credential(s) Expiring or Expired\".",
+      "watch": "Alerts once and never again (jobs:J05); a newly expired item is labelled \"Expiring\" (jobs:J26).",
+      "tests": [
+        "jobs:J01",
+        "jobs:J02",
+        "jobs:J03",
+        "jobs:J05",
+        "jobs:J06",
+        "jobs:J07",
+        "jobs:J26",
+        "jobs:J30"
+      ]
+    },
+    {
+      "term": "Expiring Soon (30-day window)",
+      "aka": [
+        "Expiring Soon",
+        "Expiring in ≤30 days"
+      ],
+      "what": "The status a credential gets in the weeks before it runs out, so staff can chase the renewal. The code uses 30 days; the automation's description says 7.",
+      "where": "Credential status on HR Portal → Compliance Center and the Compliance Tracker.",
+      "watch": "Owner must pick 7 or 30 (jobs:J06).",
+      "tests": [
+        "jobs:J05",
+        "jobs:J06",
+        "jobs:J08",
+        "jobs:J26"
+      ]
+    },
+    {
+      "term": "Alert sent flag",
+      "aka": [
+        "alert sent",
+        "alert_sent"
+      ],
+      "what": "A yes/no mark on a credential meaning \"we already emailed about this one\", to avoid repeating the alert.",
+      "where": "Field on the credential record (not shown on a screen).",
+      "watch": "Never cleared, so later alerts are skipped (jobs:J05).",
+      "tests": [
+        "jobs:J05",
+        "jobs:J26"
+      ]
+    },
+    {
+      "term": "Payment hold",
+      "aka": [
+        "payment hold",
+        "hold payment",
+        "hold payments",
+        "Payment Holds",
+        "Notify Finance - Credential Expired",
+        "finance notice",
+        "payment-hold notice"
+      ],
+      "what": "Telling finance to stop paying a contractor who is not compliant (expired cover or restricted) until it is fixed.",
+      "where": "Email from automations \"Notify Finance - Credential Expired\" and \"Notify Finance - Installer Restricted\"; Finance Hub → \"Payment Holds\" page lists expired credentials and restricted installers.",
+      "watch": "Skipped for subcontractor credentials (jobs:J03) and restricted installers (jobs:J04). The Payment Holds page still lists them, so finance can see them there if they look.",
+      "tests": [
+        "jobs:J02",
+        "jobs:J03",
+        "jobs:J04",
+        "jobs:J26"
+      ]
+    },
+    {
+      "term": "Restricted installer",
+      "aka": [
+        "restricted",
+        "Restrict",
+        "restriction",
+        "Installer Compliance Report"
+      ],
+      "what": "An installer barred from work (for example for expired WSIB) until they are compliant again.",
+      "where": "Shown as \"Restricted\" in HR Portal → Installer Directory and on Payment Holds. The \"Restrict\" button lives in the Installer Compliance Report, which is not on any page (not found on any screen); no current screen can restrict an installer.",
+      "watch": "Test J04 says an admin clicks Restrict in the Installer Compliance Report; that screen is not reachable in the app today.",
+      "tests": [
+        "jobs:J04"
+      ]
+    },
+    {
+      "term": "Home Depot badge",
+      "aka": [
+        "Home Depot badge",
+        "badges",
+        "HD badge",
+        "badge date",
+        "expired badge"
+      ],
+      "what": "Home Depot's ID badge an installer needs to work on jobs sold through Home Depot. It has an expiry date; an installer with an expired badge can be turned away.",
+      "where": "Subcontractors page → company detail panel → \"Home Depot Badge\" (one at a time or bulk upload); the Compliance Tracker shows them.",
+      "tests": [
+        "jobs:J07",
+        "jobs:J08",
+        "jobs:J09",
+        "jobs:J17"
+      ]
+    },
+    {
+      "term": "Daily Home Depot Badge Expiry Alerts",
+      "aka": [
+        "Daily Home Depot Badge Expiry Alerts",
+        "badge alert",
+        "badge expiry alert",
+        "daily badge alert",
+        "badge email",
+        "staff summary"
+      ],
+      "what": "A daily automatic email about badges expiring soon, with a summary for staff.",
+      "where": "Automation \"Daily Home Depot Badge Expiry Alerts\" (function notifyBadgeExpiry).",
+      "watch": "It reads places no screen fills (jobs:J07), skips expired badges and mails fixed addresses (jobs:J08), and only runs for an admin (jobs:J09).",
+      "tests": [
+        "jobs:J07",
+        "jobs:J08",
+        "jobs:J09"
+      ]
+    },
+    {
+      "term": "Compliance Tracker",
+      "aka": [
+        "compliance tracker"
+      ],
+      "what": "An overview of each subcontractor's credentials and badges with their expiry state.",
+      "where": "Subcontractors page → \"Compliance\" view → \"Compliance Tracker\".",
+      "tests": [
+        "jobs:J07"
+      ]
+    },
+    {
+      "term": "Installer Matching (badge-list import)",
+      "aka": [
+        "Installer Matching",
+        "badge list",
+        "badge-list import",
+        "badge spreadsheet",
+        "proposed matches"
+      ],
+      "what": "Uploading Home Depot's spreadsheet of badged installers so the app matches each one to a Tri Coast subcontractor.",
+      "where": "Installer Matching page (/installer-matching). Not in any menu; only linked from the system documentation pages. The matching itself is admin-only.",
+      "watch": "Loose name matching and no warning on expired badges (jobs:J17).",
+      "tests": [
+        "jobs:J07",
+        "jobs:J17"
+      ]
+    },
+    {
+      "term": "Download scope PDF (public file)",
+      "aka": [
+        "Download PDF",
+        "download scope PDF",
+        "public file",
+        "permanent link",
+        "scope PDF",
+        "getTradeScopePdfUrl"
+      ],
+      "what": "Turns a trade scope into a PDF file stored on the internet with a link that never expires and needs no login.",
+      "where": "Not found on any screen: the scope panel contains the code for it, but no button calls it. Only reachable by a hand-made request.",
+      "watch": "Test J15 says to click \"Download PDF\" in the scope panel; no such button is wired up, so the public-file risk is only through hand-made requests today.",
+      "tests": [
+        "jobs:J13",
+        "jobs:J15"
+      ]
+    },
+    {
+      "term": "Job reply (Communications)",
+      "aka": [
+        "job reply",
+        "job replies",
+        "sendJobReply",
+        "old direct sender",
+        "direct \"job reply\" sender"
+      ],
+      "what": "An email to the customer or contractor about a job, written from the job's message thread.",
+      "where": "Scheduling Hub → job drawer → Communications → \"Reply\" (sent through the Undo window). The old direct sender is not used by any screen.",
+      "watch": "The old sender is still live and skips Undo (jobs:J20).",
+      "tests": [
+        "jobs:J20",
+        "jobs:J30",
+        "jobs:J31"
+      ]
+    },
+    {
+      "term": "Building-permit notice",
+      "aka": [
+        "building-permit notice",
+        "Building Permit Required",
+        "permit notice"
+      ],
+      "what": "An email to every admin saying a job needs a building permit.",
+      "where": "Not found on any screen: no button sends it; only a hand-made request does.",
+      "watch": "Any login can send it with their own text and links, from a test sender (jobs:J21); it ignores the kill switch (jobs:J30).",
+      "tests": [
+        "jobs:J21",
+        "jobs:J30"
+      ]
+    },
+    {
+      "term": "Documentation flagged (commission on hold)",
+      "aka": [
+        "documentation flagged",
+        "documentation status",
+        "documentation complete",
+        "commission on hold",
+        "Commission will NOT be paid",
+        "Notify on Documentation Flagged"
+      ],
+      "what": "Every sold quote needs a drawing or photo attached and a SKU on every material. If something is missing the quote's documentation is \"flagged\" and the rep's commission waits until it is fixed.",
+      "where": "Set automatically by the quote page when the quote is saved (no manual control found). Automation \"Notify on Documentation Flagged\" emails the rep and notifies sales manager, finance and contract admin.",
+      "watch": "Test J22 says a contract admin sets the status to \"flagged\" with a reason; there is no such control, the app sets it from the attachments and SKUs. Anyone on the internet can send a fake one (jobs:J23).",
+      "tests": [
+        "jobs:J22",
+        "jobs:J23"
+      ]
+    },
+    {
+      "term": "Escalation and the escalation report",
+      "aka": [
+        "escalation",
+        "escalations",
+        "escalation report",
+        "Download report",
+        "Report PDF",
+        "Escalation Weekly Summary",
+        "weekly escalation summary",
+        "Monday escalation report"
+      ],
+      "what": "An escalation is a customer complaint or problem raised to management. The report is a PDF list of them; a weekly summary is emailed on Mondays.",
+      "where": "Escalations page (/escalations; admin Dashboard quick link, Operations Manager menu) → \"Report PDF\" button. Weekly: automation \"Escalation Weekly Summary\".",
+      "watch": "The weekly summary only runs for an admin login (jobs:J09). Test J24 calls the button \"Download report\"; on screen it reads \"Report PDF\".",
+      "tests": [
+        "jobs:J09",
+        "jobs:J15",
+        "jobs:J24"
+      ]
+    },
+    {
+      "term": "Scope review approved notice",
+      "aka": [
+        "Scope review approved",
+        "Scope Approved",
+        "scope review",
+        "proceed with scheduling"
+      ],
+      "what": "Email and bell notice telling staff that an admin approved a trade's scope, so scheduling can go ahead.",
+      "where": "Sent when an admin approves a scope review on the Approvals page.",
+      "watch": "Anyone on the internet can send a fake one (jobs:J25).",
+      "tests": [
+        "jobs:J25"
+      ]
+    },
+    {
+      "term": "Emergency kill switch",
+      "aka": [
+        "kill switch",
+        "Emergency Kill Switch",
+        "kill-switch",
+        "emergency stop",
+        "stop all email",
+        "armed",
+        "not armed"
+      ],
+      "what": "An emergency stop an admin can arm during an incident (spam, hacked account) so the app stops sending messages.",
+      "where": "Admin → Settings → Security tab → \"View Security Activity Logs\" → Security Activity Log page → Emergency Kill Switch (admins).",
+      "watch": "Some senders ignore it (jobs:J30); an unreadable setting counts as off (jobs:J31).",
+      "tests": [
+        "jobs:J30",
+        "jobs:J31"
+      ]
+    },
+    {
+      "term": "Resend and the test sender (onboarding@resend.dev)",
+      "aka": [
+        "Resend",
+        "onboarding@resend.dev",
+        "test sender",
+        "test address",
+        "Resend's test address"
+      ],
+      "what": "Resend is the email service the app sends through. onboarding@resend.dev is Resend's demo sender, which normally only delivers to the Resend account owner, not to other people.",
+      "where": "Developer setting inside the function code; visible as the From address of those emails.",
+      "tests": [
+        "jobs:J21",
+        "jobs:J26",
+        "jobs:J30"
+      ]
+    },
+    {
+      "term": "Fixed addresses written into the code",
+      "aka": [
+        "written into the code",
+        "hard-coded",
+        "@tricoast.com",
+        "fixed addresses",
+        "made-up addresses",
+        "internal CC addresses"
+      ],
+      "what": "Email addresses typed directly into the program instead of taken from the staff set up in the app. Changing them needs a developer.",
+      "where": "Inside the function code (no screen).",
+      "tests": [
+        "jobs:J08",
+        "jobs:J18"
+      ]
+    },
+    {
+      "term": "Hand-made request",
+      "aka": [
+        "hand-made request",
+        "hand-made requests",
+        "No screen does this",
+        "developer tools",
+        "Network tab",
+        "post to"
+      ],
+      "what": "Sending a message straight to one of the app's back-end functions, without any screen or button, as a technical person (or attacker) could. Tests use it to show what a function allows when no screen stops you.",
+      "where": "Not on any screen. Steps marked \"(developer)\" are done this way; \"developer tools / Network tab\" means looking at what the browser received.",
+      "tests": [
+        "jobs:J12",
+        "jobs:J14",
+        "jobs:J15",
+        "jobs:J16",
+        "jobs:J20",
+        "jobs:J21",
+        "jobs:J23",
+        "jobs:J25",
+        "jobs:J29",
+        "jobs:JX01"
+      ]
+    },
+    {
+      "term": "No login needed / anyone with a login, whatever their role",
+      "aka": [
+        "no login needed",
+        "no login",
+        "without logging in",
+        "no sign-in",
+        "anyone on the internet",
+        "anyone with a login",
+        "whatever their role",
+        "only checks for a login",
+        "any login"
+      ],
+      "what": "Two levels of security gap. \"No login needed\" means a stranger who knows the app's address can use the function. \"Anyone with a login, whatever their role\" means any account (even a subcontractor's) can use it, though only certain staff should.",
+      "where": "Back-end functions only; screens usually hide the buttons, but the function does not check.",
+      "tests": [
+        "jobs:J09",
+        "jobs:J10",
+        "jobs:J11",
+        "jobs:J12",
+        "jobs:J14",
+        "jobs:J15",
+        "jobs:J18",
+        "jobs:J21",
+        "jobs:J23",
+        "jobs:J24",
+        "jobs:J25",
+        "jobs:J29",
+        "jobs:JX01",
+        "jobs:JX02"
+      ]
+    },
+    {
+      "term": "Automation (scheduled runs) and the admin-only problem",
+      "aka": [
+        "automation",
+        "automations",
+        "scheduled automations",
+        "automation account",
+        "run history",
+        "runs on its own",
+        "admin access required"
+      ],
+      "what": "A step the app runs by itself, daily, weekly or when a record changes. Some of these functions refuse anyone who is not an admin, so they only work if Base44 runs the automation as an admin.",
+      "where": "Base44 dashboard → Workflows → each automation's run history (developer access). Not visible in the app.",
+      "tests": [
+        "jobs:J02",
+        "jobs:J03",
+        "jobs:J04",
+        "jobs:J06",
+        "jobs:J07",
+        "jobs:J08",
+        "jobs:J09",
+        "jobs:J22",
+        "jobs:J26"
+      ]
+    },
+    {
+      "term": "Bell notice (in-app notification)",
+      "aka": [
+        "bell",
+        "bell notice",
+        "in-app notice",
+        "in-app notices",
+        "in-app notification"
+      ],
+      "what": "A message inside the app under the bell icon in the top bar, separate from email.",
+      "where": "Bell icon at the top right of every page (all users).",
+      "tests": [
+        "jobs:J22",
+        "jobs:J23",
+        "jobs:J25"
+      ]
+    },
+    {
+      "term": "Email Logs",
+      "aka": [
+        "Email Logs",
+        "Email Log",
+        "Email Delivery Log"
+      ],
+      "what": "The record of every email the app sent or tried to send, with its status.",
+      "where": "Email Logs (page title \"Email Delivery Log\"): top-menu link for most staff; Admin → Email Logs for admins. Not shown to contractors/subcontractors.",
+      "tests": [
+        "jobs:J13",
+        "jobs:J14",
+        "jobs:J16",
+        "jobs:J19",
+        "jobs:J20",
+        "jobs:J28",
+        "jobs:J29",
+        "jobs:J30"
+      ]
+    },
+    {
+      "term": "Live, Base44 and the lab",
+      "aka": [
+        "on live",
+        "Base44",
+        "the lab",
+        "live check",
+        "data rule",
+        "Base44 data editor"
+      ],
+      "what": "\"Live\" is the real app the company uses, hosted on Base44 (the platform the app is built on). \"The lab\" is this Test Lab, which runs the app's real functions on fake data. A \"data rule\" is Base44's per-record access setting, which the lab does not apply, so those parts need a live check.",
+      "where": "Base44 dashboard (developer access) for live data and logs; the Test Lab for these tests.",
+      "tests": [
+        "jobs:J05",
+        "jobs:J08",
+        "jobs:J09",
+        "jobs:J14",
+        "jobs:J21",
+        "jobs:J23",
+        "jobs:J24",
+        "jobs:J25",
+        "jobs:J26",
+        "jobs:J27",
+        "jobs:J31"
+      ]
+    },
+    {
+      "term": "Data rule (who may read or change a record)",
+      "aka": [
+        "data rule",
+        "access rule",
+        "data access rule",
+        "rls"
+      ],
+      "what": "Each kind of record in the app (jobs, scope links, orders…) has a rule saved with it that says who may read, create, change or delete it. Screens and backend steps can add their own checks, but if the data rule itself is loose, someone can skip the screen and change the record directly.",
+      "where": "Not on a screen: Base44 dashboard → Data → (record type) → access rules.",
+      "example": "The share button checks that a subcontractor is assigned to the job, but the scope-link data rule lets any subcontractor create a link record, so the check can be skipped (JX02).",
+      "watch": "The lab does not enforce data rules; tests judge them by the rule written in the app’s code.",
+      "tests": [
+        "jobs:JX02"
+      ]
+    }
+  ]
+}

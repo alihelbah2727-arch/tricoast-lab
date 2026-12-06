@@ -1,0 +1,52 @@
+{
+ "materials:MX01": {
+  "kind": "now",
+  "misuse": true,
+  "how": "The generate-rough-materials function is deployed and called by the Purchasing menu and the Material Order page, so it is reachable now. A request with only a job id skips every guard and starts the paid AI advisor; nothing checks the caller. Live check: the AI credit cost of one advisor run, and whether the advisor's own save then replaces the order's Rough lines when nobody has the dialog open."
+ },
+ "materials:MX02": {
+  "kind": "now",
+  "misuse": true,
+  "how": "The PO-PDF function is deployed and called from the Send PO dialog and the Purchasing menu, so any logged-in account can reach it. It only checks for a login and sends whatever HTML it is given to DocRaptor as a billed document. Live check: the DocRaptor plan and overage cost."
+ },
+ "materials:MX03": {
+  "kind": "now",
+  "misuse": true,
+  "how": "QuoteAttachment has create: true live, and the photo reader and the advisor are deployed, so any login can add 'photos' to any job and the advisor reads them. Live check needs the real AI: whether the vision AI copies text written in a picture into its description and the advisor then adds those items, and whether low-confidence items really stop automatic PO ordering."
+ },
+ "materials:MX04": {
+  "kind": "now",
+  "misuse": true,
+  "how": "The two log functions and the evening digest are deployed and driven by the app's automations, which call them with no secret, so a hand-made request reaches them now. Live check: whether Base44 entity automations send a shared secret these functions could check (none is checked today)."
+ },
+ "materials:MX05": {
+  "kind": "now",
+  "misuse": true,
+  "how": "The PM rough-materials notice function is deployed and driven by the 'Notify PM — Rough Materials Ready (Decoupled)' automation, so a hand-made request reaches it now. It sends from the company domain to the address in the request. Live check: confirm it is reachable without a login on live and that RESEND_API_KEY is set there (without it, the EmailLog row is still written but no mail leaves)."
+ },
+ "materials:MX06": {
+  "kind": "now",
+  "misuse": true,
+  "how": "The customer-delivery-date function is deployed and called from the Scheduling Hub screens, so any logged-in account (even a subcontractor) can reach it. It only checks for a login and rewrites every material order with the service role, going around the order's own rule. No live check needed per the review."
+ },
+ "materials:MX07": {
+  "kind": "now",
+  "misuse": true,
+  "how": "The Home Depot product search is deployed and called from the material-line search box, so any login can call it in a loop. It only checks for a login and has no cache or rate limit. Live check: how often the real homedepot.ca scrape is blocked (and so how often the paid AI path runs)."
+ },
+ "materials:MX08": {
+  "kind": "unsure",
+  "misuse": true,
+  "how": "The price cache is written only through the entity rules, which the review read as create/read/update true, so any login can poison it; the lookup trusts a future-dated entry. Mark unsure because it depends on the live MaterialPriceCache rules still being create/read/update true — confirm on live."
+ },
+ "scheduling:SX01": {
+  "kind": "now",
+  "misuse": true,
+  "how": "The flag-scope-change function is deployed and driven by two automations (after-sold notes and drawing/photo added), so a hand-made request reaches it now. It takes the note and the 'by' name from the request, emails scheduling + admins, and fires the delta AI on the note. Live check: that the automation fires from a service-role update made by an unauthenticated call, and what the real AI adds from an injected note, and whether the delta lines reach the PO purchasing sends."
+ },
+ "scheduling:SX02": {
+  "kind": "now",
+  "misuse": true,
+  "how": "The consultant-route function is deployed and called by the Job Map and the consultant day-route form, so a hand-made request reaches it now with no login (same exposure as Q29). Failed geocodes are not cached, so the same OpenStreetMap look-ups repeat on every call. Live check: how many live addresses fail to resolve, and whether OpenStreetMap or OSRM have ever throttled the app (look for failed geocodes in the logs)."
+ }
+}

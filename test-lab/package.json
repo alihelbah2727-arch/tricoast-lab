@@ -1,0 +1,10 @@
+{
+  "name": "tricoast-test-lab",
+  "private": true,
+  "type": "module",
+  "description": "Local test bench for Tri Coast OS. Runs the app's real backend functions against the local test database. Never touches the live system.",
+  "scripts": {
+    "start": "node tools/supervise.mjs",
+    "start:once": "node --import ../repo/server/runtime/register.mjs server.mjs"
+  }
+}

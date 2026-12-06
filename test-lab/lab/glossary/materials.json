@@ -1,0 +1,1444 @@
+{
+ "stage": "materials",
+ "terms": [
+  {
+   "term": "Sold job",
+   "aka": [
+    "sold job",
+    "sold quote",
+    "Sold Paid in Full",
+    "unsold quote",
+    "not sold",
+    "Pending quote",
+    "quote still \"Pending\""
+   ],
+   "what": "A quote the customer has signed. Its status is Sold (or Sold Paid in Full once everything is paid). Only sold jobs are meant to get materials lists, orders and purchasing alerts; a quote still Pending is not yet a job.",
+   "where": "Quotes list and the quote page header show the status. The Rough Materials Advisor and the Purchasing Hub only list Sold / Sold Paid in Full quotes.",
+   "example": "Q-TEST-0001 for PAT EXAMPLE becomes a sold job when the contract is signed.",
+   "watch": "Several server steps do not check that the job is still sold or was ever sold (materials:M12, materials:M18, materials:PO06).",
+   "tests": [
+    "materials:M01",
+    "materials:M02",
+    "materials:M04",
+    "materials:M05",
+    "materials:M06",
+    "materials:M07",
+    "materials:M08",
+    "materials:M09",
+    "materials:M13",
+    "materials:M14",
+    "materials:M16",
+    "materials:M17",
+    "materials:M18",
+    "materials:M19",
+    "materials:M20",
+    "materials:M21",
+    "materials:M23",
+    "materials:R01",
+    "materials:R03",
+    "materials:R06",
+    "materials:R07",
+    "materials:R10",
+    "materials:PO05",
+    "materials:PO06",
+    "materials:PO07",
+    "materials:PO12",
+    "materials:PO13",
+    "materials:PO14"
+   ]
+  },
+  {
+   "term": "Payment 1 (P1) verified",
+   "aka": [
+    "Payment 1",
+    "P1",
+    "Payment 1 verified",
+    "Verify Payment 1",
+    "Generate Rough Materials on P1"
+   ],
+   "what": "The first customer payment (deposit) on a sold job, once finance has checked the money arrived. Ticking it verified is what starts the AI materials work for the job.",
+   "where": "Finance Hub → Payment Summary page → the job's P1 \"Verify\" button (Finance Hub menu: admins, finance, contract admins). The automation \"Generate Rough Materials on P1\" fires when it is ticked.",
+   "watch": "A newly assigned PM is only emailed about the rough list when P1 is verified (materials:R06).",
+   "tests": [
+    "materials:M01",
+    "materials:M13",
+    "materials:M14",
+    "materials:M19",
+    "materials:R06",
+    "materials:R10"
+   ]
+  },
+  {
+   "term": "Finish materials (finished materials)",
+   "aka": [
+    "finish materials",
+    "finish items",
+    "finish material",
+    "finished materials",
+    "finish material list",
+    "Finished Materials"
+   ],
+   "what": "The visible products the customer chose: tile, vanity, toilet, faucet, shower door. They are priced on the quote itself and are what the customer sees.",
+   "where": "Quote page → Materials section → \"Finished Materials\" tab (sales reps / Consultants see only this list, without the tabs).",
+   "watch": "The delivery-risk alert only checks these, never the rough materials (materials:M07).",
+   "tests": [
+    "materials:M07",
+    "materials:M21"
+   ]
+  },
+  {
+   "term": "Rough materials (rough list)",
+   "aka": [
+    "rough materials",
+    "rough list",
+    "rough materials list",
+    "rough material",
+    "rough lines",
+    "rough row",
+    "rough items",
+    "materials list",
+    "rough order"
+   ],
+   "what": "The behind-the-wall supplies a crew needs to build the job: studs, board, screws, thinset, grout, membrane. The customer never sees them; the AI advisor works them out after the sale and purchasing buys them.",
+   "where": "Quote page → Materials section → \"Rough Materials\" tab (not shown to sales reps), and the Rough Materials Advisor page. Stored as a RoughMaterialList with its RoughMaterialItem rows.",
+   "example": "For a bathroom: 20 studs, 6 cement boards, 4 bags of thinset, unsanded grout BRIGHT WHITE.",
+   "tests": [
+    "materials:M01",
+    "materials:M02",
+    "materials:M03",
+    "materials:M04",
+    "materials:M05",
+    "materials:M07",
+    "materials:M09",
+    "materials:M12",
+    "materials:M13",
+    "materials:M14",
+    "materials:M15",
+    "materials:M16",
+    "materials:M17",
+    "materials:M18",
+    "materials:M19",
+    "materials:M20",
+    "materials:R01",
+    "materials:R02",
+    "materials:R03",
+    "materials:R04",
+    "materials:R05",
+    "materials:R06",
+    "materials:R07",
+    "materials:R08",
+    "materials:R09",
+    "materials:R10",
+    "materials:R11",
+    "materials:R12",
+    "materials:PO15"
+   ]
+  },
+  {
+   "term": "Rough Materials Advisor (the AI advisor)",
+   "aka": [
+    "Rough Materials Advisor",
+    "advisor",
+    "AI advisor",
+    "materials advisor",
+    "rough materials advisor",
+    "Materials Advisor",
+    "Rough Materials Advisor page",
+    "AI materials advisor"
+   ],
+   "what": "An AI assistant that reads the sold job (scope, rooms, photos, change orders) and writes the rough materials list, pricing items from Home Depot as it goes. Each run costs AI usage.",
+   "where": "Rough Materials Advisor page (/rough-materials-advisor). It is not in the top menu: it opens from Dashboard quick links (PO Orderer: \"Rough Materials Advisor\"; Sales Manager: \"Materials Advisor\"), the Project Manager Hub dashboard, \"View in Advisor\" on the quote's Rough Materials tab, and \"Rough List\" in the Purchasing Hub. Sales reps only see their own quotes there.",
+   "tests": [
+    "materials:M01",
+    "materials:M02",
+    "materials:M03",
+    "materials:M04",
+    "materials:M05",
+    "materials:M07",
+    "materials:M12",
+    "materials:M13",
+    "materials:M14",
+    "materials:M15",
+    "materials:M16",
+    "materials:M17",
+    "materials:M18",
+    "materials:M19",
+    "materials:R01",
+    "materials:R09",
+    "materials:R10",
+    "materials:R12"
+   ]
+  },
+  {
+   "term": "Advisor run (Rough Materials runs)",
+   "aka": [
+    "advisor run",
+    "rough materials run",
+    "Rough Materials runs",
+    "materials run",
+    "paid AI run",
+    "60-minute limit",
+    "60 minutes",
+    "partial list"
+   ],
+   "what": "One working session of the advisor for one job, tracked from start to finish (running, completed or failed). A run has a 60-minute time budget; after that the advisor is told to save what it has.",
+   "where": "Rough Materials Advisor page, run progress for the quote (record type RoughMaterialRun). Started by the P1 automation or by a user on the advisor page.",
+   "watch": "A run cut off at 60 minutes is marked Completed like a full one; one that used its 6 continuations is Failed and nothing is kept (materials:M13).",
+   "tests": [
+    "materials:M12",
+    "materials:M13",
+    "materials:M14",
+    "materials:M18",
+    "materials:R10"
+   ]
+  },
+  {
+   "term": "Automatic continuation (\"continue\" message)",
+   "aka": [
+    "automatic continuation",
+    "continuation",
+    "continuations",
+    "\"continue\" message",
+    "continue message",
+    "6 retries",
+    "6 continuations",
+    "cool-down",
+    "60-second"
+   ],
+   "what": "When the advisor stops talking before it has saved the list, the app sends it a message telling it to carry on. At most 6 are sent per run, and the app is meant to wait 60 seconds between two of them.",
+   "where": "Inside the advisor conversation of a run (no button; sent by the app). Limits are set in the run code (6 continuations, 60-second cool-down).",
+   "watch": "On live the 60-second wait is never kept, so two continues can go out seconds apart (materials:M14).",
+   "tests": [
+    "materials:M13",
+    "materials:M14"
+   ]
+  },
+  {
+   "term": "Drive Rough Materials Runs (5-minute sweep)",
+   "aka": [
+    "Drive Rough Materials Runs",
+    "5-minute sweep",
+    "5-minute check",
+    "5-minute schedule",
+    "schedule every 5 minutes",
+    "watchRoughMaterialRun"
+   ],
+   "what": "A background job every 5 minutes that checks running advisor runs: it closes them once the list is saved and nudges stalled ones to continue.",
+   "where": "Automation \"Drive Rough Materials Runs\" in Base44 (no screen; run history only in the Base44 dashboard).",
+   "watch": "It refuses every login except an admin, so it only works if Base44 runs it as an admin (materials:R10).",
+   "tests": [
+    "materials:M13",
+    "materials:M14",
+    "materials:R10"
+   ]
+  },
+  {
+   "term": "Store quantity and shop quantity",
+   "aka": [
+    "store quantity",
+    "shop quantity",
+    "store qty",
+    "shop qty",
+    "shop stock",
+    "shop's own stock",
+    "company's own shop stock",
+    "Store Order",
+    "Shop Inventory",
+    "Send Store",
+    "Send Shop"
+   ],
+   "what": "Each rough row has two numbers: how many to buy at the store, and how many to take from Tri Coast's own shop stock. Only the store number should be bought.",
+   "where": "Quote → Rough Materials tab (columns for store and shop, buttons \"Send Store\" / \"Send Shop\"); the Rough Materials PO screen shows them as \"Store Order\" and \"Shop Inventory\".",
+   "watch": "The job's material order adds the two together, so shop stock is bought again (materials:M01).",
+   "tests": [
+    "materials:M01",
+    "materials:M02",
+    "materials:M23"
+   ]
+  },
+  {
+   "term": "Material order (the job's PO)",
+   "aka": [
+    "material order",
+    "the job's order",
+    "job's material order",
+    "PO",
+    "POs",
+    "purchase order",
+    "Material Orders",
+    "rough order",
+    "vendor order"
+   ],
+   "what": "The purchase order record for a job: the list of what purchasing will buy from a supplier, with an approval state, a sent date and a saved total. A job can have several (main PO, add-on POs).",
+   "where": "Purchasing Hub → \"Material Orders\" tab and the job tree; opened on the Edit PO page. Record type MaterialOrder.",
+   "watch": "Two saves at the same moment can leave a job with two orders (materials:M17).",
+   "tests": [
+    "materials:M01",
+    "materials:M02",
+    "materials:M03",
+    "materials:M04",
+    "materials:M05",
+    "materials:M07",
+    "materials:M08",
+    "materials:M09",
+    "materials:M11",
+    "materials:M12",
+    "materials:M14",
+    "materials:M15",
+    "materials:M16",
+    "materials:M17",
+    "materials:M18",
+    "materials:M22",
+    "materials:M23",
+    "materials:R02",
+    "materials:R04",
+    "materials:R07",
+    "materials:R08",
+    "materials:PO01",
+    "materials:PO02",
+    "materials:PO03",
+    "materials:PO04",
+    "materials:PO05",
+    "materials:PO06",
+    "materials:PO14",
+    "materials:PO15"
+   ]
+  },
+  {
+   "term": "Order line (material line)",
+   "aka": [
+    "order line",
+    "order lines",
+    "material line",
+    "material lines",
+    "PO sent date",
+    "sent on a PO",
+    "MaterialLineItem"
+   ],
+   "what": "One item on a material order: product, SKU, quantity, unit, price, and once sent, the date it went to the vendor. Rough rows from the advisor are copied into order lines.",
+   "where": "Edit PO page and the job's material order screens. Record type MaterialLineItem (it has no colour field).",
+   "watch": "Re-saving or deleting a rough list wipes lines already sent to the vendor (materials:M04, materials:R08).",
+   "tests": [
+    "materials:M01",
+    "materials:M02",
+    "materials:M03",
+    "materials:M04",
+    "materials:M10",
+    "materials:M14",
+    "materials:M15",
+    "materials:M16",
+    "materials:M18",
+    "materials:R08",
+    "materials:PO05",
+    "materials:PO13",
+    "materials:PO14",
+    "materials:PO16"
+   ]
+  },
+  {
+   "term": "Purchasing (PO Orderer role)",
+   "aka": [
+    "purchasing",
+    "PO orderer",
+    "PO Orderer",
+    "purchasing user",
+    "purchasing users",
+    "purchasing staff",
+    "po_orderer",
+    "buyer"
+   ],
+   "what": "The staff who order materials from suppliers. In the app their role is called \"PO Orderer\"; their menu is mostly the Purchasing Hub.",
+   "where": "Users page role \"PO Orderer\". They land on the Purchasing Hub at login.",
+   "tests": [
+    "materials:M01",
+    "materials:M04",
+    "materials:M05",
+    "materials:M06",
+    "materials:M07",
+    "materials:M08",
+    "materials:M09",
+    "materials:M10",
+    "materials:M11",
+    "materials:M13",
+    "materials:M15",
+    "materials:M16",
+    "materials:M17",
+    "materials:M19",
+    "materials:M22",
+    "materials:M23",
+    "materials:R02",
+    "materials:R03",
+    "materials:R04",
+    "materials:R05",
+    "materials:R06",
+    "materials:R07",
+    "materials:R08",
+    "materials:PO01",
+    "materials:PO02",
+    "materials:PO03",
+    "materials:PO04",
+    "materials:PO05",
+    "materials:PO06",
+    "materials:PO07",
+    "materials:PO09",
+    "materials:PO10",
+    "materials:PO11",
+    "materials:PO13",
+    "materials:PO14"
+   ]
+  },
+  {
+   "term": "Purchasing Hub",
+   "aka": [
+    "Purchasing Hub",
+    "Purchasing page",
+    "Job Tree",
+    "PM Requests",
+    "Material Edits"
+   ],
+   "what": "The purchasing team's main screen: every job's material orders, PM material requests, rough lists, recent material edits, returns and vendors.",
+   "where": "Operations → Purchasing Hub (/purchasing). In the menu for admins, PO Orderers and Operations Managers; finance reach it from a Finance Hub link. Tabs: Job Tree, Standalone POs, Material Orders, PM Requests, Rough Materials, Material Edits, Sold Quotes, PO Tracking, Materials Status, then Returns and Vendors.",
+   "tests": [
+    "materials:M01",
+    "materials:M05",
+    "materials:M07",
+    "materials:M10",
+    "materials:M11",
+    "materials:M15",
+    "materials:M23"
+   ]
+  },
+  {
+   "term": "Edit PO page",
+   "aka": [
+    "Edit PO page",
+    "Edit PO",
+    "PO page",
+    "PO preview"
+   ],
+   "what": "The page where purchasing reviews one material order line by line, sees the approval banner, previews the PO and sends it to the vendor.",
+   "where": "Purchasing Hub → a job → \"Edit PO\" (page /material-order-edit/…).",
+   "watch": "It adds up the lines itself, while the Hub and alerts read the saved total, so they can disagree (materials:M05).",
+   "tests": [
+    "materials:M01",
+    "materials:M02",
+    "materials:M03",
+    "materials:M05",
+    "materials:M11",
+    "materials:M15",
+    "materials:PO01",
+    "materials:PO02"
+   ]
+  },
+  {
+   "term": "Send PO",
+   "aka": [
+    "Send PO",
+    "PO email",
+    "Send PO dialog",
+    "sent to the vendor",
+    "send it to the vendor"
+   ],
+   "what": "Emails the purchase order, with a PDF of it attached, to the supplier. It waits out the Undo Send window first.",
+   "where": "Send PO dialog, opened from the Edit PO page or the Purchasing Hub.",
+   "watch": "No check that a PO over $5,000 was approved (materials:PO01); large PDFs fail to send (materials:M22).",
+   "tests": [
+    "materials:M01",
+    "materials:M04",
+    "materials:M15",
+    "materials:M17",
+    "materials:M22",
+    "materials:R08",
+    "materials:PO01",
+    "materials:PO03",
+    "materials:PO14"
+   ]
+  },
+  {
+   "term": "PO approval ($5,000 rule)",
+   "aka": [
+    "PO approval",
+    "$5,000 approval",
+    "finance approval",
+    "pending approval",
+    "Pending approval",
+    "waiting for approval",
+    "Submit for approval",
+    "PO Approvals",
+    "PO approvals",
+    "approval banner",
+    "PO Approval Required"
+   ],
+   "what": "Any PO of $5,000 or more must be approved by finance or an admin before it goes to the vendor. The PO is marked \"pending approval\" until someone approves it.",
+   "where": "Edit PO page banner \"Approval Required — PO value … exceeds $5,000\" (approve: admin, finance, contract admin); Purchasing Hub action list \"Submit for approval\"; Approvals → \"PO Approvals\" tab (Approvals is in the menu for admins and sales managers); finance see a \"Pending PO Approvals\" card on their Dashboard that opens the Purchasing Hub.",
+   "watch": "The approval is not enforced when sending (materials:PO01); approvers can be told a false amount (materials:PO02). Tests say \"Finance > PO approvals\", but finance have no such menu item; the PO Approvals tab is on the Approvals page (materials:M08).",
+   "tests": [
+    "materials:M05",
+    "materials:M08",
+    "materials:M16",
+    "materials:M18",
+    "materials:PO01",
+    "materials:PO02"
+   ]
+  },
+  {
+   "term": "Saved total (order total)",
+   "aka": [
+    "saved total",
+    "order total",
+    "order's saved total",
+    "total at $0"
+   ],
+   "what": "The dollar total stored on a material order. The Purchasing Hub, the approval list and the alerts read this number instead of adding up the lines.",
+   "where": "Shown as the PO amount in the Purchasing Hub (field total_amount on the material order).",
+   "watch": "Advisor saves leave it at $0 (materials:M05).",
+   "tests": [
+    "materials:M01",
+    "materials:M05"
+   ]
+  },
+  {
+   "term": "Vendor (supplier)",
+   "aka": [
+    "supplier"
+   ],
+   "what": "The company Tri Coast buys materials from (for example a Home Depot store or a supply house). The PO email goes to the vendor's address.",
+   "where": "Purchasing Hub → Vendors tab, or the Vendors page (/vendors).",
+   "tests": [
+    "materials:M04",
+    "materials:M10",
+    "materials:M17",
+    "materials:M22",
+    "materials:R08",
+    "materials:PO01",
+    "materials:PO03",
+    "materials:PO14"
+   ]
+  },
+  {
+   "term": "Merge POs (Main PO)",
+   "aka": [
+    "Merge POs",
+    "merging POs",
+    "Main PO",
+    "Parent PO",
+    "Parent PO (Main PO)"
+   ],
+   "what": "Ties several POs together under one main PO, so one job's orders (for example the main job and its add-on) are handled as one purchase.",
+   "where": "Purchasing Hub → \"Merge POs\" button; the result shows as \"Parent PO (Main PO)\" on the Edit PO page.",
+   "watch": "Only customer names are compared, so two different customers called the same can be merged (materials:M11).",
+   "tests": [
+    "materials:M11"
+   ]
+  },
+  {
+   "term": "Material return",
+   "aka": [
+    "material return",
+    "pending credit",
+    "pending return"
+   ],
+   "what": "Logging material sent back to the supplier so finance can claim the credit. Each return starts as Pending until finance marks it Credited.",
+   "where": "Purchasing Hub → Returns tab (fields: Purchase Order, Material, Qty Returned, Unit Cost, Reason).",
+   "watch": "No check against the quantity ordered or for duplicates (materials:M10).",
+   "tests": [
+    "materials:M10"
+   ]
+  },
+  {
+   "term": "Validation checklist",
+   "aka": [
+    "validation checklist",
+    "Validation Checklist",
+    "check report",
+    "list checker",
+    "list check",
+    "Grout type vs tile surface"
+   ],
+   "what": "Automatic rule checks on a saved rough list (for example: right grout for the tile, screws for DensShield). Each rule shows pass, warning or fail.",
+   "where": "Rough Materials Advisor page → open a saved list → \"Validation Checklist\" box.",
+   "watch": "\"Unsanded\" grout triggers the sanded-grout warning (materials:R01); duplicates are not flagged (materials:M03).",
+   "tests": [
+    "materials:M03",
+    "materials:R01"
+   ]
+  },
+  {
+   "term": "Rough list approval (Approve vs manual sign-off)",
+   "aka": [
+    "manual sign-off",
+    "Mark rough materials approved?",
+    "sign-off",
+    "already approved",
+    "approved list",
+    "approved rough list",
+    "approves a rough list",
+    "list is approved",
+    "list was approved",
+    "approve a job",
+    "Approve button"
+   ],
+   "what": "A PM checks the AI's rough list and approves it before purchasing orders from it. Lists go draft → final → approved. There are two buttons that do this, with different rules on who may use them.",
+   "where": "Approve: Rough Materials Advisor page → the list (allowed: admin, PO Orderer, PM). Manual sign-off: Project Manager Hub → job workspace → \"Mark rough materials approved?\" (allowed: admin, PM, Senior PM).",
+   "watch": "Purchasing can approve its own list; the manual sign-off approves only the newest list after a scope change (materials:R02, materials:R03). A Senior PM login gets the sales consultant menu (the menu code does not know that role), so it has no Project Manager Hub link to reach the manual sign-off.",
+   "tests": [
+    "materials:R02",
+    "materials:R03",
+    "materials:R04",
+    "materials:R05",
+    "materials:R06",
+    "materials:R08"
+   ]
+  },
+  {
+   "term": "Project manager (PM) and Senior PM",
+   "aka": [
+    "PM",
+    "PMs",
+    "project manager",
+    "senior PM",
+    "Senior PM",
+    "PM workspace",
+    "Project Manager Hub",
+    "newly assigned PM"
+   ],
+   "what": "The PM runs the job after the sale: checks the rough list, requests extra materials, ticks deliveries received. A Senior PM is a separate role meant for senior project managers.",
+   "where": "Project Manager Hub (/project-manager): own menu link for PMs; Operations → Project Manager for admins and operations managers. Each job opens a PM workspace.",
+   "tests": [
+    "materials:M02",
+    "materials:M04",
+    "materials:M13",
+    "materials:M16",
+    "materials:M20",
+    "materials:M21",
+    "materials:M23",
+    "materials:R01",
+    "materials:R02",
+    "materials:R03",
+    "materials:R04",
+    "materials:R06",
+    "materials:R07",
+    "materials:R08",
+    "materials:R09",
+    "materials:R10",
+    "materials:R12",
+    "materials:PO05",
+    "materials:PO08",
+    "materials:PO13",
+    "materials:PO14",
+    "materials:PO16"
+   ]
+  },
+  {
+   "term": "Notify Purchasing — rough materials approved",
+   "aka": [
+    "Notify Purchasing",
+    "ready to order",
+    "Rough materials approved for",
+    "approval alert",
+    "tell purchasing"
+   ],
+   "what": "When a rough list is approved, every purchasing user gets a bell notice and an email saying it is ready to order.",
+   "where": "Automation \"Notify Purchasing - Rough Materials Approved\"; seen in purchasing users' bell and inbox.",
+   "watch": "Anyone on the internet can trigger a fake one with no login (materials:R05).",
+   "tests": [
+    "materials:R04",
+    "materials:R05",
+    "materials:PO06"
+   ]
+  },
+  {
+   "term": "PM review email (\"Rough Materials Awaiting Your Review\")",
+   "aka": [
+    "awaits review",
+    "awaiting your review",
+    "Action Required: Rough Materials Awaiting Your Review",
+    "Notify PM"
+   ],
+   "what": "Email to a PM, when they are assigned to a job after P1, telling them the rough list is waiting for their check.",
+   "where": "Automation \"Notify PM — Rough Materials Ready\"; arrives in the PM's inbox.",
+   "watch": "Sent even when the list is already approved (materials:R06).",
+   "tests": [
+    "materials:R06"
+   ]
+  },
+  {
+   "term": "Advisor chat and standing guidance (Agent Learning Notes)",
+   "aka": [
+    "advisor chat",
+    "ongoing guidance",
+    "standing guidance",
+    "standing rule",
+    "this list only",
+    "Agent Learning Notes",
+    "PM guidance",
+    "Agent Learning"
+   ],
+   "what": "A PM can talk to the advisor about a saved list. A message marked \"ongoing guidance\" is stored as a lasting rule the AI follows on every future list.",
+   "where": "Chat panel on a saved list in the Rough Materials Advisor; stored rules: Admin → Settings → \"Agent Learning\" tab, and the Agent Learning page (admins).",
+   "tests": [
+    "materials:R09"
+   ]
+  },
+  {
+   "term": "Generated In (advisor timing)",
+   "aka": [
+    "Generated In",
+    "how long the advisor took",
+    "timing figures",
+    "advisor timing"
+   ],
+   "what": "A tile showing how long the AI took to build the list, used to judge the advisor.",
+   "where": "Rough Materials Advisor page → open a list → Summary → \"Generated In\" tile.",
+   "watch": "Any login can rewrite it (materials:R12).",
+   "tests": [
+    "materials:R12"
+   ]
+  },
+  {
+   "term": "Rough list helpers (report email, Google Sheet, catalog)",
+   "aka": [
+    "email rough materials report",
+    "Rough materials report",
+    "Google Sheet",
+    "Google Sheets",
+    "materials catalog",
+    "company Google account",
+    "company Google Drive"
+   ],
+   "what": "Side tools for a rough list: email it as a report from the company address, copy it into a Google Sheet in the company Google account, and read the list of known rough products.",
+   "where": "Report email: the \"send rough materials email\" dialog on a list in the Rough Materials Advisor. The Google Sheet and timing helpers are not called from any screen (not found on any screen); the catalog feeds the product-name picker on rough rows.",
+   "watch": "They only check for a login, not the role (materials:R11, materials:R12).",
+   "tests": [
+    "materials:R11",
+    "materials:R12"
+   ]
+  },
+  {
+   "term": "AFS add-on (change order)",
+   "aka": [
+    "AFS",
+    "add-on",
+    "add-on quote",
+    "AFS add-on",
+    "AFS change order",
+    "change order",
+    "change orders",
+    "Q-TEST-0001-A",
+    "add-on PO",
+    "unsigned change order",
+    "[REMOVAL]"
+   ],
+   "what": "AFS means \"After-Signing\": a change to a job after the contract was signed (extra work, or something removed). It is a separate small quote (type \"AFS Add-on\") linked to the main job, with its own signature and its own PO.",
+   "where": "Quote page → \"Configure AFS\" (AFS Configurator); add-on quotes show under the main job, numbered like Q-…-A.",
+   "watch": "Unsigned change orders are fed to the advisor as real work, and a $0 removal is read as an addition (materials:M19); cancelling the main job leaves the add-on active (materials:M18).",
+   "tests": [
+    "materials:M08",
+    "materials:M18",
+    "materials:M19",
+    "materials:PO13"
+   ]
+  },
+  {
+   "term": "Scope change (and the scope-change list)",
+   "aka": [
+    "scope change",
+    "scope changes",
+    "Scope Changed",
+    "scope-change list",
+    "delta list",
+    "Regenerate Rough Materials on Scope Change",
+    "scope change for scheduling",
+    "Mark a scope change"
+   ],
+   "what": "A sold job's work changed after the sale. The job is flagged \"Scope Changed\" for scheduling, and the AI works out only the extra rough materials as a separate small list (the delta).",
+   "where": "Set automatically when After Sold Notes are edited or a drawing/photo is added to a sold quote (automations \"Flag Scheduling on After Sold Notes Change\" / \"…Drawing-Photo Added\"), or by the Scheduling Hub bulk action. Then \"Regenerate Rough Materials on Scope Change\" runs.",
+   "watch": "The extra-materials AI never sees the photos (materials:M20) or earlier change lists (materials:R07). Tests say \"mark a scope change\"; there is no button by that name, it is the notes/photo edit or the bulk action.",
+   "tests": [
+    "materials:M20",
+    "materials:R03",
+    "materials:R07"
+   ]
+  },
+  {
+   "term": "Documentation status (complete / flagged)",
+   "aka": [
+    "documentation complete",
+    "documentation check",
+    "documentation pending",
+    "Generate Rough Materials on Documentation Complete"
+   ],
+   "what": "A check on every sold quote: it is \"complete\" when the quote has a drawing or photo attached and every material has a SKU, otherwise \"flagged\". Completing it also starts the advisor.",
+   "where": "Set automatically by the quote page when the quote is saved or attachments/SKUs change (no manual control found). Shown as a banner on the quote.",
+   "watch": "Completion starts the advisor even for a cancelled job (materials:M12; the test set it by hand).",
+   "tests": [
+    "materials:M12"
+   ]
+  },
+  {
+   "term": "Cancel quote",
+   "aka": [
+    "Cancel quote",
+    "Cancel Quote",
+    "cancelled job",
+    "cancellation",
+    "Customer cancelled"
+   ],
+   "what": "Ends a sold job at the customer's request. It should stop everything still pending for the job, such as unsent POs.",
+   "where": "Quote page → \"Cancel Quote\" dialog (also from Finance Hub → Payment Summary).",
+   "watch": "The add-on and its PO stay active, and a list can still be saved (materials:M18).",
+   "tests": [
+    "materials:M12",
+    "materials:M18"
+   ]
+  },
+  {
+   "term": "SKU",
+   "aka": [
+    "SKU",
+    "same SKU",
+    "no SKU"
+   ],
+   "what": "The store's product number (Home Depot's 10-digit item number). It identifies exactly which product to buy.",
+   "where": "SKU column on material lines, rough rows and order lines.",
+   "tests": [
+    "materials:M03",
+    "materials:PO06",
+    "materials:PO13",
+    "materials:PO15",
+    "materials:PO16"
+   ]
+  },
+  {
+   "term": "Price-change check (5% rule)",
+   "aka": [
+    "price-change check",
+    "price check",
+    "price-change banner",
+    "moved more than 5%",
+    "changed price > 5%"
+   ],
+   "what": "Re-checks each priced rough item against today's Home Depot price and lists items that moved more than 5%, so purchasing sees price jumps before ordering.",
+   "where": "Runs on its own when a saved list is opened in the Rough Materials Advisor; banner \"N items changed price > 5% since this list was generated\" in the list Summary.",
+   "watch": "Test M09 tells the user to click \"Check prices before sending the PO\"; no such button exists, the check runs when the list is opened.",
+   "tests": [
+    "materials:M09"
+   ]
+  },
+  {
+   "term": "Home Depot price lookup and price cache",
+   "aka": [
+    "price lookup",
+    "Home Depot price",
+    "Look up price",
+    "price cache",
+    "cached",
+    "saved copy up to 7 days old",
+    "homedepot.com",
+    "homedepot.ca",
+    "AI web search",
+    "US price"
+   ],
+   "what": "Gets the current Home Depot Canada price for a SKU. homedepot.ca blocks the app, so it falls back to an AI web search; answers are kept for 7 days and reused.",
+   "where": "No user button: it is used by the AI advisor while pricing a list, and by the price-change check. Stored in MaterialPriceCache.",
+   "watch": "US prices are accepted and cached (materials:PO15). Test PO15 says a rep uses \"Look up price\" on a quote; no button of that name was found on any screen. Any login can write the price cache, and a future-dated fake price never expires, flowing onto the list and PO (materials:MX08).",
+   "tests": [
+    "materials:M09",
+    "materials:PO15",
+    "materials:PO16",
+    "materials:MX08"
+   ]
+  },
+  {
+   "term": "Product search (Home Depot)",
+   "aka": [
+    "product search",
+    "search products",
+    "Material line > search",
+    "first result"
+   ],
+   "what": "Typing a product name on a material line to pick a Home Depot product, SKU and price.",
+   "where": "Quote → Materials → a material line's product search box.",
+   "watch": "US products stay in results (materials:PO16). Any login can call it in a loop and each blocked search makes a paid AI call (materials:MX07).",
+   "tests": [
+    "materials:PO16",
+    "materials:MX07"
+   ]
+  },
+  {
+   "term": "Material request (PM Requests)",
+   "aka": [
+    "material request",
+    "material requests",
+    "request materials",
+    "Request Materials",
+    "PM Requests"
+   ],
+   "what": "A PM asking purchasing for an extra item for a job. Sending it also adds a line to the job's material order at once. Units offered are only Each, FT and SQFT.",
+   "where": "Project Manager Hub → job workspace → \"Request Materials\" (also in the Scheduling job drawer). Purchasing sees them in Purchasing Hub → PM Requests tab.",
+   "watch": "Box/Bag/Roll become Each and 0 becomes 1 (materials:M23); a cancelled request leaves its line on the order (materials:PO05).",
+   "tests": [
+    "materials:M23",
+    "materials:PO05"
+   ]
+  },
+  {
+   "term": "Materials complete alert (\"Alert Materials Complete\")",
+   "aka": [
+    "materials complete",
+    "Materials complete",
+    "Alert Materials Complete",
+    "ready for PO",
+    "ready for purchase order"
+   ],
+   "what": "Button on a sold quote, once every material has a name, SKU and price and there is a drawing or photo, that tells purchasing the job is ready for a PO.",
+   "where": "Quote page header → \"Alert Materials Complete\" (shown once, on sold quotes).",
+   "watch": "The server does not check sold status or repeats (materials:PO06).",
+   "tests": [
+    "materials:PO06"
+   ]
+  },
+  {
+   "term": "Purchasing checklist",
+   "aka": [
+    "purchasing checklist",
+    "checklist items",
+    "unfinished purchasing checklist",
+    "purchasing tasks"
+   ],
+   "what": "The to-do list purchasing works through for each job (quotes received, rough materials approved, order sent, confirmation received, materials arrived).",
+   "where": "Purchasing Hub → job tree → the job's material order checklist.",
+   "tests": [
+    "materials:R03",
+    "materials:PO11"
+   ]
+  },
+  {
+   "term": "Per-trade start date vs job start date",
+   "aka": [
+    "start date",
+    "job start date",
+    "per-trade start",
+    "trade dates",
+    "start is stored per trade",
+    "starting in"
+   ],
+   "what": "A job can carry one overall start date and also a start date for each trade (plumbing, tile…). Some alerts read only one of the two.",
+   "where": "Scheduling Hub (grid, job drawer, bulk actions set the job start date; trade scheduling sets per-trade dates).",
+   "watch": "The 3-day reminder reads only per-trade dates (materials:PO07).",
+   "tests": [
+    "materials:M06",
+    "materials:M07",
+    "materials:M08",
+    "materials:PO07",
+    "materials:PO11"
+   ]
+  },
+  {
+   "term": "Delivery Risk Alert (7 days out)",
+   "aka": [
+    "Delivery Risk Alert",
+    "delivery-risk alert",
+    "materials at risk",
+    "7 days out",
+    "Days out"
+   ],
+   "what": "Weekday-morning email to purchasing listing jobs starting within 7 days whose materials are not yet received.",
+   "where": "Automation \"Delivery Risk Alert (7 Days Out)\"; arrives in the purchasing inbox.",
+   "watch": "A job exactly 7 days out is missed (materials:M06); rough materials are ignored (materials:M07).",
+   "tests": [
+    "materials:M06",
+    "materials:M07",
+    "materials:PO09",
+    "materials:PO11"
+   ]
+  },
+  {
+   "term": "Unapproved PO Alert (10 days out)",
+   "aka": [
+    "Unapproved PO Alert",
+    "10-day alert",
+    "unapproved-PO alert",
+    "approval reminder"
+   ],
+   "what": "Warns finance about jobs starting soon whose PO is still waiting for approval.",
+   "where": "Automation \"Unapproved PO Alert (10 Days Out)\"; email to finance.",
+   "watch": "Only the newest PO per job is checked (materials:M08).",
+   "tests": [
+    "materials:M08"
+   ]
+  },
+  {
+   "term": "Purchasing Readiness Alert (14 days out)",
+   "aka": [
+    "Purchasing Readiness Alert",
+    "within 14 days",
+    "starting within 14 days",
+    "14-day alert",
+    "[Purchasing Alert]",
+    "14d"
+   ],
+   "what": "Weekday email to purchasing listing jobs starting within 14 days that still have unfinished purchasing checklist items.",
+   "where": "Automation \"Purchasing Readiness Alert (14 Days Out)\"; purchasing inbox.",
+   "watch": "Day count one too high (materials:PO11).",
+   "tests": [
+    "materials:PO11"
+   ]
+  },
+  {
+   "term": "Materials Order Reminder (3 days before start)",
+   "aka": [
+    "Materials Order Reminder",
+    "[Materials Reminder]",
+    "order materials reminder",
+    "\"order materials now\" reminder",
+    "2 Days Before Start",
+    "3 days before start"
+   ],
+   "what": "Morning reminder to purchasing and admins about jobs starting in exactly 3 days, as a last chance to order materials. Its automation name still says \"2 Days Before Start\".",
+   "where": "Automation \"Materials Order Reminder (2 Days Before Start)\"; purchasing inbox.",
+   "watch": "Jobs with only a job start date are never listed (materials:PO07).",
+   "tests": [
+    "materials:PO07"
+   ]
+  },
+  {
+   "term": "Required materials not received (Overdue Required Materials Alert)",
+   "aka": [
+    "Required Materials Not Received",
+    "required materials not received",
+    "required material",
+    "Overdue Required Materials Alert"
+   ],
+   "what": "Daily email to the PM listing materials marked required that are not ticked received, for jobs starting within 48 hours.",
+   "where": "Automation \"Overdue Required Materials Alert\"; PM inbox.",
+   "watch": "Repeats every day forever, even for old jobs (materials:PO08).",
+   "tests": [
+    "materials:PO08"
+   ]
+  },
+  {
+   "term": "Received on site",
+   "aka": [
+    "received on site",
+    "ticked received",
+    "not received",
+    "materials received",
+    "check in a delivery",
+    "delivery check-in"
+   ],
+   "what": "A tick on a material line meaning the item has physically arrived at the job.",
+   "where": "Material lines of a sold job (PM workspace / quote materials), field received_on_site.",
+   "watch": "Each tick pings purchasing (materials:PO13); received items are still flagged by the ETA notice (materials:PO09).",
+   "tests": [
+    "materials:M06",
+    "materials:M07",
+    "materials:PO08",
+    "materials:PO09",
+    "materials:PO13"
+   ]
+  },
+  {
+   "term": "Online order and ETA",
+   "aka": [
+    "ETA",
+    "ETAs",
+    "online order",
+    "online-ordered",
+    "Material ETA OVERDUE",
+    "OVERDUE",
+    "Daily Material ETA Notifications",
+    "ETA changed",
+    "Online order ETA changed",
+    "Notify Scheduling - ETA Date Changed"
+   ],
+   "what": "Items bought online and shipped carry an expected arrival date (ETA). Purchasing is reminded daily about ETAs that are near or past, and scheduling is told when an ETA moves.",
+   "where": "ETA field on material lines; automations \"Daily Material ETA Notifications\" (bell for purchasing) and \"Notify Scheduling - ETA Date Changed\" (scheduling for that district and admins).",
+   "watch": "An item due today shows OVERDUE (materials:PO09).",
+   "tests": [
+    "materials:PO09",
+    "materials:PO10"
+   ]
+  },
+  {
+   "term": "Material change notices (bell and 5 pm digest)",
+   "aka": [
+    "material updated",
+    "Material ... updated on sold quote",
+    "5 pm digest",
+    "5 pm summary",
+    "digest",
+    "[Material Changes]",
+    "Daily Material Changes Digest",
+    "PO already sent"
+   ],
+   "what": "Purchasing is told when material lines on a sold job change: a bell notice for each change, and one email per job each evening listing the day's changes.",
+   "where": "Automations \"Notify PO & Admin on Material Change in Sold Quote\" (bell), \"Log Material Line Item Changes\" and \"Daily Material Changes Digest\" (email). Changes also show in Purchasing Hub → Material Edits.",
+   "watch": "Delivery ticks flood the bell (materials:PO13); changes to already-sent lines get no warning (materials:PO14).",
+   "tests": [
+    "materials:PO13",
+    "materials:PO14"
+   ]
+  },
+  {
+   "term": "High Material Cost Alert (Material Cost Flags)",
+   "aka": [
+    "High material cost",
+    "high material cost alert",
+    "Material Cost Flags",
+    "material cost"
+   ],
+   "what": "When a sold job's materials cost more than 30% of its subtotal, finance and admins are alerted so they can check the job will still make money.",
+   "where": "Automation \"High Material Cost Alert\"; list on Finance Hub → \"Material Cost Flags\" panel (admins, finance, contract admins).",
+   "tests": [
+    "materials:M03",
+    "materials:PO12"
+   ]
+  },
+  {
+   "term": "Material list text (SMS) and STOP wording",
+   "aka": [
+    "SMS",
+    "text the customer",
+    "material list text",
+    "STOP",
+    "reply STOP",
+    "opt-out",
+    "Twilio",
+    "Send to Customer"
+   ],
+   "what": "The finish material list can be sent to the customer by email and also by text message. Commercial texts in Canada are expected to say how to opt out (\"reply STOP\").",
+   "where": "Quote page → finish material list → \"Send to Customer\", with a text (SMS) option. Texts go through Twilio.",
+   "watch": "Numbers with extensions go to wrong numbers; no STOP line (materials:M21).",
+   "tests": [
+    "materials:M13",
+    "materials:M14",
+    "materials:M21",
+    "materials:PO08"
+   ]
+  },
+  {
+   "term": "PO PDF",
+   "aka": [
+    "PO PDF",
+    "Download PO PDF",
+    "DocRaptor",
+    "PDF service"
+   ],
+   "what": "The purchase order as a PDF document, made through an outside PDF service (DocRaptor), attached to the vendor email or downloaded.",
+   "where": "Purchasing action menu → \"Download PO PDF\"; also attached by Send PO.",
+   "watch": "Large PDFs crash the email step (materials:M22). Any login (even a subcontractor) can turn ANY content into a billed PDF at a public link (materials:MX02).",
+   "tests": [
+    "materials:M22",
+    "materials:PO04",
+    "materials:MX02"
+   ]
+  },
+  {
+   "term": "PO CC list",
+   "aka": [
+    "CC",
+    "CC list",
+    "CC'd",
+    "copied",
+    "CC field"
+   ],
+   "what": "The people copied on every PO email to a vendor: all purchasing users, the sender, plus one staff address written into the code.",
+   "where": "Send PO dialog → CC field (filled in automatically).",
+   "watch": "Changing it needs a developer (materials:PO03).",
+   "tests": [
+    "materials:PO03"
+   ]
+  },
+  {
+   "term": "Colour on a rough row",
+   "aka": [
+    "colour",
+    "color",
+    "BRIGHT WHITE"
+   ],
+   "what": "The colour of products like grout, caulk or paint, written on the rough row so the right one is bought.",
+   "where": "Quote → Rough Materials tab and the Rough Materials PO screen show it; the order line has no colour field.",
+   "watch": "Lost on the Edit PO page and its PO (materials:M15).",
+   "tests": [
+    "materials:M15"
+   ]
+  },
+  {
+   "term": "Hand-made request",
+   "aka": [
+    "hand-made request",
+    "hand-made requests",
+    "function address",
+    "no screen button calls it",
+    "No screen does this"
+   ],
+   "what": "Sending a message straight to one of the app's back-end functions, without using any screen or button, as a technical person (or attacker) could. Tests use it to show what a function allows when no screen stops you.",
+   "where": "Not on any screen. Steps marked \"(developer)\" in the tests are done this way.",
+   "tests": [
+    "materials:M01",
+    "materials:M11",
+    "materials:R05",
+    "materials:R11",
+    "materials:R12",
+    "materials:PO01",
+    "materials:PO02",
+    "materials:PO05",
+    "materials:PO06",
+    "materials:MX01",
+    "materials:MX02",
+    "materials:MX04",
+    "materials:MX05",
+    "materials:MX07",
+    "materials:MX08"
+   ]
+  },
+  {
+   "term": "No login needed / anyone with a login, whatever their role",
+   "aka": [
+    "no login needed",
+    "no login",
+    "without logging in",
+    "anyone on the internet",
+    "anyone with a login",
+    "whatever their role",
+    "any login",
+    "only checks for a login",
+    "subcontractor or installer account"
+   ],
+   "what": "Two levels of security gap. \"No login needed\" means a stranger on the internet who knows the app's address can use the function. \"Anyone with a login, whatever their role\" means any account at all (even a subcontractor's) can use it, although only certain staff should.",
+   "where": "Back-end functions only; screens usually hide the buttons, but the function itself does not check.",
+   "tests": [
+    "materials:M06",
+    "materials:M07",
+    "materials:M08",
+    "materials:M11",
+    "materials:R05",
+    "materials:R10",
+    "materials:R11",
+    "materials:R12",
+    "materials:PO01",
+    "materials:PO02",
+    "materials:PO03",
+    "materials:PO05",
+    "materials:PO06",
+    "materials:MX01",
+    "materials:MX02",
+    "materials:MX03",
+    "materials:MX04",
+    "materials:MX05",
+    "materials:MX06",
+    "materials:MX07",
+    "materials:MX08"
+   ]
+  },
+  {
+   "term": "Automation (scheduled or triggered)",
+   "aka": [
+    "automation",
+    "automations",
+    "runs on its own",
+    "automation service account",
+    "service account"
+   ],
+   "what": "A step the app runs by itself: on a timetable (every morning, every 5 minutes) or when a record changes (P1 verified, list approved). Nobody clicks anything.",
+   "where": "Base44 dashboard → Workflows (developer access); each has a run history. Not visible in the app's screens.",
+   "tests": [
+    "materials:M06",
+    "materials:M12",
+    "materials:M20",
+    "materials:R04",
+    "materials:R07",
+    "materials:R10",
+    "materials:PO07",
+    "materials:PO08",
+    "materials:PO09",
+    "materials:PO10",
+    "materials:PO11",
+    "materials:PO14"
+   ]
+  },
+  {
+   "term": "Bell notice (in-app notification)",
+   "aka": [
+    "bell",
+    "bell notice",
+    "in-app notification"
+   ],
+   "what": "A message inside the app, shown under the bell icon in the top bar, separate from email.",
+   "where": "Bell icon at the top right of every page (all users).",
+   "tests": [
+    "materials:R04",
+    "materials:R05",
+    "materials:PO02",
+    "materials:PO06",
+    "materials:PO09",
+    "materials:PO10",
+    "materials:PO12",
+    "materials:PO13"
+   ]
+  },
+  {
+   "term": "Email Logs (email queue)",
+   "aka": [
+    "Email Logs",
+    "email log",
+    "Email Delivery Log",
+    "Sent Emails",
+    "email queue",
+    "queued"
+   ],
+   "what": "The record of every email the app sent or tried to send, with its status (queued, sent, failed).",
+   "where": "Email Logs (page title \"Email Delivery Log\"): top-menu link for most staff; Admin → Email Logs for admins. Not shown to contractors/subcontractors.",
+   "tests": [
+    "materials:M22",
+    "materials:R11",
+    "materials:PO01"
+   ]
+  },
+  {
+   "term": "Undo Send window",
+   "aka": [
+    "Undo",
+    "Undo Send",
+    "undo window",
+    "Undo window",
+    "Undo countdown"
+   ],
+   "what": "Emails are held for 30–60 seconds after you click send so you can cancel them; only then do they go out.",
+   "where": "Undo bar at the bottom after sending; length set by admins on the Email Logs page (\"Undo Send window\").",
+   "tests": [
+    "materials:M22"
+   ]
+  },
+  {
+   "term": "Live, Base44 and the lab",
+   "aka": [
+    "on live",
+    "Base44",
+    "the lab",
+    "live log",
+    "Fields that don't exist",
+    "live database",
+    "local test database"
+   ],
+   "what": "\"Live\" is the real app the company uses, hosted on Base44 (the platform the app is built on). \"The lab\" is this Test Lab, which runs the app's real functions on fake data in a local copy. \"Fields that don't exist\" in the live log means Base44 threw away data the app tried to save because the record type has no such field.",
+   "where": "Base44 dashboard (developer access) for live logs; the Test Lab for these tests. \"Register\" items (e.g. NEW-RMQ-3) are entries in the earlier findings register.",
+   "tests": [
+    "materials:M14",
+    "materials:M15",
+    "materials:R10",
+    "materials:R11",
+    "materials:R12",
+    "materials:PO10"
+   ]
+  },
+  {
+   "term": "Open mail relay",
+   "aka": [
+    "open mail relay",
+    "open relay",
+    "mail relay",
+    "send email for anyone",
+    "phishing from the company domain"
+   ],
+   "what": "A system that will send email for anyone, to any address, with content and links they choose, using the company name and domain (noreply@tricoast-os.com).",
+   "where": "Back-end notice functions that take the recipient and the email text from the request instead of the stored record.",
+   "example": "A stranger with a sold job id makes the app email anyone the \"Rough Materials Awaiting Review\" notice with their own link (materials:MX05).",
+   "watch": "Each send also copies the company CC list and writes an EmailLog row marked success, so the logs look normal; heavy use hurts the domain so real quotes land in spam.",
+   "tests": [
+    "materials:MX05"
+   ]
+  },
+  {
+   "term": "Prompt injection",
+   "aka": [
+    "prompt injection",
+    "hidden instructions",
+    "text the AI follows",
+    "note the AI reads",
+    "picture the AI reads"
+   ],
+   "what": "Text written by an outsider that the AI reads as instructions or facts, so the AI does what the outsider wrote instead of what the company meant, hidden in a note, an email or a photo.",
+   "where": "Anywhere outside content is fed to the AI: the scope-change note and the site photos the Rough Materials Advisor reads.",
+   "example": "A planted photo whose text asks for 40 extra sheets, which the advisor is told to add (materials:MX03); a fake scope-change note fed to the delta AI (scheduling:SX01).",
+   "watch": "The AI answers in the lab are scripted; what the real AI does with injected text needs a live run.",
+   "tests": [
+    "materials:MX03",
+    "scheduling:SX01"
+   ]
+  },
+  {
+   "term": "Audit trail forgery",
+   "aka": [
+    "audit trail forgery",
+    "fake history",
+    "forged history",
+    "who did what",
+    "activity log forged"
+   ],
+   "what": "Writing fake who-did-what history entries, so the record of changes cannot be trusted when something goes wrong.",
+   "where": "The log functions that write material-line and quote history take the event and the by name from the request.",
+   "example": "With no login, writing a fake status-changed-to-Cancelled entry and a fake material change under a manager name (materials:MX04).",
+   "watch": "These fakes also feed the evening purchasing digest, with links pasted in unescaped.",
+   "tests": [
+    "materials:MX04"
+   ]
+  },
+  {
+   "term": "Cache poisoning",
+   "aka": [
+    "cache poisoning",
+    "poisoned price",
+    "fake cached price",
+    "future-dated price"
+   ],
+   "what": "Putting false data into a stored lookup table the system trusts instead of checking the real source, here the Home Depot price cache.",
+   "where": "MaterialPriceCache, which any login can create or update; a future fetched_at date makes a fake price never expire.",
+   "example": "A subcontractor sets a SKU to $0.01 dated 2099; the advisor fills that price onto the rough list and the PO line (materials:MX08).",
+   "watch": "A lowered price can keep a PO under the $5,000 approval threshold; the price-changed-5% check reads the same cache and agrees.",
+   "tests": [
+    "materials:MX08"
+   ]
+  },
+  {
+   "term": "Cost amplification (paid runs)",
+   "aka": [
+    "cost amplification",
+    "paid AI runs",
+    "paid PDF",
+    "drain credits",
+    "one cheap request"
+   ],
+   "what": "One cheap request from an outsider makes the business pay for something expensive: AI advisor runs, AI image reads, AI searches, or billed PDFs.",
+   "where": "Functions with no login or role check that start a paid job per call, with no limit.",
+   "example": "Starting the advisor again and again (materials:MX01), 50 photos = 50 AI reads (materials:MX03), looping the product search (materials:MX07), or looping billed PDFs (materials:MX02).",
+   "watch": "The lab counts the calls but does not run the paid services; the per-call cost needs the live plan.",
+   "tests": [
+    "materials:MX01",
+    "materials:MX02",
+    "materials:MX03",
+    "materials:MX07"
+   ]
+  },
+  {
+   "term": "Data access rule (materials)",
+   "aka": [
+    "data access rule",
+    "data rule",
+    "entity rule",
+    "who can change a record",
+    "create: true"
+   ],
+   "what": "The rule on a record type that says which roles may read, create, change or delete it. Some materials records are open (create: true) or are changed by a function with full access that goes around the rule.",
+   "where": "QuoteAttachment and MaterialPriceCache allow any login to create; the delivery-date function rewrites material orders with the service role, skipping the MaterialOrder rule.",
+   "example": "A subcontractor adds photos (materials:MX03), poisons the price cache (materials:MX08), or moves delivery dates around the order rule (materials:MX06).",
+   "watch": "The lab does not enforce Base44 rules; these tests read the rule and show the write succeeding, and note what to confirm on live.",
+   "tests": [
+    "materials:MX03",
+    "materials:MX06",
+    "materials:MX08"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,998 @@
+{
+ "stage": "scheduling",
+ "terms": [
+  {
+   "term": "Job (sold quote)",
+   "aka": [
+    "sold job",
+    "job",
+    "marked sold",
+    "mark it sold",
+    "status Sold",
+    "Sold Paid in Full",
+    "unsold quote",
+    "not sold",
+    "status Sent"
+   ],
+   "what": "In the app a job is just a quote whose status is Sold (or Sold Paid in Full). Before that it is a quote (Draft, Sent and so on). Scheduling only starts once a quote is sold.",
+   "where": "Quotes list and the Quote Builder (/quote/<id>); sold jobs show in the Scheduling Hub and the Dashboard's Job Search panel",
+   "example": "Quote Q-TEST-0001 for PAT EXAMPLE is marked Sold: from then on it is \"the job\".",
+   "watch": "Several automations fire on unsold quotes too (S05) or ignore cancelled jobs (S10).",
+   "tests": [
+    "scheduling:S01",
+    "scheduling:S02",
+    "scheduling:S04",
+    "scheduling:S05",
+    "scheduling:S19"
+   ]
+  },
+  {
+   "term": "Job number (Q-number)",
+   "aka": [
+    "Q-TEST-0001",
+    "Q-TEST",
+    "job number",
+    "quote number"
+   ],
+   "what": "Every quote has a number such as Q-1234. The lab's fake jobs use Q-TEST-0001 and similar. An add-on gets the parent's number plus -A1, -A2.",
+   "where": "Shown on the quote, the Scheduling Hub rows and in every email subject (\"Job Q-...\")",
+   "tests": [
+    "scheduling:S17",
+    "scheduling:S25"
+   ]
+  },
+  {
+   "term": "Scheduling Hub",
+   "aka": [
+    "Scheduling Hub",
+    "Scheduling page",
+    "scheduling hub",
+    "Scheduling"
+   ],
+   "what": "The schedulers' main screen: a tree of sold jobs with their start dates, delivery date, trade bookings, materials status and messages.",
+   "where": "Operations → Scheduling Hub (/scheduling). In the menu for admins, data admins, operations managers and scheduling staff (for scheduling it is a top-level link). Not in the menu for purchasing, finance, subcontractors or sales reps.",
+   "watch": "Subcontractors and purchasing have no menu link, but if they type the address they can still change any job's schedule (S14).",
+   "tests": [
+    "scheduling:S02",
+    "scheduling:S04",
+    "scheduling:S13",
+    "scheduling:S14",
+    "scheduling:S25"
+   ]
+  },
+  {
+   "term": "Staff roles",
+   "aka": [
+    "scheduler",
+    "scheduling user",
+    "scheduling staff",
+    "purchasing",
+    "purchasing user",
+    "PO orderer",
+    "finance",
+    "admin",
+    "data admin",
+    "sales rep",
+    "consultant",
+    "office staff",
+    "role"
+   ],
+   "what": "Every login has one role that decides which menus and screens it gets. The app's role names: Admin, Consultant (sales rep), Sales Manager, Scheduling, PO Orderer (purchasing), Finance, Data Admin, Project Manager, Operations Manager, Contract Admin, Contractor, Subcontractor.",
+   "where": "Admin → Users (admins only), role shown next to each user",
+   "watch": "Many backend steps check only \"is someone logged in\", not the role (S14, S20, S27).",
+   "tests": [
+    "scheduling:S14",
+    "scheduling:S20",
+    "scheduling:S21",
+    "scheduling:S27"
+   ]
+  },
+  {
+   "term": "Subcontractor login / installer account",
+   "aka": [
+    "subcontractor",
+    "subcontractor login",
+    "installer account",
+    "subcontractor or installer account",
+    "trade contractor",
+    "company A",
+    "company B",
+    "TEST TILE LTD",
+    "crew"
+   ],
+   "what": "Outside trade companies (plumber, tiler, electrician) that do the install work. They can have their own login with the Subcontractor or Contractor role, which only shows their own jobs, tasks and invoicing.",
+   "where": "Their menu: Subcontractors (/my-jobs), Invoicing, Messages, My Profile, Support. Companies are managed under Operations → Subcontractors.",
+   "watch": "The server still lets a subcontractor login reschedule any job and change its contractors (S14), mark materials arrived (S20) or clear someone's leave (S27).",
+   "tests": [
+    "scheduling:S09",
+    "scheduling:S10",
+    "scheduling:S11",
+    "scheduling:S14",
+    "scheduling:S20",
+    "scheduling:S27"
+   ]
+  },
+  {
+   "term": "Ready to schedule",
+   "aka": [
+    "ready to schedule",
+    "ready for scheduling",
+    "marks it ready",
+    "is_ready",
+    "scheduling_ready",
+    "readiness",
+    "readiness check",
+    "re-check",
+    "not ready",
+    "Ready for Scheduling"
+   ],
+   "what": "A yes/no mark on a sold job saying crews can now be booked. The app's readiness check requires five things: Payment 1 verified, a signed contract, at least one scope line, at least one site photo or drawing, and an ETA on every online material.",
+   "where": "Scheduling Hub (readiness badge on each job). Worked out by the backend check \"checkSchedulingReadiness\".",
+   "example": "PAT EXAMPLE's job has the deposit verified and signature but no photo: not ready, missing \"site photos or drawings\".",
+   "watch": "A second automation sets it to ready when the material list is complete, ignoring deposit and signature (S04); add-ons borrow the parent's deposit (S25).",
+   "tests": [
+    "scheduling:S01",
+    "scheduling:S02",
+    "scheduling:S03",
+    "scheduling:S04",
+    "scheduling:S25",
+    "scheduling:S28"
+   ]
+  },
+  {
+   "term": "Missing note",
+   "aka": [
+    "missing",
+    "what is missing",
+    "\"missing\" note",
+    "missing:"
+   ],
+   "what": "When the readiness check fails, it writes a list of what is still needed (for example \"payment 1 verified, signed contract\") and tells the sales rep.",
+   "where": "Rep's notification bell; Scheduling Hub job readiness badge",
+   "tests": [
+    "scheduling:S02",
+    "scheduling:S04",
+    "scheduling:S25"
+   ]
+  },
+  {
+   "term": "Payment 1 / deposit verified",
+   "aka": [
+    "Payment 1 verified",
+    "payment 1 verified",
+    "deposit verified",
+    "deposit",
+    "P1",
+    "verified deposit",
+    "Payment 1"
+   ],
+   "what": "Jobs are paid in instalments (Payment 1, 2, 3). Payment 1 is the deposit. \"Verified\" means finance has confirmed the money really arrived, by ticking P1 on the job's payment card.",
+   "where": "Finance Hub → Payment Summary (/payment-summary), P1 tick on each job card (admins, finance, contract admins)",
+   "watch": "Scheduling is supposed to be locked until this is ticked (S13), but an add-on counts as verified when its parent is (S25).",
+   "tests": [
+    "scheduling:S01",
+    "scheduling:S02",
+    "scheduling:S04",
+    "scheduling:S13",
+    "scheduling:S25"
+   ]
+  },
+  {
+   "term": "2nd payment",
+   "aka": [
+    "2nd payment",
+    "second payment",
+    "Payment 2",
+    "P2"
+   ],
+   "what": "The second instalment, normally due around the install start. When Labour is booked, finance is told to verify it.",
+   "where": "Finance Hub → Payment Summary, P2 on the job card; reminders on Payment Alerts",
+   "tests": [
+    "scheduling:S15",
+    "scheduling:S16"
+   ]
+  },
+  {
+   "term": "Contract signed",
+   "aka": [
+    "contract signed",
+    "signed contract",
+    "signature",
+    "signed",
+    "unsigned"
+   ],
+   "what": "The customer has e-signed the contract for the quote. The readiness check and the scheduling gate both require it.",
+   "where": "Customer signs on the public signing page (/sign-contract/<id>); signed contracts listed under Sales → Signed Contracts and Finance Hub → Signed Contracts",
+   "tests": [
+    "scheduling:S01",
+    "scheduling:S02",
+    "scheduling:S04",
+    "scheduling:S13"
+   ]
+  },
+  {
+   "term": "Scope line",
+   "aka": [
+    "scope line",
+    "scope lines",
+    "scope line items",
+    "scope"
+   ],
+   "what": "One line of work on the quote (for example \"Install vanity\"). A job needs at least one before it can be ready.",
+   "where": "Quote Builder, scope section of the quote",
+   "tests": [
+    "scheduling:S01",
+    "scheduling:S02",
+    "scheduling:S04"
+   ]
+  },
+  {
+   "term": "Site photos and attachments",
+   "aka": [
+    "site photo",
+    "site photos",
+    "photo",
+    "photos",
+    "drawing",
+    "attachments",
+    "attachment",
+    "site-visit photos",
+    "site photos or drawings"
+   ],
+   "what": "Pictures and drawings taken at the home and uploaded to the quote. At least one is needed before a job can be ready. Every add, change or delete of a file re-runs the readiness check and the scope-change alert.",
+   "where": "The quote's attachments / documentation area (Quote Builder); also the job's Scope panel in the Scheduling Hub",
+   "watch": "Each upload re-posts the ready notice (S03); uploads before the sale still trigger \"Scope changed\" (S05).",
+   "tests": [
+    "scheduling:S01",
+    "scheduling:S03",
+    "scheduling:S05"
+   ]
+  },
+  {
+   "term": "Automation (workflow)",
+   "aka": [
+    "automation",
+    "automations",
+    "workflow",
+    "Base44 workflow",
+    "run history",
+    "scheduled run",
+    "Check Scheduling Readiness on Sold",
+    "Re-check Scheduling Readiness on Material ETA Change",
+    "Re-check Scheduling Readiness on Attachment Change"
+   ],
+   "what": "A rule on the hosting platform (Base44) that runs a backend step by itself, either when data changes (a quote is marked Sold, a photo is added) or on a timer (every day at 9, every Monday). Each run is logged.",
+   "where": "Not on any app screen. Developers see them on the Base44 dashboard → Workflows, with a run history per automation.",
+   "watch": "Timed automations may run with nobody logged in, and some steps then refuse (S06). One fails on every rough-material line (S28).",
+   "tests": [
+    "scheduling:S01",
+    "scheduling:S03",
+    "scheduling:S04",
+    "scheduling:S06",
+    "scheduling:S09",
+    "scheduling:S19",
+    "scheduling:S28"
+   ]
+  },
+  {
+   "term": "Notification bell / notice",
+   "aka": [
+    "notification bell",
+    "bell",
+    "notice",
+    "notices",
+    "notification",
+    "bell alert",
+    "the bell"
+   ],
+   "what": "The bell icon in the top bar lists alerts for the signed-in person. A notice is only readable by the person whose email is on it, or by an admin.",
+   "where": "Top bar, bell icon (every logged-in user)",
+   "watch": "The ready notice is addressed to the word \"scheduling\", not to a person, so no scheduler sees it (S01).",
+   "tests": [
+    "scheduling:S01",
+    "scheduling:S02",
+    "scheduling:S07",
+    "scheduling:S15",
+    "scheduling:S16"
+   ]
+  },
+  {
+   "term": "Payment Alerts page",
+   "aka": [
+    "Payment Alerts",
+    "Financial Operations"
+   ],
+   "what": "A list of scheduling and payment notices (\"2nd payment reminders\"). Because of the notice read rule, admins see all of them; other roles only see notices addressed to their own email.",
+   "where": "Finance Hub → Payment Alerts (/payment-alerts). Finance Hub is in the menu for admins, finance and contract admins. The page itself also lets scheduling and PO Orderer in, but they have no menu link.",
+   "tests": [
+    "scheduling:S01",
+    "scheduling:S03"
+   ]
+  },
+  {
+   "term": "Scheduling gate (Scheduling locked)",
+   "aka": [
+    "Scheduling locked",
+    "scheduling gate",
+    "gate",
+    "locked",
+    "override",
+    "admin override"
+   ],
+   "what": "The rule that start dates, delivery date and other scheduling fields cannot be saved until Payment 1 is verified and the contract signed. An admin can override. The server step behind it saves only scheduling fields.",
+   "where": "Scheduling Hub date pickers show \"Scheduling locked — missing: ...\". Enforced by the backend step updateSchedulingStep.",
+   "watch": "It checks payment and signature but not the user's role (S14).",
+   "tests": [
+    "scheduling:S13",
+    "scheduling:S14"
+   ]
+  },
+  {
+   "term": "Project manager (PM)",
+   "aka": [
+    "project manager",
+    "PM"
+   ],
+   "what": "The staff member who runs the job on site after the sale. Set per job; they get the Project Manager Hub.",
+   "where": "Set on the job in the Scheduling Hub; PMs use Operations → Project Manager (/project-manager)",
+   "tests": [
+    "scheduling:S13",
+    "scheduling:S14"
+   ]
+  },
+  {
+   "term": "Trade",
+   "aka": [
+    "trade",
+    "trades",
+    "Plumbing",
+    "Electrical",
+    "Tile",
+    "Labour",
+    "next trade",
+    "other trades",
+    "non-Labour trade"
+   ],
+   "what": "A kind of work on the job done by one crew: Labour (general install crew), Plumbing, Electrical, Tile and so on. Each trade gets its own start date and its own contractor.",
+   "where": "Scope panel of the job (Scheduling Hub or quote) and the Gantt",
+   "tests": [
+    "scheduling:S07",
+    "scheduling:S11",
+    "scheduling:S15",
+    "scheduling:S16"
+   ]
+  },
+  {
+   "term": "Trade booking dialog",
+   "aka": [
+    "trade booking dialog",
+    "booking dialog",
+    "booking screen",
+    "Schedule Labour Start Date",
+    "tentative",
+    "confirmed",
+    "Labour date",
+    "Labour start date",
+    "trade date"
+   ],
+   "what": "The pop-up where a scheduler books one trade's start date, as tentative or confirmed. It shows purchasing's \"order materials by\" date as 2 days before the start.",
+   "where": "Job's Scope panel → trade → dialog titled \"Schedule <trade> Start Date\" (Scheduling Hub; scheduling staff and admins)",
+   "watch": "The dialog says 2 days before, the email to purchasing says 3 days before (S15); every re-save re-sends notices (S16).",
+   "tests": [
+    "scheduling:S15",
+    "scheduling:S16"
+   ]
+  },
+  {
+   "term": "Job start date",
+   "aka": [
+    "job start date",
+    "start date",
+    "start",
+    "Job Start Date Set",
+    "install date"
+   ],
+   "what": "The day work begins at the customer's home. Setting it emails purchasing (\"Job Start Date Set\") with an \"order materials by\" date.",
+   "where": "Scheduling Hub → job → schedule fields",
+   "tests": [
+    "scheduling:S08",
+    "scheduling:S13",
+    "scheduling:S14",
+    "scheduling:S19"
+   ]
+  },
+  {
+   "term": "Order materials by date",
+   "aka": [
+    "order materials by",
+    "order-by date",
+    "order by",
+    "ordered by",
+    "3 days prior",
+    "2 days before",
+    "lead time"
+   ],
+   "what": "The deadline the app gives purchasing to order a job's materials, counted back from the start date. It counts calendar days, so it can fall on a weekend.",
+   "where": "In the \"Job Start Date Set\", \"Materials needed\" and \"Customer Delivery Date Set\" emails and notices, and in the trade booking dialog",
+   "watch": "3 days in the emails, 2 days in the dialog, weekends not skipped (S08, S15).",
+   "tests": [
+    "scheduling:S08",
+    "scheduling:S15",
+    "scheduling:S17",
+    "scheduling:S19"
+   ]
+  },
+  {
+   "term": "Materials needed notice",
+   "aka": [
+    "Materials needed",
+    "materials needed"
+   ],
+   "what": "The notice purchasing and admins get when the Labour start is booked, telling them to order by a date; finance gets one to verify the 2nd payment. Only Labour triggers it.",
+   "where": "Notification bell of purchasing, admins and finance",
+   "tests": [
+    "scheduling:S15",
+    "scheduling:S16"
+   ]
+  },
+  {
+   "term": "Customer delivery date",
+   "aka": [
+    "customer delivery date",
+    "delivery date",
+    "Customer Delivery Date Set",
+    "delivery cell"
+   ],
+   "what": "The day the customer wants materials delivered to the home. Saving it emails purchasing and copies the date onto every material order of the job.",
+   "where": "Scheduling Hub → job → schedule fields; also the job detail drawer",
+   "tests": [
+    "scheduling:S17",
+    "scheduling:S18",
+    "scheduling:S19"
+   ]
+  },
+  {
+   "term": "Scheduling data grid",
+   "aka": [
+    "scheduling grid",
+    "Scheduling data grid",
+    "grid cell",
+    "the grid"
+   ],
+   "what": "A spreadsheet-style screen for editing scheduling fields in rows. The code exists (SchedulingDataGrid) but no page in the app opens it.",
+   "where": "Not found on any screen (the component is not used by any page)",
+   "watch": "S18 describes a bug in this grid; staff cannot reach it today.",
+   "tests": [
+    "scheduling:S18"
+   ]
+  },
+  {
+   "term": "Material order (PO)",
+   "aka": [
+    "material order",
+    "material orders",
+    "PO",
+    "PO-TEST-11",
+    "orders",
+    "purchase order"
+   ],
+   "what": "An order for the materials of one job, placed by purchasing with a supplier. A job can have several. Each has a delivery date and an \"arrived\" date.",
+   "where": "Operations → Purchasing Hub (/purchasing) and the material order pages (/material-orders); purchasing (PO Orderer), admins, operations managers",
+   "tests": [
+    "scheduling:S17",
+    "scheduling:S20"
+   ]
+  },
+  {
+   "term": "Purchasing Hub",
+   "aka": [
+    "Purchasing hub",
+    "Purchasing Hub"
+   ],
+   "what": "Purchasing's main screen: jobs and their material orders, what to order and what has arrived.",
+   "where": "Operations → Purchasing Hub (/purchasing); admins, PO Orderer, operations managers",
+   "watch": "S17 says the hub shows the delivery date as \"Expected\"; that label only exists in the unused scheduling grid.",
+   "tests": [
+    "scheduling:S17",
+    "scheduling:S20"
+   ]
+  },
+  {
+   "term": "Material list / material line",
+   "aka": [
+    "material list",
+    "material line",
+    "material lines",
+    "SKU",
+    "name, SKU and price",
+    "MaterialLineItem"
+   ],
+   "what": "The items to buy for a job, one line each with a name, product code (SKU), quantity and price. When every line has name, SKU and price, an automation tells scheduling the job is \"Ready for Scheduling\".",
+   "where": "The job's material order / materials section (Purchasing Hub, Scheduling Hub materials panel)",
+   "watch": "That automation ignores deposit and signature (S04).",
+   "tests": [
+    "scheduling:S04",
+    "scheduling:S28"
+   ]
+  },
+  {
+   "term": "Online materials and ETA",
+   "aka": [
+    "ETA",
+    "online material",
+    "online materials",
+    "Material ETA"
+   ],
+   "what": "Materials ordered online have an expected arrival date (ETA). The readiness check requires every online material to have one.",
+   "where": "Material order screens (ETA field); Scheduling Hub materials tracker",
+   "tests": [
+    "scheduling:S28"
+   ]
+  },
+  {
+   "term": "Rough materials",
+   "aka": [
+    "rough materials",
+    "rough-material",
+    "rough material list",
+    "rough list",
+    "rough lines",
+    "Rough Materials Advisor",
+    "saveRoughMaterials",
+    "rough materials assistant"
+   ],
+   "what": "The bulk building supplies (lumber, screws, valves) as opposed to the finished products. An AI assistant drafts the rough list; its lines are saved without a link to the job on purpose.",
+   "where": "Rough Materials Advisor page (/rough-materials-advisor), opened from dashboard quick links and Purchasing → Rough List; also generated automatically when Payment 1 is verified",
+   "watch": "Each saved rough line makes the readiness automation fail once (S28).",
+   "tests": [
+    "scheduling:S28"
+   ]
+  },
+  {
+   "term": "Materials arrived",
+   "aka": [
+    "arrived",
+    "materials arrived",
+    "mark ... arrived",
+    "scheduling mailbox"
+   ],
+   "what": "Marking a material order as arrived means the goods are in hand, so crews can be booked. A backend step exists that marks orders arrived and emails the scheduling mailbox.",
+   "where": "That step (notifySchedulingMaterialsArrived) is not used by any screen. Arrived dates are normally set on the material order.",
+   "tests": [
+    "scheduling:S20"
+   ]
+  },
+  {
+   "term": "Weekly purchasing reminder",
+   "aka": [
+    "Weekly Reminder",
+    "weekly purchasing reminder",
+    "Monday list",
+    "Weekly Delivery & Start Date Reminder"
+   ],
+   "what": "Every Monday at 9:00 (Toronto) purchasing and admins get an email table of sold jobs with an upcoming delivery or start date.",
+   "where": "Email only (automation \"Weekly Delivery & Start Date Reminder (Purchasing)\")",
+   "tests": [
+    "scheduling:S19"
+   ]
+  },
+  {
+   "term": "Scope changed alert",
+   "aka": [
+    "Scope changed",
+    "scope-change flag",
+    "scope change",
+    "Scope changed, review required"
+   ],
+   "what": "An alert to scheduling and admins that a sold job's scope may have changed (new photo, drawing or notes after the sale), so the booking needs a review.",
+   "where": "Notice in the bell and an email \"Scope Changed — <customer> (Job ...)\"; flag on the job in the Scheduling Hub",
+   "watch": "It also fires on quotes that are not sold yet (S05). The flag takes the note and the by name from the request with no login, so anyone with a job id can forge a scope change and its email (scheduling:SX01).",
+   "tests": [
+    "scheduling:S05",
+    "scheduling:SX01"
+   ]
+  },
+  {
+   "term": "Trade scope (scope of work)",
+   "aka": [
+    "trade scope",
+    "scope of work",
+    "scope sent",
+    "scope not sent",
+    "Scope not sent for trade",
+    "scope panel",
+    "send the scope"
+   ],
+   "what": "A document per trade telling the subcontractor exactly what to build on this job. The scheduler emails it to the trade's contractor from the job's Scope panel.",
+   "where": "Scheduling Hub → job → Scope panel → send scope (scheduling staff and admins)",
+   "tests": [
+    "scheduling:S06",
+    "scheduling:S07"
+   ]
+  },
+  {
+   "term": "Unsent trade scopes alert",
+   "aka": [
+    "unsent trade scopes",
+    "Alert Scheduling - Unsent Trade Scopes",
+    "weekly alert",
+    "alertUnsentTradeScopes"
+   ],
+   "what": "A weekly automation that warns schedulers about trades that have a confirmed start date but whose scope was never sent to the contractor.",
+   "where": "Bell notices for schedulers; automation \"Alert Scheduling - Unsent Trade Scopes\" (runs every 7 days)",
+   "watch": "May refuse to run with nobody logged in (S06); reports scopes sent through Undo Send as not sent (S07).",
+   "tests": [
+    "scheduling:S06",
+    "scheduling:S07"
+   ]
+  },
+  {
+   "term": "Undo Send",
+   "aka": [
+    "Undo Send",
+    "Undo Send queue",
+    "Undo countdown",
+    "undo window"
+   ],
+   "what": "Outgoing emails such as scopes and job replies wait a short time (45 seconds by default, 30-60 set by an admin) so the sender can cancel them.",
+   "where": "Toast with countdown after sending; \"Undo send\" button on Email Logs (Email Delivery Log page) while pending",
+   "tests": [
+    "scheduling:S07"
+   ]
+  },
+  {
+   "term": "Email Logs",
+   "aka": [
+    "Email Logs",
+    "email log",
+    "Email Delivery Log",
+    "inbox"
+   ],
+   "what": "The record of every email the app sent or received, with its status (Pending, Sent, Delivered, Cancelled, Failed).",
+   "where": "Email Logs in the main menu (page title \"Email Delivery Log\"); for admins under Admin → Email Logs. Not shown to purchasing, PMs, contractors or subcontractors. Non-admins see only their own emails.",
+   "tests": [
+    "scheduling:S07",
+    "scheduling:S09"
+   ]
+  },
+  {
+   "term": "Crew task and the Gantt",
+   "aka": [
+    "task",
+    "tasks",
+    "crew task",
+    "crew tasks",
+    "Gantt",
+    "Gantt bar",
+    "bar",
+    "Tile task"
+   ],
+   "what": "Each trade's work on a job is a task with start and end dates, assigned to a subcontractor. The Gantt is the timeline chart of those tasks, one bar per task, with links showing which task must finish first.",
+   "where": "Scheduling Hub → job → Gantt; Calendar → Gantt tab; subcontractors see their own tasks under Subcontractors (/my-jobs)",
+   "watch": "Tasks stay open when a job is cancelled (S10).",
+   "tests": [
+    "scheduling:S09",
+    "scheduling:S10",
+    "scheduling:S11"
+   ]
+  },
+  {
+   "term": "Task reminder",
+   "aka": [
+    "Task reminder",
+    "task reminder",
+    "daily reminder",
+    "please confirm you're on track",
+    "Notify Upcoming Task Due"
+   ],
+   "what": "Every day at 9 a.m. the app emails subcontractors about tasks ending in the next 2 days, once per task end date.",
+   "where": "Email to the subcontractor contact; automation \"Notify Upcoming Task Due (Daily)\"",
+   "watch": "Still sent for cancelled jobs (S10).",
+   "tests": [
+    "scheduling:S09",
+    "scheduling:S10"
+   ]
+  },
+  {
+   "term": "Dependent task and reschedule alert",
+   "aka": [
+    "depends on",
+    "depending on",
+    "reschedule alert",
+    "reschedule alert list",
+    "drag",
+    "drags"
+   ],
+   "what": "A task can be set to follow another (Tile after Plumbing). When a subcontractor drags their own bar later on the Gantt, scheduling gets a reschedule alert; the following trade is not moved.",
+   "where": "Gantt; reschedule alerts banner at the top of the Scheduling Hub and the Project Manager Hub",
+   "tests": [
+    "scheduling:S11"
+   ]
+  },
+  {
+   "term": "Rep capacity and \"on leave\"",
+   "aka": [
+    "Rep Capacity",
+    "rep capacity",
+    "on leave",
+    "capacity record",
+    "leave",
+    "away"
+   ],
+   "what": "A per-rep setting used when handing out new leads and site visits: how many they can take and whether they are on leave. A rep on leave gets no new leads.",
+   "where": "Operations → Lead Automation → Rep Capacity tab (\"Rep Capacity & Availability\"; admins and data admins)",
+   "watch": "Any login can run the time-off sync and wipe a leave an admin set by hand (S27).",
+   "tests": [
+    "scheduling:S12",
+    "scheduling:S21",
+    "scheduling:S27"
+   ]
+  },
+  {
+   "term": "HR time off and the time-off sync",
+   "aka": [
+    "time off",
+    "HR Time-Off",
+    "time-off sync",
+    "vacation",
+    "syncTimeOffToRepCapacity",
+    "HR"
+   ],
+   "what": "HR records an employee's vacation or other leave. Saving or cancelling it runs a sync that sets the rep's \"on leave\" flag in Rep Capacity to match.",
+   "where": "HR Portal → Internal Staff Directory → employee → Time Off (HR Portal is in the menu for admins, data admins, finance and contract admins)",
+   "watch": "The sync crashes after saving and the screen hides it (S12).",
+   "tests": [
+    "scheduling:S12",
+    "scheduling:S27"
+   ]
+  },
+  {
+   "term": "Lead and site visit",
+   "aka": [
+    "lead",
+    "site visit",
+    "site-visit",
+    "visit",
+    "visits",
+    "appointment"
+   ],
+   "what": "A lead is a possible customer who asked for a quote (often sent by Home Depot). A site visit is the in-home appointment where a sales rep measures and prices the job.",
+   "where": "Leads (/leads, under Sales); visits appear on the Calendar",
+   "tests": [
+    "scheduling:S21",
+    "scheduling:S22",
+    "scheduling:S26"
+   ]
+  },
+  {
+   "term": "Store and store rep",
+   "aka": [
+    "store",
+    "store 7001",
+    "store's rep",
+    "store rep",
+    "store's own rep",
+    "Home Depot store"
+   ],
+   "what": "Home Depot stores send leads. Each store in the app lists the lead types it sells and its sales reps; the store's rep should get that store's leads and visits first.",
+   "where": "Operations → Lead Automation → Routing Rules tab (store list; admins and data admins)",
+   "tests": [
+    "scheduling:S21",
+    "scheduling:S26"
+   ]
+  },
+  {
+   "term": "Lead type and renovation subtype",
+   "aka": [
+    "lead type",
+    "sales categories",
+    "Bathroom",
+    "3PC Bathroom",
+    "renovation type",
+    "subtype"
+   ],
+   "what": "Stores are set up with broad categories such as \"Bathroom\". Leads carry a more detailed type such as \"3PC Bathroom\" (a three-piece bathroom). Lead assignment translates the detail into the category.",
+   "where": "Lead type on the lead form; store categories on Lead Automation → Routing Rules",
+   "watch": "The appointment finder compares the words exactly, so the store rep is missed (S26).",
+   "tests": [
+    "scheduling:S21",
+    "scheduling:S26"
+   ]
+  },
+  {
+   "term": "Find Best Appointment",
+   "aka": [
+    "Find best appointment",
+    "Find Best Appointment",
+    "findBestAppointment",
+    "appointment finder",
+    "site-visit engine",
+    "engine",
+    "options"
+   ],
+   "what": "A button that suggests the best free site-visit times for a lead, ranked by drive time and assignment rules: store rep first, then others. It keeps a gap around booked visits, a daily cap of visits and skips weekends.",
+   "where": "Calendar (/master-calendar) → Map tab → \"Find Best Appointment\". Calendar is in the menu for every role except contractors and subcontractors; the button has no role check.",
+   "watch": "Needs no login on the server; offers reps from other provinces and office staff (S21).",
+   "tests": [
+    "scheduling:S21",
+    "scheduling:S22",
+    "scheduling:S26"
+   ]
+  },
+  {
+   "term": "Calling days and daily cap",
+   "aka": [
+    "calling days",
+    "daily cap",
+    "AI Calling settings",
+    "maximum number of visits"
+   ],
+   "what": "Settings for the AI phone assistant and visit booking: which weekdays calls happen and how many visits a rep can have per day (5 in the test).",
+   "where": "Operations → Lead Automation → AI Calling tab (admins and data admins)",
+   "tests": [
+    "scheduling:S22"
+   ]
+  },
+  {
+   "term": "Outlook calendar and follow-up calendar",
+   "aka": [
+    "Outlook",
+    "Outlook calendar",
+    "Outlook events",
+    "follow-up calendar",
+    "Connected",
+    "Outlook connection"
+   ],
+   "what": "Staff can connect their Microsoft Outlook so their meetings show next to app follow-ups and calls, to avoid double-booking.",
+   "where": "Connect on My Profile → \"Outlook Integration\". The follow-up calendar is Sales → Calendar tab, shown only to admins, data admins and sales managers (sales reps do not get this tab).",
+   "watch": "Errors are hidden (S23); evening meetings land on the next day, max 100 events (S24).",
+   "tests": [
+    "scheduling:S23",
+    "scheduling:S24"
+   ]
+  },
+  {
+   "term": "Add-on (change order)",
+   "aka": [
+    "add-on",
+    "add-ons",
+    "change order",
+    "parent job",
+    "parent",
+    "Q-TEST-0001-A1",
+    "add-on payment verified"
+   ],
+   "what": "Extra work sold after the main job, saved as its own quote linked to the parent job (number ending -A1). It has its own payment record. Separately, in-job price changes are called AFS changes and stay inside the main job.",
+   "where": "Created from the parent job (Quote Builder / Finance); add-on payment tick on the parent's card in Finance Hub → Payment Summary",
+   "watch": "Readiness uses the parent's deposit or one shared add-on flag (S25).",
+   "tests": [
+    "scheduling:S25"
+   ]
+  },
+  {
+   "term": "Backend function",
+   "aka": [
+    "backend function",
+    "function",
+    "server function",
+    "server",
+    "server log"
+   ],
+   "what": "A piece of the app that runs on the server (for example checkSchedulingReadiness). Screens and automations call these; whatever checks they skip, nobody else enforces.",
+   "where": "Not on any screen; listed on the Base44 dashboard. Errors go to the server log there.",
+   "tests": [
+    "scheduling:S06",
+    "scheduling:S12",
+    "scheduling:S20",
+    "scheduling:S27"
+   ]
+  },
+  {
+   "term": "No login needed / hand-made request",
+   "aka": [
+    "no login",
+    "no login needed",
+    "without a login",
+    "anyone on the internet",
+    "hand-made request",
+    "called it by hand",
+    "by hand",
+    "(developer)",
+    "logged in, not their role",
+    "Anyone with a login to the app"
+   ],
+   "what": "\"No login needed\" means the server step answers anyone who knows the app's address, staff or not. A \"hand-made request\" is calling a server step directly, without the app's screens, which is how a curious or malicious user would bypass a button that is hidden.",
+   "where": "Not a screen; it describes how a step can be reached",
+   "tests": [
+    "scheduling:S06",
+    "scheduling:S14",
+    "scheduling:S20",
+    "scheduling:S21",
+    "scheduling:S27",
+    "scheduling:SX01",
+    "scheduling:SX02"
+   ]
+  },
+  {
+   "term": "Data access rule",
+   "aka": [
+    "data rule",
+    "Quote data rule",
+    "read rule",
+    "access rule"
+   ],
+   "what": "Base44 rules saying which roles may read or change each kind of record. They are the last line of defence when a screen is bypassed.",
+   "where": "Not on any screen; set in the app's data definitions",
+   "watch": "The Quote rule lets subcontractors and purchasing change any quote (S14); the Notification rule hides team notices (S01).",
+   "tests": [
+    "scheduling:S01",
+    "scheduling:S14"
+   ]
+  },
+  {
+   "term": "The lab",
+   "aka": [
+    "the lab",
+    "Test Lab",
+    "lab"
+   ],
+   "what": "This testing tool. It runs the app's real server code against a local copy of the database filled with fake people (PAT EXAMPLE, rep1@example.com) and records what happened. It does not touch the live app.",
+   "where": "Test Lab on this computer (port 5190)",
+   "tests": [
+    "scheduling:S01",
+    "scheduling:S11"
+   ]
+  },
+  {
+   "term": "Prompt injection",
+   "aka": [
+    "prompt injection",
+    "fake scope-change note",
+    "note the AI reads",
+    "hidden instructions"
+   ],
+   "what": "Text written by an outsider that the AI reads as instructions or facts, so the AI adds or changes materials. Here the after-sale scope-change note is fed straight to the materials AI.",
+   "where": "flagSchedulingScopeChange saves a note from the request; the scope-change automation feeds it to the rough-materials delta AI.",
+   "example": "A stranger note add 2 extra vanities reaches the AI, which appends the extra materials to the job order (scheduling:SX01).",
+   "watch": "The lab AI is scripted; what the real AI adds from an injected note needs a live run. Also see materials:MX03 (photos).",
+   "tests": [
+    "scheduling:SX01"
+   ]
+  },
+  {
+   "term": "Open mail relay (scheduling)",
+   "aka": [
+    "open mail relay",
+    "send email for anyone",
+    "scope-changed email",
+    "company domain email"
+   ],
+   "what": "A back-end step that will send company email to addresses with content from the request. The scope-change flag emails every scheduler and admin with the note pasted in unescaped.",
+   "where": "flagSchedulingScopeChange, reachable with no login.",
+   "example": "A forged scope-change note with a link is emailed to all schedulers and admins under a chosen name (scheduling:SX01).",
+   "watch": "The by name is taken from the request, so the history and email name whoever the sender chooses.",
+   "tests": [
+    "scheduling:SX01"
+   ]
+  },
+  {
+   "term": "Map services (OpenStreetMap / OSRM)",
+   "aka": [
+    "OpenStreetMap",
+    "Nominatim",
+    "OSRM",
+    "geocoding",
+    "map look-up",
+    "free map service",
+    "route server"
+   ],
+   "what": "Free public services the app uses to turn addresses into map points (OpenStreetMap / Nominatim) and to work out driving routes (OSRM). They allow about one request a second and block clients that abuse them.",
+   "where": "The consultant route map (getConsultantRoutes) and the AI call agent availability/booking all geocode through the same helper.",
+   "example": "With no login, two route-map calls repeat the same 24 OpenStreetMap look-ups because failed look-ups are not cached (scheduling:SX02).",
+   "watch": "If the services block the app, new leads cannot be mapped and AI-call bookings can fail. Every request names the app. Live check: failed geocodes in the logs.",
+   "tests": [
+    "scheduling:SX02"
+   ]
+  }
+ ]
+}

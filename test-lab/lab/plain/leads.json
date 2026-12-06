@@ -1,0 +1,49 @@
+{
+ "leads:L15": {
+  "real_life": "Sam is a sales rep at store 7001. Sam goes on two weeks' leave. An admin opens Lead Automation → Rep Capacity, marks Sam on leave until the 15th and clicks Assign Coverage so Jordan (another rep) covers store 7001. Jordan is added to the store's list of reps, and the app takes Jordan off again after the 15th. That part works.",
+  "goes_wrong": "The app never checks who is asking for a cover. A stranger (not a staff member, not a customer, no login) can send the app that same \"add a cover\" request directly, without any screen, and put in their own email address. The app adds that address to store 7001's list of reps. If the request has no end date, the stranger is never taken off.",
+  "costs": "New leads for a store go to a rep on its list. The app skips whoever got the store’s previous lead, then picks whoever has the fewest open leads, so the stranger (with none) would get one of that store’s next leads, including the customer’s name, phone and address. Nobody at Tri Coast calls that customer, and nobody is alerted.",
+  "who": "Only someone doing it on purpose. It does not happen when staff use the screens. For it to work at all, Base44 must let the request through without a login, which needs a check on the live system.",
+  "words": [
+   [
+    "Store's list of reps",
+    "The reps set up on a store in the Store Catalog. New leads from that store are shared among them."
+   ],
+   [
+    "Cover",
+    "A rep temporarily added to another rep's stores while that rep is on leave."
+   ]
+  ],
+  "checked": "The test showed the stranger's address added to store 7001's list, and a cover with no end date still there after the daily clean-up. That the stranger would then get the next lead is from reading the app's code; this test did not send a lead."
+ },
+ "leads:L22": {
+  "real_life": "An admin opens Lead Automation → Intake Controls and sees 12 kinds of job they can switch on, including Tub to Shower Conversion and Renos for Realtors. When a Home Depot email for one of those arrives, the app gives the lead that type.",
+  "goes_wrong": "Behind the scenes, each lead also has a list of the types it is allowed to have, and that list was never updated: it has 10 types and is missing Tub to Shower Conversion and Renos for Realtors. So the app hands out two types its own leads are not supposed to have.",
+  "costs": "If the live system (Base44) enforces that list, every Tub to Shower and Renos for Realtors lead from an email fails to save and is lost without any alert. If it does not, nothing breaks today, but anyone adding a new lead type later has to update four places, and missing one causes the same problem.",
+  "who": "Nobody has to do anything wrong: it is built into today’s code. Whether it causes lost leads depends on the live system (see L23).",
+  "words": [
+   [
+    "Lead type",
+    "The broad kind of job: Bathroom, Kitchen, Tub to Shower Conversion…"
+   ],
+   [
+    "Lead data definition",
+    "The app’s description of what a lead can hold, including the allowed values for its type."
+   ]
+  ],
+  "checked": "The test read the four lists in the app’s code and compared them. A smaller gap also showed up: the quote template’s list is missing the renovation type “Home Renos”."
+ },
+ "leads:L23": {
+  "real_life": "A customer books a tub-to-shower conversion at Home Depot, and a realtor books a “Renos for Realtors” job. Home Depot emails both to the lead mailbox, and both types are switched on in Intake Controls.",
+  "goes_wrong": "The app gives each lead its type and saves it, but neither type is on the lead’s list of allowed types. The lab saved both leads because it does not check that list. The live system might.",
+  "costs": "If the live system refuses a type that is not on the list, these customers never appear on the Leads page and nobody is told: the jobs are never quoted. If it accepts them, nothing is lost.",
+  "who": "Happens by itself with every such email; no one has to do anything. Whether it loses leads needs a check on the live system.",
+  "words": [
+   [
+    "Allowed list",
+    "The values a lead’s type may have, set in the lead’s data definition."
+   ]
+  ],
+  "checked": "The test sent both emails; the lab created both leads with types that are not on the allowed list. Whether live does the same is not known."
+ }
+}

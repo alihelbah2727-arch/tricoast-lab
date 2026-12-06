@@ -1,0 +1,27 @@
+{
+ "jobs:JX01": {
+  "kind": "now",
+  "misuse": true,
+  "how": "notifyContractorJobAssigned is deployed and called from scheduling (notifyTradeScheduled). Any account with a login can call it directly today; the screens never do it with another company's name, so it only happens if someone does it on purpose."
+ },
+ "jobs:JX02": {
+  "kind": "now",
+  "misuse": true,
+  "how": "The InstallerScopeLink data rule lets any subcontractor account create link records, and the /installer-scope/ page needs no login. This works on live as long as Base44 applies the data rule as written; check the rule in the Base44 dashboard (Data → InstallerScopeLink → access rules)."
+ },
+ "finance:FX01": {
+  "kind": "now",
+  "misuse": true,
+  "how": "All nine functions are deployed and run on a schedule. None checks who is calling, so anyone on the internet who knows the app's address can run them at any time today. It only happens if someone does it on purpose."
+ },
+ "finance:FX02": {
+  "kind": "now",
+  "misuse": true,
+  "how": "populateCommissionOnVerification is deployed (run when a payment is verified) and has no login check. The real automation sends the stored record, so normal use is safe; the freeze is skipped only by a hand-made request."
+ },
+ "finance:FX03": {
+  "kind": "now",
+  "misuse": true,
+  "how": "The Upload Invoice button and its function are live. It happens on any job that has no rep set (imports, reassignments): check on live how many sold jobs have an empty sales rep email."
+ }
+}

@@ -1,0 +1,277 @@
+{
+ "leads:L01": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "It happens on every lead Home Depot sends through the direct API, but we cannot tell from the lab whether Home Depot uses that route on live (the screens describe leads arriving by email). On live, look for leads with source \"Home Depot API\" or any Home Depot API intake log records; if there are any, each one has no lead number."
+ },
+ "leads:L02": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "Same route as L01: it happens to every Home Depot API lead, if Home Depot really sends leads that way. On live, check for leads with source \"Home Depot API\" and compare who they were assigned to with the store's rep list."
+ },
+ "leads:L03": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "Happens when Home Depot re-sends a customer through the direct API with the phone written another way. On live, check whether any leads come in with source \"Home Depot API\" at all; if so, look for pairs of leads with the same phone in different formats."
+ },
+ "leads:L04": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "Every correct XML lead would be refused, but only if Home Depot actually sends XML to the app. On live, check the Home Depot integration log for Failed entries saying \"Missing required fields\", and ask whether Home Depot uses the XML interface."
+ },
+ "leads:L05": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "It happens whenever a Facebook/Instagram lead arrives for a lead type that has been switched off. On live, check whether Meta leads come in at all (leads with a META booking number) and whether any lead type is switched off in Lead Type Intake."
+ },
+ "leads:L07": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We sent a hand-made request that mixed the rep's own lead with a colleague's lead. The lead screen only asks for a lead and the follow-up leads linked under it, so this takes a rep sending a hand-made request on purpose."
+ },
+ "leads:L08": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We called the reassignment email step without signing in and named an outside address as the person who reassigned it. The lead screen always fills in the signed-in staff member, so this takes a deliberate hand-made request, which anyone on the internet who knows the app’s address — no login needed — can send if they have a lead id."
+ },
+ "leads:L09": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We called the \"new activity\" email step without signing in, with our own text, link and recipient. The activity box on the lead screen only sends real notes from signed-in staff; this is a security gap: anyone on the internet who knows the app’s address — no login needed — can do it on purpose with a hand-made request."
+ },
+ "leads:L10": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any time a rep logs a Text Message on a New lead from the lead screen: the lead stays New, while a call, email or follow-up moves it to In Progress."
+ },
+ "leads:L11": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We asked the daily reminder job for a trial run without signing in and got back the list of waiting leads. No screen does this; the daily reminder itself works correctly."
+ },
+ "leads:L13": {
+  "kind": "forced",
+  "misuse": false,
+  "how": "We added a switched-off rule by hand, because the Notification Rules page does not even offer this reminder. On live the monthly clean-up email simply always goes out on the 10th and the owner has no switch for it."
+ },
+ "leads:L15": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "Only on purpose: anyone on the internet who knows the app’s address (no login needed) can send a hand-made “add a cover” request. Staff using the Rep Capacity screen cannot cause it: the Assign Coverage button only appears once the leave has an end date, and the screen always sends that date. Check on live that Base44 lets the request through without a login."
+ },
+ "leads:L16": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We asked for a rep's commission and price settings without signing in. The Quote Builder only does this for signed-in staff, so it takes anyone on the internet who knows the app’s address — no login needed — deliberately sending a hand-made request."
+ },
+ "leads:L17": {
+  "kind": "forced",
+  "misuse": false,
+  "how": "We set up a customer pointing at a deleted lead and ran the customer-link repair tool ourselves; no screen runs it. It would only hurt if an admin or developer runs that repair on live data with such a customer."
+ },
+ "leads:L18": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Every time staff type an address in the new-lead or quote form, the address is sent to OpenStreetMap to get suggestions. This is how it is built, not a fault; it is a privacy point for the owner."
+ },
+ "leads:L19": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We called the new-lead email step without signing in with a made-up lead and our own recipient and link; no screen does that. Separately, switching off the \"New Lead Created\" rule would not stop the real new-lead emails, but that only matters if an admin uses that switch."
+ },
+ "leads:L20": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "The live app picks up lead emails through Base44's Outlook connection and the 5-minute inbox check, which do not send Microsoft's empty set-up message to this step. Check on live whether an admin or developer set up a direct Microsoft alert pointing at the lead-email step; if not, this does not happen."
+ },
+ "leads:L21": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any time staff type an address with \"St.\" in the town name (St. Catharines, St. Thomas) or a unit letter like \"Unit E\" into the lead or quote address field: the look-up searches the wrong text and suggests wrong or no addresses."
+ },
+ "leads:V02": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We called the AI's availability and booking helpers without signing in or the phone service's secret. It takes deliberate hand-made requests, which anyone on the internet who knows the app’s address — no login needed — can send if they have a lead id, and it does send real confirmation emails."
+ },
+ "leads:V03": {
+  "kind": "forced",
+  "misuse": false,
+  "how": "We asked for a booking at a time on a day that was already full. The Find Best Appointment screen only offers free times, and the AI books through a different step, so this only happens if the day fills up between seeing the options and clicking Book."
+ },
+ "leads:V04": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We started an AI call without signing in and told it to skip the calling-hours check. The screens only start calls for signed-in staff; this needs anyone on the internet who knows the app’s address — no login needed — sending a deliberate hand-made request."
+ },
+ "leads:V06": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "It happens to any lead whose AI call comes due in the evening or at the weekend, if automatic AI calling is running on live. Check the AI Calling settings and the AI call queue on live for rows stuck on \"paused\"."
+ },
+ "leads:V07": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "Every new lead queued for an AI call is recorded as \"consent: yes\", but only if automatic calling is switched on. Check on live whether automatic AI calling is on and what the queue rows say for consent."
+ },
+ "leads:V08": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "We used the phone service's own documented end-of-call report, so this would happen on real calls. Check on live whether AI calls are going out; if so, look for customers who said \"stop calling\" but are still callable."
+ },
+ "leads:V09": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "The phone service normally sends two end-of-call messages, so every finished AI call would alert and email twice. Check on live whether AI calls are going out and whether call timelines show double entries."
+ },
+ "leads:V10": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "Any time staff press Retry on the AI Calling page for a lead that used all its attempts or is Do Not Call: it says \"queued\" but no call is made. Check on live whether the AI Calling page is in use."
+ },
+ "leads:V11": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We cleared the call queue, deleted rows and marked a customer Do Not Call without signing in. No screen does that; it takes a deliberate hand-made request, which anyone on the internet who knows the app’s address — no login needed — can send."
+ },
+ "leads:V12": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "A rep read the stored call record straight from the database instead of through the app's screens. The screens hide the recording and transcript; only a rep deliberately going around them can see it."
+ },
+ "leads:V14": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "Every AI call opens without saying it is an AI or that it is recorded, and the \"recording off\" setting is never sent. Check on live whether AI calls are going out."
+ },
+ "leads:V16": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We repeated the live-transfer step without signing in to create fake urgent alerts. It takes deliberate hand-made requests, which anyone on the internet who knows the app’s address — no login needed — can send."
+ },
+ "leads:V17": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "Ordinary answers like \"between $1,000 and $2,000\" or \"No leaks\" are scored wrongly after every answered AI call. Check on live whether AI calls are going out and how budget answers are scored."
+ },
+ "leads:V18": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "A normal personal voicemail greeting is counted as an answered call. Check on live whether AI calls are going out, and look at \"answered\" calls with very short transcripts."
+ },
+ "leads:V19": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "When a customer asks for a visit during an AI call and the booking fails, nobody is told. Check on live whether AI calls are going out and look for call logs marked \"appointment requested\" with no appointment."
+ },
+ "leads:V20": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "Any lead whose phone has an extension or is only 7 digits would be dialled as a wrong international number. Check on live whether AI calls are going out and whether leads have phones like that."
+ },
+ "leads:V21": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "Every AI call sends the lead's internal notes (other customers' names, lockbox codes) to the phone service. Check on live whether AI calls are going out and what lead notes typically contain."
+ },
+ "leads:V22": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "A lead with region written \"BC\" would be called on Toronto time. Check on live whether AI calls are going out and whether any leads have short province codes like \"BC\" or \"AB\"."
+ },
+ "leads:V23": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "When no sales consultant has a free slot, the AI offers visits with subcontractors or office staff. Check on live whether AI calls are going out and how often consultants are fully booked or on leave."
+ },
+ "leads:V24": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "A queued AI call (for example a retry) still goes out to a customer who already has a visit and a quote. Check on live whether AI calls are going out and whether queued leads already have visits booked."
+ },
+ "payments:P02": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any time a job is marked Sold with a total that does not split evenly into 40/40/20: the three payments come out one cent off the price."
+ },
+ "payments:P03": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any time finance corrects a sold job's price (Contract Value Correction) or the total otherwise changes after the sale: the three payments stay at the old amounts. In the lab we changed the total by hand, but the correction screen leads to the same result."
+ },
+ "payments:P04": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "A rep deliberately created a second payment record by hand; no screen does this. Then the automation deleted the real one."
+ },
+ "payments:P05": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Every day the payment reminder runs: sold jobs still waiting for a deposit have no start date yet, so they are never listed."
+ },
+ "payments:P06": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Every day the payment reminder runs: any booked job whose site visit was more than a week ago shows the final 20% as Overdue, even before work starts."
+ },
+ "payments:P08": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Every day the stale-payment check runs: jobs whose deposit was verified 5 to 29 days ago are reported to scheduling as not acted on, even when a start date is already booked."
+ },
+ "payments:P09": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "A rep saved the payment record directly to tick the deposit verified; the finance screens refuse reps. It takes a login deliberately going around the screens with a hand-made request; any login works, whatever the role."
+ },
+ "payments:P10": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We sent the \"Paid in Full\" request as a sales manager; no sales manager screen has that button (the finance screens are not shown to them). Finance and admin can press \"Paid in Full\" with nothing paid, but that is their job; scheduling's version is P18."
+ },
+ "payments:P12": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We created card setups and attached a card to quotes without signing in, including a quote that does not exist. The contract page only does this for the real customer; this needs anyone on the internet who knows the app’s address — no login needed — sending deliberate hand-made requests."
+ },
+ "payments:P13": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "An HR login deliberately called the deposit-letter step with an outside test address. No screen sends that test address; it takes a hand-made request."
+ },
+ "payments:P14": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Every time finance ticks the 1st payment verified: the customer and staff share one To line. If finance unticks and re-ticks it, the customer gets the letter again."
+ },
+ "payments:P15": {
+  "kind": "now",
+  "misuse": false,
+  "how": "When a quote is built in the Quote Builder from a lead with no district (leads often arrive without one), the district stays blank. The deposit letter then says the coordinator is copied when she is not."
+ },
+ "payments:P16": {
+  "kind": "forced",
+  "misuse": false,
+  "how": "We made the letter PDF about 1 MB with a test stand-in. Normal deposit letters are much smaller, so this only happens if the letter template gets a very large image."
+ },
+ "payments:P17": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Every \"1st payment verified\" email to a customer has no unsubscribe or opt-out wording. Whether it needs one is a legal question."
+ },
+ "payments:P18": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "The “Override — Mark Job Complete” button the test copies is in a scheduling grid that no page uses today, so no screen can do this. The server still lets a scheduler mark the final payment verified and set “Sold Paid in Full” by sending a hand-made request, with nothing paid."
+ },
+ "leads:L22": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Already true in today’s code: every Tub to Shower Conversion and Renos for Realtors lead the app creates carries a type the lead’s own definition does not allow. What that breaks on live depends on Base44 (see L23)."
+ },
+ "leads:L23": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "Search the live Leads page for lead type “Tub to Shower Conversion” or “Renos for Realtors”. If such leads exist, Base44 accepts the type and nothing is lost. If there are none although Home Depot sends these bookings, those leads are being refused and lost."
+ }
+}

@@ -1,0 +1,42 @@
+{
+ "leads:LX01": {
+  "kind": "now",
+  "misuse": true,
+  "how": "autoProgressLead is deployed and called by the live automation \"Auto-Progress Lead on Interaction\", so it has a public address today and checks no login. It needs someone doing it on purpose with lead ids, which the open 24-hour nudge trial run (L11) hands out. On live, look for leads that are In Progress with no call, email or follow-up in their activity box."
+ },
+ "leads:LX02": {
+  "kind": "now",
+  "misuse": true,
+  "how": "syncLeadStatusOnQuoteSold is deployed for the live automation \"Sync Lead Status on Quote Sold\" and checks no login. It needs someone doing it on purpose with lead ids. On live, look for leads marked Sold that have no Sold quote."
+ },
+ "leads:LX03": {
+  "kind": "now",
+  "misuse": true,
+  "how": "pollOutlookInboxForLeads runs every 5 minutes on live and accepts the catch-up settings from any caller with no login. Only someone doing it on purpose would send them. What only live can tell: how far back the shared Outlook connection can read (normally the whole mailbox). Base44's function logs would show extra runs between the 5-minute ones."
+ },
+ "leads:LX04": {
+  "kind": "now",
+  "misuse": true,
+  "how": "The daily \"Stale New Lead Alert\" and \"Duplicate Leads Alert\" steps are deployed and check no login, so anyone doing it on purpose can re-run them today. They only send email when there are stale leads or duplicate groups on live, but they always answer with the recipients' addresses when they do."
+ },
+ "leads:LX05": {
+  "kind": "now",
+  "misuse": true,
+  "how": "The monthly clean-up and weekly rep summary steps are deployed and check no login. The rep address list leaks on live today to anyone doing it on purpose. Whether the emails themselves go out when there is no login is a live check (they send through the caller's own connection)."
+ },
+ "leads:LX06": {
+  "kind": "now",
+  "misuse": true,
+  "how": "The LeadActivity update rule with the blanket sales-rep clause is in the live data definition today. It takes a rep doing it on purpose with a developer tool; the screens only save reactions. Live check: Base44 applies the update rule to an update by id even when the rep cannot read the record first."
+ },
+ "after:WX01": {
+  "kind": "now",
+  "misuse": true,
+  "how": "notifyPinLockout is deployed and called by the PIN screen, with no login check, so anyone doing it on purpose can send admins fake lockout alerts today. If the \"pin_lockout\" Notification Rule is switched off on live, no admin gets them, but the request is still open."
+ },
+ "after:WX02": {
+  "kind": "now",
+  "misuse": true,
+  "how": "sendOnboardingEmail is deployed and used by the subcontractor and HR onboarding screens. Any account holder doing it on purpose with a developer tool can send any HTML from noreply@tricoast-os.com today; it does not happen from normal screen use."
+ }
+}

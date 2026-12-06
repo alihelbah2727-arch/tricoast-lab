@@ -1,0 +1,1903 @@
+{
+ "stage": "leads",
+ "terms": [
+  {
+   "term": "Lead",
+   "aka": [
+    "lead",
+    "leads",
+    "new lead"
+   ],
+   "what": "A possible job: a customer who asked for a renovation and has not bought yet. In the app a lead holds the customer's name, phone, email, address, the type of job, the store it came from and the rep who must call them. Every quote and job starts as a lead.",
+   "where": "Sales (top menu), Lead view, or the Leads tab at the bottom of a phone (address /leads). Open to reps, sales managers, data admins and admins. Clicking a lead opens its detail window.",
+   "example": "Pat Example books a bathroom measure at a Home Depot store; the app saves a lead for Pat and gives it to Test Rep One.",
+   "tests": [
+    "H01",
+    "leads:L01",
+    "leads:L06"
+   ]
+  },
+  {
+   "term": "Home Depot lead email",
+   "aka": [
+    "lead email",
+    "lead emails",
+    "lead inbox",
+    "lead mailbox",
+    "Home Depot email"
+   ],
+   "what": "Most leads arrive as an email that Home Depot sends to the company's lead mailbox (an Outlook inbox) when a customer books a measure or service at a store. The app reads these emails itself and turns each one into a lead. The mailbox takes email from anyone, not only Home Depot.",
+   "where": "Not a screen: the mailbox is connected in the background through Base44's Outlook connection. The results show as leads on the Leads list and in Lead Automation, Lead Intake tab.",
+   "watch": "Anyone can email the inbox and create a lead, and the app does not check the sender (H41, H43).",
+   "tests": [
+    "H01",
+    "H02",
+    "H05",
+    "H06",
+    "H07",
+    "H09",
+    "H12",
+    "H16",
+    "H20",
+    "H21",
+    "H22",
+    "H23",
+    "H24",
+    "H26",
+    "H27",
+    "H32",
+    "H33",
+    "H35",
+    "H37",
+    "H41",
+    "H42",
+    "H43",
+    "H45",
+    "leads:L19",
+    "leads:L20"
+   ]
+  },
+  {
+   "term": "Inbox check (5-minute poll)",
+   "aka": [
+    "5-minute inbox check",
+    "5-minute check",
+    "5-minute poll",
+    "inbox check",
+    "the poll",
+    "poll's 60-minute window",
+    "looks back a whole hour",
+    "60 minutes"
+   ],
+   "what": "An automatic job that opens the lead mailbox every 5 minutes and hands every email from the last 60 minutes to the lead-email reader. It is the main way lead emails get picked up. It does not remember which emails it already handled, so the same email is read again on each check for an hour; after an hour an email is never looked at again. Each check takes at most the 100 newest emails from that hour, and it reads only the Inbox folder (not Junk or other folders).",
+   "where": "Not on any screen. It is the automation \"Poll Inbox for Lead Emails (Outlook)\" (runs every 5 minutes), visible only in Base44's automation list.",
+   "watch": "Each email is read about 12 times (H09, H10); anything dropped or failed is gone after an hour (H04, H40); more than 100 emails in a few minutes can push a real lead out of the check (see \"Email flood\"). It also accepts catch-up settings (a start date or hours to look back) from anyone on the internet with no login, and answers with every email’s subject, sender and lead id (leads:LX03).",
+   "tests": [
+    "H04",
+    "H07",
+    "H09",
+    "H10",
+    "H37",
+    "H40",
+    "leads:L20",
+    "leads:LX03"
+   ]
+  },
+  {
+   "term": "Sender check (who sent the email)",
+   "aka": [
+    "sender check",
+    "allowed senders",
+    "allow-list",
+    "allow list",
+    "block senders",
+    "blocking senders",
+    "who sent the email",
+    "sender is never checked"
+   ],
+   "what": "Checking who an email came from before turning it into a lead. Today the app records the sender but never checks it: an email from anyone, not only Home Depot, can become a lead. A hard block (only Home Depot gets in, everything else deleted) is risky, because Home Depot sends from more than one address and may change them, staff sometimes forward a lead, and customers reply; all of those would be lost without anyone knowing. The safer approach is to sort: Home Depot email goes to the app, anything else goes to a review folder a person checks.",
+   "where": "Not in the app today. Can be set up in Microsoft 365 on the lead mailbox (see \"Needs review folder\") without changing the app.",
+   "example": "A competitor emails the lead inbox with a made-up booking for \"Bathroom Renovation Services\". Today it becomes a lead and a rep is emailed. With the mail rule it lands in \"Needs review\" and the app never sees it.",
+   "watch": "The \"From\" line of an email can be faked, so a rule must also require that Microsoft's sender check passed (it confirms the email really came from Home Depot's mail servers), not just the address.",
+   "tests": [
+    "H41",
+    "H43",
+    "H33"
+   ]
+  },
+  {
+   "term": "Email flood",
+   "aka": [
+    "flood",
+    "many emails",
+    "spam the inbox",
+    "junk emails",
+    "flooding the inbox",
+    "bulk email"
+   ],
+   "what": "Someone sending the lead inbox a large number of emails, on purpose or by a mail loop. Because every email in the last hour is sent to the AI on every 5-minute check, 100 junk emails an hour cause about 1,200 AI calls an hour (Base44 credits), create junk leads and email reps about them. And because each check takes only the 100 newest emails, a burst of more than 100 in a few minutes can push a real Home Depot lead out of the window, so it is never read and nobody is alerted.",
+   "where": "Not visible in the app. It would show only as many junk leads on the Leads list and many runs in Base44's function logs.",
+   "example": "A real lead arrives at 9:00. 150 junk emails arrive at 9:01. The 9:05 check takes the 100 newest, all junk; the real lead is never picked up.",
+   "watch": "The lost-lead part is worked out from the code (100-email limit, newest first); no lab test has shown it yet. Protection: the mail rule (\"Needs review folder\"), keeping the inbox address private, and Microsoft 365's spam and bulk-mail limits. A request with no login to the inbox check with an old start date has the same cost effect without sending any email: up to 100 AI reads per request, repeatable (leads:LX03).",
+   "tests": [
+    "H09",
+    "H10",
+    "H41",
+    "leads:LX03"
+   ]
+  },
+  {
+   "term": "Needs review folder (mail rule)",
+   "aka": [
+    "Needs review",
+    "review folder",
+    "mail rule",
+    "mail flow rule",
+    "transport rule",
+    "quarantine"
+   ],
+   "what": "A proposed rule in Microsoft 365 for the lead mailbox: email from an approved Home Depot address that passes Microsoft's sender check stays in the Inbox (the app reads it); everything else is moved to a \"Needs review\" folder. The app reads only the Inbox, so it never sees that folder: no AI cost, no junk leads. A person checks the folder daily and moves any real lead (a forwarded lead, a customer reply) into the Inbox. Nothing is deleted.",
+   "where": "Microsoft 365 admin centre (Exchange mail rules) for the lead mailbox; done by whoever manages the company's email. No change to the app.",
+   "example": "Before switching it on: list every address Home Depot lead and purchase-order emails came from over the last few months, and watch the review folder closely for the first two weeks.",
+   "watch": "If the list of Home Depot addresses is incomplete, real leads wait in the review folder until someone checks it, so someone must own that daily check.",
+   "tests": [
+    "H41",
+    "H43"
+   ]
+  },
+  {
+   "term": "100-email limit per check",
+   "aka": [
+    "100 newest",
+    "100 emails",
+    "top 100",
+    "$top=100"
+   ],
+   "what": "Each 5-minute inbox check fetches at most the 100 newest emails from the last hour. Older emails beyond those 100 are skipped on that check; if they are also skipped on later checks and become more than an hour old, they are never read.",
+   "where": "Not on any screen. Set in the inbox check (pollOutlookInboxForLeads).",
+   "watch": "Only matters when more than 100 emails arrive within a few minutes (see \"Email flood\"). The limit is also the most a single catch-up request with no login can re-read; repeated requests with moved dates read the whole mailbox (leads:LX03).",
+   "tests": [
+    "H09",
+    "leads:LX03"
+   ]
+  },
+  {
+   "term": "Outlook alert",
+   "aka": [
+    "Outlook alert",
+    "instant alerts",
+    "instant \"new email\" alerts",
+    "instant alert",
+    "Outlook inbox webhook",
+    "set-up handshake",
+    "Microsoft's set-up",
+    "Microsoft sends"
+   ],
+   "what": "A second, faster way to pick up lead emails: Microsoft (which runs the lead mailbox) tells the app the moment a new email lands, instead of the app waiting for the 5-minute check. Before Microsoft starts sending these alerts, it sends one test message to confirm the app is listening (a handshake).",
+   "where": "Not on any screen. It runs in the background through the automation \"Parse Incoming Lead Emails (Outlook)\" (Base44’s Outlook connector). The app’s set-up notes say this alert was never reliably working, which is why the 5-minute check exists, so in practice leads most likely arrive through the 5-minute check.",
+   "watch": "Only matters if the alert is really running on live. If someone pointed Microsoft’s alert straight at the lead-reading code instead of the connector, the handshake would fail (leads:L20, check on live). If the alert and the 5-minute check both caught the same email at the same moment, two leads could be made (H37, forced in the lab).",
+   "tests": [
+    "H07",
+    "H37",
+    "leads:L20"
+   ]
+  },
+  {
+   "term": "AI email reader",
+   "aka": [
+    "the AI reads",
+    "real AI",
+    "Claude Sonnet",
+    "Base44's own model",
+    "Base44’s own model",
+    "AI service",
+    "AI vendor",
+    "3,000 characters",
+    "app's exact instructions",
+    "app’s exact instructions"
+   ],
+   "what": "For each lead email the app sends the text to an AI and asks it to pull out the customer's name, phone, email, address, province, store, service and booking number, and to say whether it is a lead at all. Only the first 3,000 characters of the email are sent. On live this uses Base44's built-in AI; the lab also tries Claude Sonnet to see how a real AI behaves.",
+   "where": "Not on any screen. It happens inside the lead-email step (parseOutlookLeadEmail) after the inbox check or Outlook alert.",
+   "watch": "Long emails lose the customer details (H16, H22); answers like \"null\" are saved as real (H29); an AI outage over an hour loses leads (H40).",
+   "tests": [
+    "H02",
+    "H05",
+    "H06",
+    "H09",
+    "H10",
+    "H16",
+    "H21",
+    "H22",
+    "H23",
+    "H24",
+    "H29",
+    "H40",
+    "H42",
+    "H46",
+    "leads:LX03"
+   ]
+  },
+  {
+   "term": "\"Not a lead\" answer",
+   "aka": [
+    "not a lead",
+    "is_lead"
+   ],
+   "what": "Part of the AI's answer: it says whether the email is a real customer enquiry. If the AI answers \"not a lead\", the app stops and saves nothing. This is meant to keep newsletters and junk out, but a wrong answer loses a real customer.",
+   "where": "Not on any screen. Nothing is saved or shown; only one line in the server log remains.",
+   "watch": "A wrong \"not a lead\" deletes the customer with no trace (H02, H23).",
+   "tests": [
+    "H02",
+    "H23",
+    "H42"
+   ]
+  },
+  {
+   "term": "Service name",
+   "aka": [
+    "service name",
+    "service names",
+    "service line",
+    "Labour Only",
+    "Bathroom Renovation Services"
+   ],
+   "what": "The words Home Depot uses in its email for what the customer booked, for example \"Bathroom Renovation Services\" or \"Tub to Shower Conversion\". The app looks for keywords in this name to decide the lead type.",
+   "where": "In the Home Depot email. After saving, it shows on the lead as its service / project type.",
+   "watch": "If neither the AI nor the keywords recognise the service name, the email is skipped: no lead, no alert, no list to review, only a line in the server log. It is re-read for an hour and then never again; the email stays in the Outlook mailbox (H03, H23, H24).",
+   "tests": [
+    "H03",
+    "H24",
+    "H34"
+   ]
+  },
+  {
+   "term": "Lead type",
+   "aka": [
+    "lead type",
+    "lead types",
+    "job type",
+    "type unknown",
+    "Tub to Shower",
+    "keyword list",
+    "keywords"
+   ],
+   "what": "The main category of a lead, such as Bathroom, Tub to Shower Conversion, Kitchen, Basement, Tiles, Measure, Accessible Homes, INSTALL or Renos for Realtors. For emails the app picks it from a short fixed list of English keywords in the service name, checked in a fixed order (tub to shower first, then realtor, tile, kitchen, basement, bath, measure, accessible, then purchase order / supply & install). It decides whether the lead is accepted at all, which rep gets it and how reports count it.",
+   "where": "Shown as the lead's type on the Leads list; the on/off switches per type are in Lead Automation, Intake Controls tab.",
+   "example": "\"Bathroom Tile Installation\" contains both \"tile\" and \"bath\"; tile is checked first, so it becomes a Tiles lead.",
+   "watch": "No keyword means the lead is thrown away (H03, H24).",
+   "tests": [
+    "H03",
+    "H04",
+    "H10",
+    "H14",
+    "H24",
+    "H31",
+    "H38",
+    "H39",
+    "H46",
+    "leads:L03",
+    "leads:L05"
+   ]
+  },
+  {
+   "term": "Renovation type",
+   "aka": [
+    "renovation type",
+    "project type",
+    "4 Piece Bathroom",
+    "3PC Bathroom",
+    "Full Kitchen Renovation"
+   ],
+   "what": "The specific job inside a lead type. Lead type is the broad category (Bathroom, Kitchen, Tiles); renovation type is the job within it (3PC Bathroom, 4 Piece Bathroom, Powder Room, Full Kitchen Renovation, Tile Install, Tub to Shower Conversion). Store settings and per-type rep shares are matched against it when a lead is given to a rep.",
+   "where": "Open a lead and edit it: the “Renovation Type” dropdown under “Lead Type” (it only offers jobs that belong to the chosen lead type).",
+   "tests": [
+    "leads:L01",
+    "leads:L03",
+    "leads:L05"
+   ],
+   "example": "Lead type Bathroom, renovation type 4 Piece Bathroom.",
+   "watch": "Home Depot email leads get a guessed renovation type from keywords: anything with “bath” becomes 3PC Bathroom, even a 4-piece bathroom or powder room, so type-based rep shares can send it to the wrong rep (see scheduling:S26)."
+  },
+  {
+   "term": "Lead type switched off (Lead Type Intake)",
+   "aka": [
+    "switched off",
+    "switched-off",
+    "Lead Type Intake",
+    "intake switch",
+    "intake controls",
+    "intake setting",
+    "held out",
+    "holding lead out of intake",
+    "held back",
+    "Intake resumed",
+    "lead-type switches",
+    "Kitchen off",
+    "Bathroom is switched off"
+   ],
+   "what": "Admins can stop the app accepting a whole kind of job, for example when there is no installer capacity for Kitchens. By default every lead type is OFF: a type is accepted only if an admin has switched it on (an allow-list). A type switched off, or never set up, is refused, and the screen shows a never-set-up type as off. A store can have its own setting that overrides the company-wide one. If the app cannot read these settings at all, it lets every type through. The app calls this \"holding the lead out of intake\", but the lead is not kept anywhere: the email is simply not turned into a lead.",
+   "where": "Operations → Lead Automation → Intake Controls tab (screen title \"Lead Type Intake Controls\"). Admins and data admins only. Clicking a switch shows \"Intake resumed — Kitchen\" or \"Intake paused — Kitchen\".",
+   "example": "An admin turns Kitchen off for a busy week; every Kitchen lead email that arrives that week is lost for good.",
+   "watch": "Dropped, not held (H04, H10); a type saved twice ignores the switch (H31); Meta leads ignore the switch (leads:L05).",
+   "tests": [
+    "H04",
+    "H10",
+    "H24",
+    "H31",
+    "H38",
+    "H39",
+    "H46",
+    "leads:L03",
+    "leads:L05"
+   ]
+  },
+  {
+   "term": "Adding a new lead type",
+   "aka": [
+    "new lead type",
+    "add a lead type"
+   ],
+   "what": "There is no screen for adding a lead type: the 12 types are fixed in the app’s code, so a new one needs a developer. After it is added, an admin still has to switch it on in Intake Controls, because every type starts off.",
+   "where": "Not on any screen. A developer changes four places that must agree: (1) the list the screens use (src/lib/leadTypeMap.js, used by Intake Controls, store settings, the lead form and AI Calling settings); (2) the keyword rules that read Home Depot’s service name (base44/shared/leadTypeMapper.ts); (3) the lead’s data definition, the allowed values for a lead’s type (base44/entities/Lead.jsonc); (4) which renovation types sit under it (the map in src/lib/leadTypeMap.js).",
+   "example": "To add “Windows & Doors”: add it to all four places, add a keyword rule for “window” or “door”, then switch it on in Intake Controls.",
+   "watch": "These four places already disagree today: the lead’s data definition is missing Tub to Shower Conversion and Renos for Realtors (leads:L22, leads:L23).",
+   "tests": [
+    "leads:L22",
+    "leads:L23"
+   ]
+  },
+  {
+   "term": "Lead data definition (allowed values)",
+   "aka": [
+    "allowed list",
+    "data definition",
+    "allowed values"
+   ],
+   "what": "The app’s description of what a lead record can hold. For some fields, such as the lead’s type, it lists the only values allowed. The live system (Base44) may refuse a value that is not on the list; the lab does not check.",
+   "where": "Not on an app screen. In the Base44 dashboard → Data → Lead; in the code, base44/entities/Lead.jsonc.",
+   "watch": "Its lead-type list has 10 types while the app uses 12 (leads:L22, leads:L23).",
+   "tests": [
+    "leads:L22",
+    "leads:L23"
+   ]
+  },
+  {
+   "term": "Per-store intake setting",
+   "aka": [
+    "for one store",
+    "for store 7001",
+    "per-store switch",
+    "store-only",
+    "company-wide",
+    "overrides the global",
+    "global setting"
+   ],
+   "what": "On the same screen a lead type can also be switched on or off for one store only. A store setting wins over the company-wide setting for that store.",
+   "where": "Operations → Lead Automation → Intake Controls tab, store picker at the top. Admins and data admins.",
+   "example": "Kitchen off company-wide but on for store 7001: Kitchen leads from 7001 come in, from 7002 they do not.",
+   "watch": "If the AI writes the store as \"#7001\" the store setting is not applied (H46).",
+   "tests": [
+    "H39",
+    "H46",
+    "leads:L02"
+   ]
+  },
+  {
+   "term": "Booking ID",
+   "aka": [
+    "Booking ID",
+    "booking number",
+    "booking ID",
+    "booking id",
+    "Booking #",
+    "measure number",
+    "Purchase Order number",
+    "PO number"
+   ],
+   "what": "Home Depot's own number for the customer's booking (the measure or purchase order), for example 701000001. The app uses it to recognise a booking it has already seen, so a repeat email does not make a second lead, and to match the job with Home Depot's records.",
+   "where": "Shown on a lead as \"Booking #…\" (Leads list and lead detail).",
+   "watch": "Can be swapped with the order number (H05) or replaced by a phone number after the word \"measure\" (H27); \"N/A\" saved as a booking (H29).",
+   "tests": [
+    "H05",
+    "H08",
+    "H17",
+    "H27",
+    "H29",
+    "H36",
+    "H41",
+    "H44",
+    "leads:L01",
+    "leads:L03",
+    "leads:L04",
+    "leads:L05"
+   ]
+  },
+  {
+   "term": "Order Number",
+   "aka": [
+    "Order Number",
+    "order number",
+    "sales order"
+   ],
+   "what": "A second Home Depot number (the sales order) that some emails show beside the Booking ID. The AI is asked to read it, but a lead has no box to store it, so it is thrown away.",
+   "where": "Not found on any screen: the lead record has no order number field.",
+   "watch": "A later email that quotes only the order number makes a second lead (H06).",
+   "tests": [
+    "H05",
+    "H06",
+    "H21"
+   ]
+  },
+  {
+   "term": "Lead number",
+   "aka": [
+    "lead number",
+    "lead numbers",
+    "Lead #",
+    "highest so far + 1",
+    "highest number so far + 1",
+    "lead-number backfill"
+   ],
+   "what": "Tri Coast's own short number for a lead (starting at 1001), used by staff to find and talk about a lead. Each new number is worked out as the highest number so far plus one. It is different from Home Depot's Booking ID.",
+   "where": "Shown on a lead as \"Lead #…\" on the Leads list, the lead detail and the Lead Automation → Lead Intake tab.",
+   "watch": "Two leads at once share a number (H07, H37); one 9-digit number makes every new one jump (H08); Home Depot API leads get none (leads:L01).",
+   "tests": [
+    "H07",
+    "H08",
+    "H37",
+    "leads:L01",
+    "leads:L17"
+   ]
+  },
+  {
+   "term": "Store number",
+   "aka": [
+    "store number",
+    "#7001",
+    "store rule",
+    "unknown store",
+    "store that is not set up",
+    "store not set up",
+    "store that isn’t set up"
+   ],
+   "what": "The number of the Home Depot store the customer booked at (for example 7001). The app uses it to find that store's reps and that store's intake settings.",
+   "where": "The Store field on a lead; stores themselves are set up in the Store Catalog.",
+   "watch": "\"#7001\" is not matched (H46); an unknown store gets no warning and falls back to province rules (H14, H15, H30, H45).",
+   "tests": [
+    "H14",
+    "H15",
+    "H30",
+    "H45",
+    "H46"
+   ]
+  },
+  {
+   "term": "Store Catalog",
+   "aka": [
+    "Store Catalog"
+   ],
+   "what": "The company's list of Home Depot stores. Each store has a number, a status (Active or not), the lead types it takes and its list of reps. New leads from a store are shared out among that store's reps.",
+   "where": "Admin → Settings → Store Catalog tab (admins only), and Operations → Lead Automation → Routing Rules tab (admins and data admins), where each store shows its Representatives.",
+   "tests": [
+    "H14",
+    "leads:L02",
+    "leads:L15"
+   ]
+  },
+  {
+   "term": "Store's list of reps",
+   "aka": [
+    "store's list of reps",
+    "store’s list of reps",
+    "store's rep list",
+    "store’s rep list",
+    "rep list",
+    "rep pool",
+    "store’s reps",
+    "store's reps",
+    "store's own rep",
+    "store’s own rep",
+    "Representatives"
+   ],
+   "what": "The reps attached to a store in the Store Catalog. A new lead from that store goes to one of them in turn: the app skips the rep who got that store's previous lead and, among the rest, picks the one with the fewest open leads.",
+   "where": "Operations → Lead Automation → Routing Rules tab, \"Representatives\" on each store (admins and data admins); also Admin → Settings → Store Catalog.",
+   "watch": "Home Depot API leads ignore this list (leads:L02); a stranger can add themselves to it (leads:L15).",
+   "tests": [
+    "H46",
+    "leads:L02",
+    "leads:L15"
+   ]
+  },
+  {
+   "term": "Lead routing (who gets a lead)",
+   "aka": [
+    "round-robin",
+    "fewest open leads",
+    "fewest “New” leads",
+    "fewest \"New\" leads",
+    "picked by province",
+    "rep is picked",
+    "whichever rep has the fewest",
+    "assigned to",
+    "who gets the lead",
+    "rep share",
+    "percentage"
+   ],
+   "what": "The rules the app follows to choose the rep for a new lead from a Home Depot email, in this order: (1) the store the lead came from: among that store's reps who are allowed this type of job, the app skips whoever got the store's previous lead and picks the one with the fewest open leads; (2) if the store gives no one, reps of any active store that takes this lead type; (3) any available rep in the lead's province, the one with the fewest open leads; (4) nobody: the lead stays unassigned in Lead Automation → Lead Intake. Reps on leave or at their maximum open leads (Rep Capacity) are skipped. Special cases: a duplicate client stays with their old rep, and INSTALL (Supply & Install) leads go to one fixed staff member written into the code.",
+   "where": "Lead Automation → Routing Rules (store settings: the store's reps, which lead types it takes, and each rep's share, which can differ per lead type) and Lead Automation → Rep Capacity. The result shows as \"Assigned to\" on the lead.",
+   "watch": "Job-type rules are set per store, not company-wide. The app also has a company-wide \"this rep gets X% of all Kitchen jobs\" table that routing reads, but its settings screen is not on any page, so it can only be filled in straight in the database. The high-value repeat-customer rule (to a sales manager) can never run (H28). Province matched by exact spelling (H30); no province means any rep in the company (H15); leads from Home Depot's direct system connection use a different, older rule (leads:L02).",
+   "tests": [
+    "H11",
+    "H14",
+    "H15",
+    "H30",
+    "H45",
+    "H46",
+    "leads:L02",
+    "H28",
+    "H34",
+    "H25"
+   ],
+   "example": "At store 7001, Rep A is set to 100% of Kitchen and 0% of Bathroom, Rep B the reverse: kitchen leads from 7001 go to Rep A, bathroom leads to Rep B."
+  },
+  {
+   "term": "Who sees which leads",
+   "aka": [
+    "only their own leads",
+    "see all leads",
+    "sees every lead"
+   ],
+   "what": "Sales reps see only their own leads: the ones assigned to them, plus any they typed in themselves. Admins, data admins and sales managers see every lead. This is set on the Leads page and also enforced by the database rule for leads.",
+   "where": "The Leads page (same place as the Lead entry: Sales, Leads). A rep's list is already filtered to their own leads.",
+   "example": "Rep A cannot see Rep B's leads, even at the same store; their sales manager sees both.",
+   "tests": [
+    "leads:L07",
+    "leads:L06"
+   ]
+  },
+  {
+   "term": "Region / province",
+   "aka": [
+    "province",
+    "region \"BC\"",
+    "\"ON\" instead of \"Ontario\"",
+    "Toronto time",
+    "time-zone",
+    "time zone"
+   ],
+   "what": "The Canadian province of the customer, saved in full words (\"Ontario\", \"British Columbia\"). It is used to pick a rep in the right province and, for AI calls, to work out the customer's local time.",
+   "where": "The Region field on a lead (Leads list and lead detail).",
+   "watch": "Short codes like \"ON\" or \"BC\" break rep matching (H30) and AI calling hours (leads:V22).",
+   "tests": [
+    "H11",
+    "H14",
+    "H15",
+    "H22",
+    "H25",
+    "H30",
+    "H45",
+    "leads:L01",
+    "leads:L02",
+    "leads:V22"
+   ]
+  },
+  {
+   "term": "Rep (sales consultant)",
+   "aka": [
+    "sales rep",
+    "sales consultant",
+    "consultant",
+    "consultants"
+   ],
+   "what": "A Tri Coast salesperson who calls the customer, visits the home and builds the quote. In the app reps have the plain staff role (\"user\") and the code and screens call them reps, sales reps or consultants interchangeably.",
+   "where": "Admin → Users sets a person's role (admins only). Reps work mainly in Sales and on the Leads list.",
+   "tests": [
+    "H01",
+    "leads:L02",
+    "leads:L06",
+    "leads:L07",
+    "leads:V23",
+    "leads:LX05",
+    "leads:LX06"
+   ]
+  },
+  {
+   "term": "Sales Manager",
+   "aka": [
+    "Sales Manager",
+    "sales managers",
+    "sales manager"
+   ],
+   "what": "A staff role above the reps. Sales managers get the stale-lead emails, can see the AI calling dashboard and recordings, and are meant to receive high-value repeat customers.",
+   "where": "A role set in Admin → Users. Sales managers have Sales, Approvals and the Manager Overview button on the Sales page.",
+   "tests": [
+    "H28",
+    "H30",
+    "H45",
+    "leads:L12",
+    "leads:L16",
+    "leads:V12",
+    "leads:V13",
+    "leads:V15",
+    "leads:LX04"
+   ]
+  },
+  {
+   "term": "Admin and data admin",
+   "aka": [
+    "data admin",
+    "data admins"
+   ],
+   "what": "Two office roles. Admins can do everything, including Settings. Data admins look after the lead data: they get the duplicate-client email and can open Lead Automation, but not Settings.",
+   "where": "Roles are set in Admin → Users (admins only).",
+   "tests": [
+    "leads:L13",
+    "leads:L14",
+    "leads:L16",
+    "leads:L17",
+    "leads:V12",
+    "leads:V13",
+    "leads:V15",
+    "leads:LX04"
+   ]
+  },
+  {
+   "term": "Rep Capacity (on leave, max open leads)",
+   "aka": [
+    "Rep Capacity",
+    "on leave",
+    "Max Open"
+   ],
+   "what": "A table of reps with how many open leads each has, whether they are active, whether they are on leave (with start and end dates) and the most open leads they may hold. Routing skips reps who are on leave, inactive or full.",
+   "where": "Operations → Lead Automation → Rep Capacity tab (admins and data admins).",
+   "tests": [
+    "H34",
+    "leads:L15",
+    "leads:V23"
+   ]
+  },
+  {
+   "term": "Leave cover",
+   "aka": [
+    "leave cover",
+    "covering rep",
+    "Assign Coverage",
+    "add a cover",
+    "Leave covers"
+   ],
+   "what": "While a rep is on leave, another rep can be added to the away rep's stores so those stores' new leads still reach someone. A daily job (\"Revert Leave Coverage\") removes the covering rep from the stores once the leave end date has passed. Old leads are not moved.",
+   "where": "Operations → Lead Automation → Rep Capacity tab, \"Assign Coverage\" button on a rep who is on leave (admins and data admins). The button appears only once the leave has an end date.",
+   "example": "Sam is away until the 15th; the admin assigns Jordan as cover, so store 7001's new leads go to Jordan until then.",
+   "watch": "The add-a-cover step has no login check, so a stranger can add their own email to a store (leads:L15).",
+   "tests": [
+    "leads:L15"
+   ]
+  },
+  {
+   "term": "INSTALL lead",
+   "aka": [
+    "INSTALL lead",
+    "INSTALL leads",
+    "Supply & Install",
+    "one fixed staff address",
+    "written into the code"
+   ],
+   "what": "A lead whose service name contains \"Supply & Install\" (or \"purchase order\"). The code sends every INSTALL lead from email to one staff member whose email address is written into the program itself, even if the customer already has a rep.",
+   "where": "Not on any screen and cannot be changed by an admin; only a code change moves it.",
+   "watch": "If that one person leaves or is away, every INSTALL customer waits (H34).",
+   "tests": [
+    "H24",
+    "H34"
+   ]
+  },
+  {
+   "term": "Unassigned lead",
+   "aka": [
+    "unassigned",
+    "no rep",
+    "goes to nobody",
+    "nobody assigned",
+    "sits unassigned"
+   ],
+   "what": "A lead the app could not give to anyone. It is saved with no rep, nobody is emailed, and it waits for an admin to notice it.",
+   "where": "Operations → Lead Automation → Lead Intake tab, consultant filter \"Unassigned\" (admins and data admins).",
+   "watch": "Nobody is warned when it arrives; only the 5-day stale-lead email lists it (H30, H45).",
+   "tests": [
+    "H30",
+    "H45",
+    "leads:L06"
+   ]
+  },
+  {
+   "term": "Repeat email (same booking)",
+   "aka": [
+    "same booking",
+    "same lead email twice",
+    "re-sends",
+    "Repeats are skipped",
+    "skips a lead",
+    "already in the app",
+    "not a repeat"
+   ],
+   "what": "When an email or Home Depot API message is for a booking, email or phone the app already has as a recent lead, the app treats it as a repeat and does not make a new lead. This avoids two reps calling one customer, but the new message is thrown away even if it carries a correction or a new request.",
+   "where": "Not on any screen: the repeat is skipped silently.",
+   "watch": "Corrections and customer replies are lost (H33, H44); phones written differently slip through on the API (leads:L03).",
+   "tests": [
+    "H17",
+    "H33",
+    "H35",
+    "H36",
+    "H44",
+    "leads:L03",
+    "leads:L05"
+   ]
+  },
+  {
+   "term": "Duplicate client",
+   "aka": [
+    "duplicate client",
+    "same client",
+    "linked as the same client",
+    "linked as one client",
+    "linked to the earlier customer",
+    "DUPLICATE CLIENT",
+    "client match",
+    "tied together"
+   ],
+   "what": "A new lead (a new booking) that looks like an existing customer because the email, phone, address, or name plus province matches an earlier lead. The app still creates the lead but links it to the earlier customer and keeps it with that customer's rep, and adds a \"DUPLICATE CLIENT\" note.",
+   "where": "The warning shows in the lead's notes and the rep's email. Data admins review them in Operations → Lead Automation → Duplicates Review tab (screen title \"Duplicate Client Review\").",
+   "watch": "Different people sharing a phone, an address or a common name get merged (H11, H12, H25); it blocks the repeat-customer rule (H28).",
+   "tests": [
+    "H11",
+    "H12",
+    "H13",
+    "H17",
+    "H18",
+    "H25",
+    "H28",
+    "leads:L14"
+   ]
+  },
+  {
+   "term": "High-value repeat customer",
+   "aka": [
+    "high-value repeat customer",
+    "repeat customer",
+    "repeat-customer rule",
+    "Repeat customer routing"
+   ],
+   "what": "A business rule in the code: a customer who comes back for a different kind of job (for example a kitchen after a bathroom) should go straight to a sales manager for special attention.",
+   "where": "Not on any screen. When it works, the lead's note and email say \"HIGH-VALUE REPEAT CUSTOMER\".",
+   "watch": "Never runs for email leads, because the duplicate-client match happens first (H28).",
+   "tests": [
+    "H17",
+    "H28"
+   ]
+  },
+  {
+   "term": "Duplicate-client alert (daily)",
+   "aka": [
+    "duplicate-client alert",
+    "Duplicate Leads Alert",
+    "list of leads that look like the same client"
+   ],
+   "what": "Every morning at 8 am the data admins get one email listing leads that look like the same client (same email, phone or address). Phones are compared by digits only; Home Depot's general mailboxes are ignored.",
+   "where": "An automation (\"Duplicate Leads Alert (Daily)\"); the email goes to data admins. The same pairs can be worked in Lead Automation → Duplicates Review.",
+   "tests": [
+    "leads:L14",
+    "leads:LX04"
+   ]
+  },
+  {
+   "term": "Customer record",
+   "aka": [
+    "customer-link",
+    "customer card",
+    "customer record"
+   ],
+   "what": "Besides the lead, the app keeps a separate customer card that quotes and jobs hang from. It points back to the customer's lead.",
+   "where": "Customers page (address /customers); not found in the top menus.",
+   "tests": [
+    "H12",
+    "H25",
+    "leads:L01",
+    "leads:L17"
+   ]
+  },
+  {
+   "term": "Home Depot placeholder email",
+   "aka": [
+    "placeholder email",
+    "na@noname.com",
+    "placeholder",
+    "Home Depot’s placeholder",
+    "generic Home Depot inboxes"
+   ],
+   "what": "When the customer gave Home Depot no email, Home Depot puts a fake address such as na@noname.com. The app knows these and does not treat two customers with the same placeholder as one person.",
+   "where": "Shows as the customer's email on the lead.",
+   "watch": "If the email line is empty instead, the app saves Home Depot's own sender address as the customer's email (H26).",
+   "tests": [
+    "H18",
+    "H26",
+    "leads:L14"
+   ]
+  },
+  {
+   "term": "Project photos",
+   "aka": [
+    "project photos",
+    "project photo",
+    "tracking image"
+   ],
+   "what": "Pictures of the customer's room attached to the lead. The app saves every picture link it finds in the lead email as a project photo.",
+   "where": "The photos section of the lead detail.",
+   "watch": "Home Depot's logo and invisible tracking images are saved as photos (H32).",
+   "tests": [
+    "H32"
+   ]
+  },
+  {
+   "term": "Lead source and origin",
+   "aka": [
+    "lead source",
+    "origin \"Automated\"",
+    "origin “Automated”",
+    "Automated"
+   ],
+   "what": "Source says where the customer came from (Home Depot, Meta, Phone, Walk-in, Online, Referral, Other). Origin says how the lead was entered: \"Automated\" means the app made it by itself (email, API, import), \"Manual\" means a person typed it in.",
+   "where": "Lead form (Source field) on the Leads list; the Automated / Manual filter is in Operations → Lead Automation → Lead Intake tab.",
+   "tests": [
+    "H01",
+    "H20",
+    "leads:L05",
+    "leads:L06",
+    "leads:V07"
+   ]
+  },
+  {
+   "term": "Home Depot API",
+   "aka": [
+    "Home Depot API",
+    "API key",
+    "direct API",
+    "hdLeadIntake",
+    "API leads",
+    "sent by the Home Depot API"
+   ],
+   "what": "A second door for leads: Home Depot's own system can send a lead straight into the app as data instead of by email, using a secret key. The realness notes say it is not known whether Home Depot uses this door on live.",
+   "where": "No screen sends it. Its log page is \"Home Depot API Leads\" at the address /hd-intake, not linked from any menu.",
+   "watch": "No lead number (leads:L01); ignores the store's reps (leads:L02); phone repeats slip through (leads:L03).",
+   "tests": [
+    "leads:L01",
+    "leads:L02",
+    "leads:L03"
+   ]
+  },
+  {
+   "term": "Home Depot XML intake",
+   "aka": [
+    "XML",
+    "XML intake",
+    "XML messages",
+    "XML interface",
+    "integration log",
+    "missing fields"
+   ],
+   "what": "A third door: Home Depot can also send leads as XML messages (a structured text format). Each message is recorded in an integration log with its status.",
+   "where": "Log page \"Home Depot Integration\" at /hd-integration, only linked from the System Overview page, not from the menus.",
+   "watch": "A correct message is refused as \"missing fields\" (leads:L04).",
+   "tests": [
+    "leads:L04"
+   ]
+  },
+  {
+   "term": "Meta lead import",
+   "aka": [
+    "Meta lead",
+    "Meta leads",
+    "Meta import",
+    "Facebook/Instagram",
+    "META booking"
+   ],
+   "what": "Leads from Facebook and Instagram ad forms are pushed into the app by an outside import (through a shared key). Repeats are skipped and the rep is emailed that the lead came from Meta.",
+   "where": "No screen sends it. Meta leads show on the Leads list with source \"Meta\"; the Lead Intake tab in Lead Automation separates Meta imports from inbox leads.",
+   "watch": "Ignores the lead-type switches (leads:L05).",
+   "tests": [
+    "leads:L05"
+   ]
+  },
+  {
+   "term": "Direct enquiry to the lead inbox",
+   "aka": [
+    "emails the lead inbox directly",
+    "in their own words",
+    "direct enquiries",
+    "not from Home Depot"
+   ],
+   "what": "A customer (or anyone) who writes to the lead mailbox directly instead of booking through Home Depot. The AI still reads it and the app creates a lead, as long as a known service is named.",
+   "where": "Shows as an ordinary lead on the Leads list.",
+   "watch": "The sender is never checked (H41, H43).",
+   "tests": [
+    "H41",
+    "H43"
+   ]
+  },
+  {
+   "term": "Claim (hand-entered lead)",
+   "aka": [
+    "claim",
+    "claims",
+    "claimed",
+    "adds a lead by hand",
+    "created themselves"
+   ],
+   "what": "When a rep types in a lead themselves (for example a walk-in), it is saved unassigned and the app then \"claims\" it for that rep. A rep may claim only leads they created, never another rep's or an automated Home Depot lead.",
+   "where": "Leads list → add lead button (reps). The claim happens automatically on save.",
+   "tests": [
+    "leads:L06"
+   ]
+  },
+  {
+   "term": "Lead status",
+   "aka": [
+    "In Progress",
+    "stuck in New",
+    "still New",
+    "stays New",
+    "stays \"New\""
+   ],
+   "what": "Where a lead stands: New, In Progress, On Hold, Pending, Lost, Sold, No Opportunity or Cancelled. A lead starts as New; reminders chase leads that stay New too long.",
+   "where": "The Status field on the Leads list and lead detail.",
+   "tests": [
+    "leads:L10",
+    "leads:L11",
+    "leads:L12",
+    "leads:L13",
+    "leads:V24",
+    "leads:LX01",
+    "leads:LX02"
+   ]
+  },
+  {
+   "term": "Activity log (call, text, follow-up)",
+   "aka": [
+    "logging a call",
+    "logging a text",
+    "text message",
+    "Auto-Progress",
+    "timeline",
+    "lead history",
+    "lead timeline"
+   ],
+   "what": "The rep records each contact with the customer on the lead: Phone Call, Text Message, Email, Follow-up or Note. These entries form the lead's history. An automation (\"Auto-Progress Lead on Interaction\") moves a New lead to In Progress when a call, email or follow-up is logged.",
+   "where": "Lead detail window → activity box (reps, sales managers, admins).",
+   "watch": "A text message does not move the lead to In Progress (leads:L10). Any sales rep can change any entry, including who wrote it (leads:LX06); the step that moves a lead to In Progress does not check an entry exists (leads:LX01).",
+   "tests": [
+    "leads:L07",
+    "leads:L10",
+    "leads:V09",
+    "leads:LX01",
+    "leads:LX06"
+   ]
+  },
+  {
+   "term": "Lead notes",
+   "aka": [
+    "lead notes",
+    "private lead notes",
+    "internal notes",
+    "internal lead notes",
+    "lead’s notes",
+    "lead's notes"
+   ],
+   "what": "Free-text remarks saved on a lead by staff or by the app (for example duplicate warnings, text of inbound emails, gate or lockbox codes). Each rep should see only the notes on their own leads.",
+   "where": "Lead detail window, history / notes section.",
+   "watch": "A rep can read a colleague's notes (leads:L07); notes are sent to the AI phone service (leads:V21).",
+   "tests": [
+    "H43",
+    "leads:L07",
+    "leads:V21"
+   ]
+  },
+  {
+   "term": "Automation",
+   "aka": [
+    "automation",
+    "automations",
+    "daily job",
+    "daily check",
+    "daily checks",
+    "reminder job"
+   ],
+   "what": "A job the app runs by itself, either on a clock (every 5 minutes, every morning, on the 10th of the month) or when something happens (a lead is created, a call is logged). The owner cannot see them in the app's own screens.",
+   "where": "Not on any screen in Tri Coast OS; they are listed in Base44's automation settings.",
+   "tests": [
+    "H09",
+    "H19",
+    "leads:L10",
+    "leads:L11",
+    "leads:L12",
+    "leads:L13",
+    "leads:L14",
+    "leads:V05",
+    "leads:V07"
+   ]
+  },
+  {
+   "term": "New-lead emails (\"Email on New Lead\")",
+   "aka": [
+    "Email on New Lead",
+    "New Lead Added",
+    "New Lead Assigned",
+    "head office",
+    "new-lead emails",
+    "new-lead email",
+    "new lead email",
+    "new-lead rule",
+    "New Lead Created"
+   ],
+   "what": "When a lead is created, an automation (\"Email on New Lead\") emails the company's shared mailbox a \"New Lead Added\" message and emails the assigned rep \"New Lead Assigned\". The rep emails from the lead-email reader are separate.",
+   "where": "Not on any screen. Sent emails appear in Email Logs.",
+   "watch": "Set up to pass no lead details (H19); anyone can trigger it with their own links, and its rule switch does nothing (leads:L19).",
+   "tests": [
+    "H19",
+    "leads:L08",
+    "leads:L19",
+    "leads:L20"
+   ]
+  },
+  {
+   "term": "Lead reassigned email",
+   "aka": [
+    "lead reassigned",
+    "reassignment email",
+    "reassigned"
+   ],
+   "what": "When a lead is moved to another rep, the new rep gets an email with the customer's details and the person who made the change gets a copy.",
+   "where": "Sent when a lead's rep is changed in the lead detail window; also Admin → Reassignment Tool. Copies appear in Email Logs.",
+   "watch": "Anyone can name themselves as the sender and get the customer's details (leads:L08).",
+   "tests": [
+    "leads:L08"
+   ]
+  },
+  {
+   "term": "New activity email (@mention)",
+   "aka": [
+    "new activity on lead",
+    "new activity",
+    "@mentioned",
+    "@mention"
+   ],
+   "what": "When staff write in a lead's activity box and @mention a colleague, the colleague gets a \"new activity on lead\" email from the company address.",
+   "where": "Lead detail window → activity box.",
+   "watch": "Anyone can send it to any address with their own text and links (leads:L09).",
+   "tests": [
+    "leads:L09"
+   ]
+  },
+  {
+   "term": "24-hour follow-up nudge",
+   "aka": [
+    "nudge",
+    "24-hour",
+    "24 hours",
+    "Lead Assignment Nudge",
+    "follow-up reminder",
+    "trial run"
+   ],
+   "what": "Once a day each rep gets one reminder for every lead still New 24 hours after it was given to them.",
+   "where": "An automation (\"Lead Assignment Nudge (Daily)\"); no screen.",
+   "watch": "Anyone can ask it for a \"trial run\" and get the list of waiting customers (leads:L11).",
+   "tests": [
+    "leads:L11",
+    "leads:LX01",
+    "leads:LX02"
+   ]
+  },
+  {
+   "term": "Stale New Lead Alert",
+   "aka": [
+    "Stale New Lead Alert",
+    "stale lead",
+    "stale-lead",
+    "5 days",
+    "5+ days",
+    "after 5 days"
+   ],
+   "what": "A daily email to all sales managers listing leads that are still New after more than 5 days. It is the last safety net for leads nobody picked up.",
+   "where": "An automation (\"Stale New Lead Alert (Daily)\"); can be switched in Admin → Notifications (Notification Rules).",
+   "tests": [
+    "H30",
+    "H45",
+    "leads:L12",
+    "leads:LX01",
+    "leads:LX04"
+   ]
+  },
+  {
+   "term": "Stale Lead Reminder (48 hours / 3 days)",
+   "aka": [
+    "48 hours",
+    "48 h",
+    "3 days",
+    "untouched",
+    "not updated",
+    "Stale Lead Reminder"
+   ],
+   "what": "An email to each rep listing their leads not updated for 48 hours, with a stronger reminder after 3 days; sales managers get a roll-up. It runs on Mondays and Fridays only, not every day.",
+   "where": "An automation (\"Stale Lead Reminder\", Mondays and Fridays at 9); obeys Admin → Notifications (Notification Rules).",
+   "watch": "The test text calls both stale checks \"daily\"; this one is twice a week (leads:L12).",
+   "tests": [
+    "leads:L10",
+    "leads:L12"
+   ]
+  },
+  {
+   "term": "Monthly lead clean-up email",
+   "aka": [
+    "clean-up email",
+    "clean up",
+    "cleanup",
+    "Monthly Lead Cleanup",
+    "on the 10th"
+   ],
+   "what": "On the 10th of every month each rep with open leads gets a count of them by status and is asked to tidy them up.",
+   "where": "An automation (\"Monthly Lead Cleanup Reminder\"). It is not listed in Notification Rules.",
+   "watch": "Cannot be switched off (leads:L13).",
+   "tests": [
+    "leads:L13",
+    "leads:LX05"
+   ]
+  },
+  {
+   "term": "Notification Rules",
+   "aka": [
+    "Notification Rules",
+    "Notification Rule"
+   ],
+   "what": "A page of on/off switches and recipient lists for the app's automatic emails. Switching a rule off should stop that email.",
+   "where": "Admin → Notifications (Settings → Notifications tab, heading \"Notification Rules\"). Admins only.",
+   "watch": "Some rules are ignored by the code (leads:L13, leads:L19).",
+   "tests": [
+    "leads:L12",
+    "leads:L13",
+    "leads:L19"
+   ]
+  },
+  {
+   "term": "Bell alert",
+   "aka": [
+    "bell alert",
+    "bell",
+    "urgent alert",
+    "urgent alerts"
+   ],
+   "what": "A message inside the app (not an email) that shows under the bell icon at the top of every screen, for example \"Urgent callback needed\".",
+   "where": "Bell icon in the top bar, for every signed-in user.",
+   "tests": [
+    "leads:V09",
+    "leads:V16",
+    "leads:V19"
+   ]
+  },
+  {
+   "term": "Email Logs",
+   "aka": [
+    "Email Logs",
+    "email log"
+   ],
+   "what": "A list of the emails the app has sent, with recipient, subject and status, to check whether a message really went out.",
+   "where": "Email Logs in the top menu for staff (not contractors); for admins it is under Admin → Email Logs.",
+   "tests": [
+    "leads:L08",
+    "leads:L09",
+    "leads:L11",
+    "leads:L12",
+    "leads:L13",
+    "leads:L14",
+    "leads:L19"
+   ]
+  },
+  {
+   "term": "Admin repair tools",
+   "aka": [
+    "repair tool",
+    "repair tools",
+    "backfill",
+    "customer-link repair",
+    "lead-number backfill"
+   ],
+   "what": "Two clean-up programs: one gives lead numbers to leads that have none; the other fixes customer cards whose lead was deleted, either relinking them to a matching lead or flagging them for an admin.",
+   "where": "Not found on any screen: they are run by a developer or admin directly.",
+   "watch": "The customer-link repair wipes links it should have flagged (leads:L17).",
+   "tests": [
+    "leads:L17"
+   ]
+  },
+  {
+   "term": "Address suggestions (OpenStreetMap)",
+   "aka": [
+    "OpenStreetMap",
+    "address suggestions",
+    "address search",
+    "map look-ups",
+    "address-lookup"
+   ],
+   "what": "When staff type an address on a lead or quote, the app suggests full addresses and fills a missing city or postal code. To do this it sends the typed address to OpenStreetMap, a free public map service outside the company, and remembers answers it already got.",
+   "where": "The address field on the new-lead form and the quote form (any signed-in staff).",
+   "watch": "Customer addresses leave the company (leads:L18); \"St.\" and \"Unit E\" are mangled (leads:L21).",
+   "tests": [
+    "leads:L18",
+    "leads:L21"
+   ]
+  },
+  {
+   "term": "Rep pay and price settings",
+   "aka": [
+    "commission rate",
+    "price settings",
+    "pricing settings",
+    "price mark-up",
+    "pay and pricing"
+   ],
+   "what": "Each rep's commission rate and price mark-up settings, which the Quote Builder looks up when a rep builds a quote.",
+   "where": "Used inside the Quote Builder; set per rep by admins. The look-up itself is a background step (getRepConfig).",
+   "watch": "Anyone can read them for any rep's email (leads:L16).",
+   "tests": [
+    "leads:L16"
+   ]
+  },
+  {
+   "term": "AI Lead Calling",
+   "aka": [
+    "AI phone call",
+    "AI calling",
+    "AI Calling page",
+    "AI Lead Calling",
+    "automated call",
+    "automated calls",
+    "AI voice call"
+   ],
+   "what": "An optional feature where a computer voice (an AI called \"Alex with TriCoast Renovations\") phones new leads, asks set questions about the job, scores the customer and can book a site visit with a rep. Calls are made through Vapi.",
+   "where": "Sales → \"AI Calling\" button, or Operations → Lead Automation → AI Calling tab (page title \"AI Lead Calling\"). Everyone can open the page, but only sales managers, admins and data admins get its data. Settings are in Admin → Settings → AI Calling tab (admins).",
+   "watch": "Realness notes: check on live whether AI calls go out at all before acting on the V tests.",
+   "tests": [
+    "H20",
+    "leads:V01",
+    "leads:V04",
+    "leads:V05",
+    "leads:V06",
+    "leads:V07",
+    "leads:V10",
+    "leads:V11",
+    "leads:V13",
+    "leads:V15",
+    "leads:V17",
+    "leads:V18",
+    "leads:V19",
+    "leads:V22",
+    "leads:V24"
+   ]
+  },
+  {
+   "term": "Vapi",
+   "aka": [
+    "Vapi",
+    "AI phone service",
+    "phone service",
+    "Vapi minutes",
+    "US vendor"
+   ],
+   "what": "An outside US company that runs the AI phone calls for the app: it dials the customer, speaks as the AI, records the call and reports back what happened. The app pays Vapi per minute.",
+   "where": "Not a screen. Settings → AI Calling tab says \"Vapi-powered lead qualification calls\" and has the Assistant ID and Phone Number ID boxes (admins).",
+   "tests": [
+    "leads:V01",
+    "leads:V02",
+    "leads:V04",
+    "leads:V05",
+    "leads:V08",
+    "leads:V09",
+    "leads:V14",
+    "leads:V20",
+    "leads:V21",
+    "leads:V24"
+   ]
+  },
+  {
+   "term": "Automatic calling",
+   "aka": [
+    "automatic AI calling",
+    "Automatic Calling",
+    "automatic calling",
+    "AI calling on",
+    "calling is on"
+   ],
+   "what": "The main AI calling switch. When it is on, every new lead that is allowed to be called is put in the AI call queue automatically.",
+   "where": "Admin → Settings → AI Calling tab, \"Automatic Calling\" (\"Enqueue new eligible leads automatically\"). Only admins can save it.",
+   "tests": [
+    "H20",
+    "leads:V06",
+    "leads:V07",
+    "leads:V13"
+   ]
+  },
+  {
+   "term": "AI call queue",
+   "aka": [
+    "call queue",
+    "AI call queue",
+    "queue row",
+    "Queue row",
+    "Clear Queue",
+    "clear queue",
+    "delete selected rows"
+   ],
+   "what": "The waiting list of leads the AI will phone, one row per lead with its status (queued, in progress, paused, completed, failed), number of attempts and next call time.",
+   "where": "AI Lead Calling page → Dashboard, queue table, with Retry, Mark Do Not Call, Clear Queue and delete-selected buttons (sales managers, admins, data admins).",
+   "watch": "Anyone can clear it or delete rows without a login (leads:V11).",
+   "tests": [
+    "H20",
+    "leads:V01",
+    "leads:V04",
+    "leads:V05",
+    "leads:V06",
+    "leads:V07",
+    "leads:V10",
+    "leads:V11",
+    "leads:V19",
+    "leads:V24",
+    "leads:LX01"
+   ]
+  },
+  {
+   "term": "Auto-Enqueue",
+   "aka": [
+    "Auto-Enqueue",
+    "auto-queued",
+    "queued for an AI",
+    "enqueue"
+   ],
+   "what": "The automation that adds each newly created lead to the AI call queue when automatic calling is on.",
+   "where": "An automation (\"Auto-Enqueue New Lead for AI Call\"); no screen.",
+   "tests": [
+    "H20",
+    "leads:V07"
+   ]
+  },
+  {
+   "term": "Queue processor (every 10 minutes)",
+   "aka": [
+    "queue processor",
+    "processor",
+    "10-minute",
+    "10 minutes",
+    "dialler",
+    "call processor"
+   ],
+   "what": "The automation that every 10 minutes looks at the call queue and starts the calls that are due: not Do Not Call, attempts left, inside calling hours. It also frees calls that got stuck because Vapi never reported back.",
+   "where": "An automation (\"AI Call Queue Processor\"); no screen.",
+   "watch": "Rows set to \"paused\" are never picked up again (leads:V06); Retry rows it will never call (leads:V10).",
+   "tests": [
+    "leads:V05",
+    "leads:V06",
+    "leads:V10",
+    "leads:V24"
+   ]
+  },
+  {
+   "term": "Calling hours",
+   "aka": [
+    "calling hours",
+    "calling-hours",
+    "call window",
+    "outside calling hours",
+    "transfer hours",
+    "public holidays"
+   ],
+   "what": "The days and times the AI may phone customers, checked in the customer's own local time. Telemarketing rules forbid calls outside set hours.",
+   "where": "Admin → Settings → AI Calling tab: \"Allowed calling days\", \"Call window start\", \"Call window end\", \"Default timezone\" (admins).",
+   "watch": "A \"force\" option skips the check (leads:V04); \"BC\" is treated as Toronto time (leads:V22); no holidays.",
+   "tests": [
+    "leads:V04",
+    "leads:V06",
+    "leads:V16",
+    "leads:V22"
+   ]
+  },
+  {
+   "term": "Attempts and Retry",
+   "aka": [
+    "Retry button",
+    "max attempts",
+    "all their attempts",
+    "attempt limit",
+    "re-queues",
+    "forced retry",
+    "press Retry"
+   ],
+   "what": "Each queued lead may be called up to a set number of times (Max attempts), a set number of hours apart. The Retry button puts a lead back in the queue for another call.",
+   "where": "Max attempts and Retry interval: Admin → Settings → AI Calling tab. Retry button: AI Lead Calling page, queue table.",
+   "watch": "Retry says \"retried\" but the call never happens (leads:V10).",
+   "tests": [
+    "leads:V05",
+    "leads:V10",
+    "leads:V13",
+    "leads:V24"
+   ]
+  },
+  {
+   "term": "Do Not Call",
+   "aka": [
+    "Do Not Call",
+    "opt-out",
+    "opt out",
+    "stop calling",
+    "DNC"
+   ],
+   "what": "A mark on a lead that it must never be phoned by the AI again, set when the customer asks to stop or staff press \"Mark Do Not Call\". Calling someone who asked to stop breaks telemarketing rules.",
+   "where": "AI Lead Calling page: \"Mark Do Not Call\" button on a queue row and the \"Do Not Call\" count (sales managers, admins, data admins).",
+   "watch": "A real \"stop calling\" can be missed and the AI's own words can trigger it (leads:V08); anyone can set it (leads:V11).",
+   "tests": [
+    "leads:V01",
+    "leads:V05",
+    "leads:V07",
+    "leads:V08",
+    "leads:V10",
+    "leads:V11"
+   ]
+  },
+  {
+   "term": "Consent to call",
+   "aka": [
+    "consent to call",
+    "consent source",
+    "prior consent",
+    "express consent",
+    "proof of consent",
+    "recorded consent"
+   ],
+   "what": "A field on each queue row meant to record that the customer agreed to an automated call, and where that agreement came from. In the app \"yes\" only means the lead is not marked Do Not Call; the \"source\" is just the lead source, such as \"Home Depot\".",
+   "where": "Stored on the AI call queue row; not shown as its own control on any screen.",
+   "watch": "Every queued lead says \"yes\" though nobody was asked (H20, leads:V07).",
+   "tests": [
+    "H20",
+    "leads:V07"
+   ]
+  },
+  {
+   "term": "CRTC",
+   "aka": [
+    "CRTC",
+    "telemarketing rules",
+    "telemarketing",
+    "regulator",
+    "regulators",
+    "Canadian privacy guidance"
+   ],
+   "what": "The Canadian telecom regulator. Its telemarketing rules cover when automated calls may be made, that callers identify themselves, and honouring do-not-call requests; Canadian privacy guidance also expects notice that a call is recorded.",
+   "where": "Outside the app: a legal rule, not a screen.",
+   "tests": [
+    "H20",
+    "leads:V04",
+    "leads:V07",
+    "leads:V08",
+    "leads:V14",
+    "leads:V22"
+   ]
+  },
+  {
+   "term": "Opening line",
+   "aka": [
+    "opening line",
+    "first sentence",
+    "Alex with TriCoast"
+   ],
+   "what": "The first sentence the customer hears when the AI calls: \"Hi …, this is Alex with TriCoast Renovations…\".",
+   "where": "Written in the program, not editable on a screen.",
+   "watch": "Does not say it is an AI or that the call is recorded (leads:V14).",
+   "tests": [
+    "leads:V14"
+   ]
+  },
+  {
+   "term": "Call recording and transcript",
+   "aka": [
+    "recording",
+    "recordings",
+    "transcript",
+    "transcripts",
+    "recording link",
+    "Call recording",
+    "live listen",
+    "Live listen",
+    "recording off"
+   ],
+   "what": "Vapi records each AI call and writes out what was said (the transcript). Managers can also listen to a call live. Recordings are personal information.",
+   "where": "AI Lead Calling page → call details (sales managers, admins and data admins see everything; the assigned rep sees only a summary). The on/off switch is \"Call recording\" in Admin → Settings → AI Calling tab.",
+   "watch": "The rep can still read the full record (leads:V12); the \"recording off\" switch is never sent to Vapi (leads:V14).",
+   "tests": [
+    "H20",
+    "leads:V01",
+    "leads:V08",
+    "leads:V12",
+    "leads:V14",
+    "leads:V15",
+    "leads:V18"
+   ]
+  },
+  {
+   "term": "End-of-call report (call webhook)",
+   "aka": [
+    "end-of-call",
+    "call result",
+    "call results",
+    "call ended",
+    "status: ended",
+    "shared secret",
+    "secret code",
+    "phone service's secret",
+    "phone service’s secret"
+   ],
+   "what": "When a call finishes, Vapi sends the app a message with the result (answered or not, transcript, answers). The app accepts it only if it carries a shared secret code, then runs the outcome step: scoring, alerts, emails and the next retry.",
+   "where": "Not on any screen; results show on the AI Lead Calling page and the lead's history.",
+   "watch": "Vapi sends two such messages per call, so everything happens twice (leads:V09).",
+   "tests": [
+    "leads:V01",
+    "leads:V02",
+    "leads:V08",
+    "leads:V09",
+    "leads:V19"
+   ]
+  },
+  {
+   "term": "Call outcome and score",
+   "aka": [
+    "Hot Lead",
+    "Nurture",
+    "human review",
+    "scoring",
+    "scores the lead",
+    "score per call"
+   ],
+   "what": "After an answered AI call the app scores the customer out of 100 from their answers (budget, timing and so on) and gives the call an outcome: Hot Lead, Qualified, Nurture, Callback Requested, Human Review Required, Do Not Call, Wrong Number or Voicemail. Hot and Qualified leads alert the rep.",
+   "where": "AI Lead Calling page, call list and \"Qualified\" counts (sales managers, admins, data admins); outcome also on the lead's history.",
+   "watch": "A budget range is read as one huge number and \"No leaks\" triggers human review (leads:V17).",
+   "tests": [
+    "leads:V09",
+    "leads:V15",
+    "leads:V17",
+    "leads:V19"
+   ]
+  },
+  {
+   "term": "Voicemail detection",
+   "aka": [
+    "voicemail",
+    "personal greeting",
+    "answered call"
+   ],
+   "what": "After a call the app decides whether a person answered or it reached a voicemail. An answered call is not retried.",
+   "where": "Not a screen; the result shows as the call's status on the AI Lead Calling page. \"Voicemail on attempts\" in Settings → AI Calling sets on which tries the AI leaves a message.",
+   "watch": "A personal greeting counts as answered (leads:V18).",
+   "tests": [
+    "leads:V18"
+   ]
+  },
+  {
+   "term": "Site visit (AI booking)",
+   "aka": [
+    "site visit",
+    "site visits",
+    "book a visit",
+    "book appointment",
+    "check availability",
+    "free times",
+    "free slots",
+    "appointment",
+    "Auto-book",
+    "auto-book",
+    "double-booked",
+    "Find Best Appointment"
+   ],
+   "what": "The in-home sales visit where the rep measures and prices the job. During a call the AI can check the rep's free times and book a visit, which saves the date on the lead and emails the customer and rep a confirmation. A rep can have at most 5 visits a day.",
+   "where": "Visit date shows on the lead and calendars. \"Auto-book appointments\" switch: Admin → Settings → AI Calling tab (admins).",
+   "watch": "Anyone can book visits without a login (leads:V02); full days are double-booked (leads:V03); failed bookings tell nobody (leads:V19); non-sales staff are offered (leads:V23).",
+   "tests": [
+    "leads:V02",
+    "leads:V03",
+    "leads:V19",
+    "leads:V23",
+    "leads:V24"
+   ]
+  },
+  {
+   "term": "Live transfer and urgent callback",
+   "aka": [
+    "live transfer",
+    "live-transfer",
+    "Live transfer enabled",
+    "urgent callback",
+    "Urgent callback needed"
+   ],
+   "what": "When a call goes well, the AI can pass the customer straight to the rep's phone. Outside transfer hours it instead creates an \"Urgent callback needed\" bell alert for the rep.",
+   "where": "\"Live transfer enabled\", \"Transfer hours start/end\": Admin → Settings → AI Calling tab (admins). The alert appears under the rep's bell.",
+   "watch": "Anyone with a call id can create unlimited urgent alerts (leads:V16).",
+   "tests": [
+    "leads:V16"
+   ]
+  },
+  {
+   "term": "AI calling store list",
+   "aka": [
+    "store allow-list",
+    "allowed stores",
+    "store filter",
+    "allowed for AI calling"
+   ],
+   "what": "A list of stores whose leads the AI may call. Once a list is saved, leads from other stores are not queued.",
+   "where": "Admin → Settings → AI Calling tab, store picker (admins and data admins can save it).",
+   "tests": [
+    "leads:V13"
+   ]
+  },
+  {
+   "term": "AI calling dashboard and analytics",
+   "aka": [
+    "AI calling dashboard",
+    "Manager dashboard",
+    "Waiting to Call",
+    "Calls Today",
+    "dashboard and analytics"
+   ],
+   "what": "The summary boxes (Waiting to Call, In Progress, Calls Today, Answered, Qualified, Appointments, Do Not Call…) and charts on the AI Lead Calling page.",
+   "where": "AI Lead Calling page → Dashboard and Analytics tabs (data only for sales managers, admins and data admins).",
+   "tests": [
+    "leads:V15"
+   ]
+  },
+  {
+   "term": "AI Call Gaps (uncalled-leads report)",
+   "aka": [
+    "uncalled-leads report",
+    "uncalled leads",
+    "AI Call Gaps",
+    "leads not called by the AI",
+    "leads the AI did not call",
+    "uncalled reports"
+   ],
+   "what": "A report of recent leads the AI never called, so managers can see who slipped through.",
+   "where": "Operations → Lead Automation → AI Call Gaps tab (admins and data admins can open the page; the report itself also allows sales managers).",
+   "tests": [
+    "leads:L10",
+    "leads:L16"
+   ]
+  },
+  {
+   "term": "International phone format",
+   "aka": [
+    "international format",
+    "international number",
+    "with an extension",
+    "dialled as"
+   ],
+   "what": "Before calling, the app rewrites the lead's phone into the full international form (+1 and 10 digits for Canada) that phone services need.",
+   "where": "Not a screen; the number sent is stored with the call.",
+   "watch": "Extensions and 7-digit numbers are dialled as foreign numbers (leads:V20).",
+   "tests": [
+    "leads:V20"
+   ]
+  },
+  {
+   "term": "Anyone on the internet (no login needed)",
+   "aka": [
+    "no login needed",
+    "anyone on the internet",
+    "without signing in",
+    "no login check",
+    "stranger",
+    "with no login",
+    "requests with no login"
+   ],
+   "what": "The test texts use this for a gap where a back-end step of the app does not check who is asking. Anyone who knows the app's web address can send it a request without being a staff member or customer. Staff using the normal screens cannot cause these problems; it takes someone doing it on purpose.",
+   "where": "Not a screen: these are the app's background steps (functions) that the screens call.",
+   "tests": [
+    "H41",
+    "H43",
+    "leads:L01",
+    "leads:L06",
+    "leads:L08",
+    "leads:L09",
+    "leads:L11",
+    "leads:L15",
+    "leads:L16",
+    "leads:L18",
+    "leads:L19",
+    "leads:V01",
+    "leads:V02",
+    "leads:V04",
+    "leads:V10",
+    "leads:V11",
+    "leads:V12",
+    "leads:V13",
+    "leads:V15",
+    "leads:V16",
+    "leads:LX01",
+    "leads:LX02",
+    "leads:LX03",
+    "leads:LX04",
+    "leads:LX05"
+   ]
+  },
+  {
+   "term": "Hand-made request",
+   "aka": [
+    "hand-made request",
+    "hand-made requests",
+    "no screen does this",
+    "no screen does that",
+    "calling the claim directly"
+   ],
+   "what": "A message sent straight to one of the app's background steps, built by hand with a tool, instead of by clicking buttons on a screen. Tests use it to show what a person could do on purpose, beyond what the screens allow.",
+   "where": "Not a screen.",
+   "tests": [
+    "leads:L06",
+    "leads:L07",
+    "leads:L08",
+    "leads:L09",
+    "leads:L11",
+    "leads:L15",
+    "leads:L16",
+    "leads:L19",
+    "leads:V02",
+    "leads:V04",
+    "leads:V10",
+    "leads:V11",
+    "leads:V16",
+    "leads:LX01",
+    "leads:LX02",
+    "leads:LX03",
+    "leads:LX04",
+    "leads:LX05",
+    "leads:LX06"
+   ]
+  },
+  {
+   "term": "Phishing link",
+   "aka": [
+    "phishing",
+    "clickable link",
+    "their own links",
+    "planted link"
+   ],
+   "what": "A link in an email that looks genuine but leads to a fake page meant to steal a password or money. It is far more convincing when the email comes from the company's own address.",
+   "where": "Not a screen: it arrives inside emails the app sends.",
+   "tests": [
+    "H43",
+    "leads:L09",
+    "leads:L19",
+    "leads:LX04",
+    "leads:LX05"
+   ]
+  },
+  {
+   "term": "Server log",
+   "aka": [
+    "server log",
+    "log line",
+    "one line in a server log",
+    "app’s own log message"
+   ],
+   "what": "Technical notes the app writes for developers while it works. Nobody in the office reads them, so a problem noted only there is effectively invisible.",
+   "where": "Not on any screen in the app; only in Base44's developer logs.",
+   "tests": [
+    "H02",
+    "H04"
+   ]
+  },
+  {
+   "term": "The lab and live",
+   "aka": [
+    "the lab",
+    "in the lab",
+    "on live",
+    "live system"
+   ],
+   "what": "\"The lab\" is the Test Lab: a copy of the app's real code run on a computer against an empty test database with made-up customers; nothing reaches real customers. \"Live\" means the real app the business uses. Many results say what to check on live to know whether the problem is happening now.",
+   "where": "The Test Lab is a separate page on the developer's computer (port 5190), not part of Tri Coast OS.",
+   "tests": [
+    "H04",
+    "H08",
+    "H09",
+    "H37"
+   ]
+  },
+  {
+   "term": "Base44",
+   "aka": [
+    "Base44"
+   ],
+   "what": "The online platform the app is built and hosted on today. It stores the data, runs the background steps and automations, and supplies the built-in AI and the Outlook connection.",
+   "where": "Outside the app; managed by the developer in Base44's own console.",
+   "tests": [
+    "H19",
+    "H21",
+    "H42",
+    "leads:L15",
+    "leads:L20",
+    "leads:V12"
+   ]
+  },
+  {
+   "term": "Catch-up setting (inbox backfill)",
+   "aka": [
+    "catch-up setting",
+    "catch-up settings",
+    "since_iso",
+    "lookback_hours",
+    "until_iso",
+    "one-time backfill",
+    "start date"
+   ],
+   "what": "An optional setting of the 5-minute inbox check meant for a one-time admin catch-up job, such as \"re-read the emails since 1 March\". It makes the check read a much older period than its normal last hour. It is dangerous because anyone can pass it.",
+   "where": "Not on any screen. Part of the inbox check (pollOutlookInboxForLeads).",
+   "example": "A request with no login and the start date 2020-01-01 makes the app re-read up to 100 emails from that period with the AI and answer with their subjects, senders and lead ids.",
+   "watch": "No login check, no limit on the period, and the dates are passed to Outlook unchecked (leads:LX03).",
+   "tests": [
+    "leads:LX03"
+   ]
+  },
+  {
+   "term": "Scheduled-only step",
+   "aka": [
+    "scheduled-only function",
+    "timer step",
+    "scheduled function",
+    "meant to run only on a timer",
+    "daily digest",
+    "weekly summary"
+   ],
+   "what": "A background step meant to be run only by the app’s timer (daily, weekly, monthly). If it does not check who is calling, anyone can run it any time, as often as they like.",
+   "where": "Not on any screen. Base44 lists them as scheduled automations.",
+   "example": "The \"stuck in New\" alert to sales managers is meant to go once a morning; a request with no login sends it again every time.",
+   "watch": "Several Leads digests answer with the addresses they emailed (leads:LX04, leads:LX05).",
+   "tests": [
+    "leads:LX04",
+    "leads:LX05"
+   ]
+  },
+  {
+   "term": "Lead id",
+   "aka": [
+    "lead id",
+    "lead ids",
+    "lead_id",
+    "record id"
+   ],
+   "what": "The app’s internal number for one lead record (a long code, not the lead number shown on screens). Several background steps act on any lead whose id they are given.",
+   "where": "Not shown on screens; it appears in the web address of a lead and in answers of some background steps.",
+   "example": "The open nudge \"trial run\" (leads:L11) answers with the ids of waiting leads, which are then enough to change those leads (leads:LX01, leads:LX02).",
+   "tests": [
+    "leads:LX01",
+    "leads:LX02",
+    "leads:LX03"
+   ]
+  },
+  {
+   "term": "Data rule (who may read or change a record)",
+   "aka": [
+    "data rule",
+    "update rule",
+    "read rule",
+    "access rule",
+    "rls"
+   ],
+   "what": "A rule stored with each kind of record that says which logins may read, create, change or delete it. Base44 checks it when the screens save data directly.",
+   "where": "Base44 dashboard → Data → the record type → access rules (developers).",
+   "example": "The activity-history rule lets every account with the sales-rep role change every entry, so emoji reactions work.",
+   "watch": "The lab does not enforce data rules itself; tests read the rule and act only where it allows (leads:LX06).",
+   "tests": [
+    "leads:LX06"
+   ]
+  }
+ ]
+}

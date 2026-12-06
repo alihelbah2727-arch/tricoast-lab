@@ -1,0 +1,307 @@
+{
+ "quotes:Q01": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any time a rep clicks New Quote on a lead outside Ontario. The quote is saved at 13% tax and stays that way until a rep opens and re-saves it in the Quote Builder."
+ },
+ "quotes:Q02": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any time a rep types a site-visit date in the New Quote dialog for a lead that has none. The dialog sends the date, but the quote report is filled from the lead's old (empty) date."
+ },
+ "quotes:Q04": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "Merge is switched off on every screen today (the Merge button is hidden in the Quotes page and the Quote Builder). It can only still hit quotes that were merged before it was switched off: check on live for merged quotes whose older contract link was already sent to the customer."
+ },
+ "quotes:Q05": {
+  "kind": "forced",
+  "misuse": false,
+  "how": "Merge is switched off on every screen today (the Merge button is hidden in the Quotes page and the Quote Builder). Only a hand-made merge request can merge now. If Merge is switched back on, every merge loses the city, postal code, lockbox, buzz code and parking notes."
+ },
+ "quotes:Q06": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "Merge is switched off on every screen today (the Merge button is hidden in the Quotes page and the Quote Builder). Anyone with a login to the app, whatever their role, could still merge a Sold job by sending a hand-made request, and the sold job would drop out of sold jobs."
+ },
+ "quotes:Q07": {
+  "kind": "forced",
+  "misuse": false,
+  "how": "Merge is switched off on every screen today (the Merge button is hidden in the Quotes page and the Quote Builder). Only a hand-made merge request can merge now. If Merge is switched back on, merging two tax-exempt (0%) quotes charges 13% tax."
+ },
+ "quotes:Q41": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "Merge is switched off on every screen today (the Merge button is hidden in the Quotes page and the Quote Builder). Quotes merged earlier still exist: check on live for merged quotes that mix Tile Install into a Bathroom quote. Opening one marks up the tile materials, and the merge had set commission to $0."
+ },
+ "quotes:Q09": {
+  "kind": "now",
+  "misuse": false,
+  "how": "A rep sends two options for one lead and the customer signs one. The follow-up reminder (every 6 hours) still chases the other option, and the customer can still sign that option’s contract link."
+ },
+ "quotes:Q10": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "It depends on live data and on how the nightly job runs on live. Check the 'Quote Lifecycle' run log on live: does it run without a signed-in user, and are quotes over 60 days old staying active while many reactivated old quotes exist?"
+ },
+ "quotes:Q11": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We sent a hand-made save with only the quote id and no lines. The Quote Builder always sends its line lists, so this only happens if the quote’s rep or office staff (admin, manager, finance and similar roles) deliberately send that request by hand (no screen does this)."
+ },
+ "quotes:Q39": {
+  "kind": "now",
+  "misuse": false,
+  "how": "A rep or admin leaves a quote open in the Quote Builder while purchasing marks a PO sent or scheduling assigns a contractor, then saves. The editor sends back its old copy of every line and wipes their changes."
+ },
+ "quotes:Q40": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any Quote Builder save that keeps some lines and adds or removes others. The history line over-counts the added lines."
+ },
+ "quotes:Q46": {
+  "kind": "now",
+  "misuse": false,
+  "how": "When staff create an AFS add-on for a sold job whose material has no SKU, the SKU fix runs on its own. After that, every save of that job's lines is refused, even a wording change."
+ },
+ "quotes:Q12": {
+  "kind": "forced",
+  "misuse": false,
+  "how": "Cancelling a sold job from the screen is normal, but the permanent delete only happens when an admin runs the clean-up tool by hand. No screen or automation runs it today, and we also back-dated the quote by 31 days."
+ },
+ "quotes:Q37": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any time an admin cancels an add-on quote with Cancel Quote. The customer's lead is marked 'No Opportunity' even though the main job is still sold."
+ },
+ "quotes:Q38": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any time an admin cancels a sold job that has add-ons or a PO already ordered. The add-ons stay sold, and the ordered PO goes back to 'pending approval'."
+ },
+ "quotes:Q13": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We posted a comment by hand under a made-up name, with a link in the text. A real customer using the comment box would not do this, but anyone who has the quote link could, with no login, and the link would reach the rep's email."
+ },
+ "quotes:Q14": {
+  "kind": "forced",
+  "misuse": false,
+  "how": "We reported 'start' twice for the same visit. The real page makes a new visit each time it loads and does not start twice, so this does not happen in normal use (a reload correctly counts as a new view)."
+ },
+ "quotes:Q15": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We built the PDF link by hand to point at an outside site and to use a made-up viewer email. The links the app puts in its emails are normal, but anyone on the internet, with no login, could craft one that looks like a company link and forwards to a fake site."
+ },
+ "quotes:Q16": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "A second rep sent a hand-made request for another rep's quote PDF. No screen does this, but anyone with a login to the app, whatever their role — including a subcontractor or installer account — could do it on purpose."
+ },
+ "quotes:Q18": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "A second rep sent a hand-made request to make a 'sent version' of another rep's quote. No screen does this, but anyone with a login to the app, whatever their role — including a subcontractor or installer account — could do it on purpose and get the customer link."
+ },
+ "quotes:Q33": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any time a rep sends a quote with 'also send as text message' ticked and then clicks Undo. The email is stopped, but the text has already gone out, the view history is wiped, and the quote is marked sent."
+ },
+ "quotes:Q34": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any time a rep texts a quote to a phone number saved with an extension, or a short local number. The text goes to a wrong international number and is still shown as delivered."
+ },
+ "quotes:Q36": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We sent the quote to an unrelated address. A rep can type any address in the Send box on purpose, but nothing warns them; the risk is a wrong or deliberate address getting a working link to the customer's quote."
+ },
+ "quotes:Q42": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any time the server-made PDF of an Alberta, Red Deer, Calgary or Edmonton quote is opened (Customer Portal, Email Logs preview or the quote’s email thread): it says “+HST” instead of “+GST”."
+ },
+ "quotes:Q43": {
+  "kind": "now",
+  "misuse": false,
+  "how": "When a quote has a custom line with no category and the server-made quote PDF is opened (from the Customer Portal, the Email Logs preview or the quote’s email thread), the line is missing. The quote email itself has no PDF link."
+ },
+ "quotes:Q19": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "The approval emails do go out. On live, submit a quote for approval and check whether the managers get the in-app bell alert, and whether the notifyQuoteApprovalRequest log shows the alert type 'approval' being refused."
+ },
+ "quotes:Q20": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We sent a hand-made request with no login, a made-up outside address and a payment link in the notes. No screen does this, but anyone on the internet who knows the app’s address — no login needed — could do it to send an 'Approved' email from the company (check on live that Base44 lets this through without a login)."
+ },
+ "quotes:Q35": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We called the send function directly. The quote screen hides Send for a rep who needs approval (the quick-reply and AI follow-up emails carry no quote link), so only a deliberate hand-made request gets around it."
+ },
+ "quotes:Q21": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any time an admin restores a deleted quote from the Deleted Archive. The restore works, but no proper history entry is written for it."
+ },
+ "quotes:Q23": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "Clicking Reactivate is normal, but it only does harm to a quote that sits in Auto-Archived with status Sold. Check live for any quotes that are auto-archived and also Sold."
+ },
+ "quotes:Q45": {
+  "kind": "forced",
+  "misuse": false,
+  "how": "We called the shared delete helper straight from a script. The only code that uses it today (the Delete button) checks for sold quotes first, so it only matters if future code calls the helper without that check."
+ },
+ "quotes:Q24": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "Depends on a live setting. On live, open Admin → Settings → Notification Rules and check the “custom line item pending” rule has been saved with roles ticked (admin and sales manager by default; the built-in “estimator” role in the code matches no user). If not, nobody is alerted about custom items waiting for approval."
+ },
+ "quotes:Q25": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any time an admin approves a rep's custom line item. The quote history credits the approval to the rep who created the item."
+ },
+ "quotes:Q26": {
+  "kind": "now",
+  "misuse": false,
+  "how": "When a rep edits an old, approved custom item so it goes back to Pending. The next 6-hourly check reports it as 'waiting over 48 hours' straight away."
+ },
+ "quotes:Q29": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We called the route-map function by hand with no login. The Route Map screen requires a login, but anyone on the internet who knows the app’s address, with no login, could get customers' names and home locations (check on live that Base44 lets this through without a login)."
+ },
+ "quotes:Q30": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We called the competitor and drawing AI tools by hand with no login, sent a fake quote total, and forced the AI answers. The screens send the real total; the risk is anyone on the internet, with no login, running the AI or saving false verdicts on purpose."
+ },
+ "quotes:Q31": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "A second rep sent a hand-made request for another rep's quote photos (the AI answer was simulated). No screen does this, but anyone with a login to the app, whatever their role — including a subcontractor or installer account — could do it on purpose."
+ },
+ "quotes:Q44": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any time a rep runs the Rough Materials Advisor on a quote with PDF attachments, such as order sheets or the signed contract. Each PDF is sent to the photo-reading AI as if it were a site photo."
+ },
+ "quotes:Q32": {
+  "kind": "now",
+  "misuse": false,
+  "how": "When an admin renames a customer on the Customers page, the name changes on their signed quotes too. The next edit of the lead, even just the phone, puts the old name back."
+ },
+ "contract:C03": {
+  "kind": "forced",
+  "misuse": false,
+  "how": "We fired the lock automation twice at the same instant. On live this needs two saves of a sold quote within moments of each other, so it is rare."
+ },
+ "contract:C04": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "The wrong difference shows only on a sold job whose lines do not add up to its recorded total, and we built that job by hand. Check live for jobs whose Contract Value panel says 'Flagged for review'; any such job shows the tax inside the difference."
+ },
+ "contract:C05": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We sent a hand-made lock request with no login and a made-up 'locked by' name. The automation does the real locking; this is only a risk if anyone on the internet, with no login, does it on purpose."
+ },
+ "contract:C06": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any time finance or an admin corrects a sold job's value in the Contract Value panel. The payment amounts stay based on the old total."
+ },
+ "contract:C07": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We posted a fake 'quote sold' event by hand with no login and a made-up outside email. Real sales do not do this, but anyone on the internet who knows a quote id, with no login, could do it to get contract emails sent to themselves and stamp a sale date."
+ },
+ "contract:C08": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "It depends on a live setting. On live, check that the 'Quote Sold' notification rule in Settings has been saved at least once; if it never was, finance and the other teams are not emailed on sales."
+ },
+ "contract:C09": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any time a rep edits a lead's name or clears its phone. The change is copied onto the customer's already-signed contract."
+ },
+ "contract:C10": {
+  "kind": "now",
+  "misuse": false,
+  "how": "When a quote built in the Quote Builder from a Home Depot lead is sold. The quote carries the booking id, so the lead is not found and stays 'In Progress'."
+ },
+ "contract:C11": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We sent a signature by hand with a 2019 signing date. The real signing page sends the customer's own date; only a deliberate hand-made request picks any date."
+ },
+ "contract:C12": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "The batch Reconcile button failed in the lab, possibly because the lab's database answers this kind of search differently. On live, press Reconcile (batch) in a Contract Value panel as an admin and see whether it errors."
+ },
+ "contract:C13": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "A second rep sent a hand-made request to email another rep's contract to an outside address. No screen does this, but anyone with a login to the app, whatever their role — including a subcontractor or installer account — could do it on purpose."
+ },
+ "contract:C14": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We asked for contracts by hand with no login using quote ids. The customer page asks for its own contract in normal use; the risk is anyone on the internet with a quote id, no login needed, getting the contract on purpose."
+ },
+ "contract:C15": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We called the old signed-contract notice by hand, with no login, several times. Nothing in the app uses it any more, but anyone on the internet, with no login, could do it to resend the emails."
+ },
+ "contract:C17": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any time a job in a region the Quote Builder offers but SharePoint does not know (such as Red Deer) is sold. The folder is not made and nobody is told. (The Ontario error in the lab comes from the lab, not live.)"
+ },
+ "contract:C18": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "The export tool is a normal admin screen, but deleted sold jobs should not exist because sold quotes cannot be deleted. Check live for deleted quotes still marked Sold; the unnamed 'skipped' count happens whenever sold jobs in unmapped regions exist."
+ },
+ "contract:C19": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We sent a 3 MB text by hand as the signature. The real signing page sends a small drawn image; only a deliberate request sends junk. Whether very large real signatures fail on live was not seen here."
+ },
+ "contract:C20": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Every private (non-Home Depot) contract that is printed or emailed. The payment boxes add up to more than the total."
+ },
+ "contract:C21": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any private contract where the customer's postal code was typed in lower case. The Postal box on the contract prints empty."
+ },
+ "contract:C22": {
+  "kind": "forced",
+  "misuse": false,
+  "how": "We named a line 'Removed after signing: Niche' by hand. The app names these lines with a dash ('Removed after signing — ...'), which prints fine; it only shows if staff type that exact name with a colon."
+ },
+ "contract:C23": {
+  "kind": "now",
+  "misuse": false,
+  "how": "When an AFS add-on is created for a sold job whose material has no SKU, the SKU fix runs on its own. After that, the admin cannot save even a wording change on the sold job."
+ },
+ "contract:C24": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Every time a customer e-signs on the public signing page. The job becomes Sold at once, with no end date for the 10-day cancel period and no documentation check."
+ }
+}

@@ -1,0 +1,42 @@
+{
+ "jobs:JX01": {
+  "real_life": "Pat Example's bathroom job has its plumbing assigned to Test Plumbing Ltd. When the scheduler assigns a trade, the app emails that company \"New Job Assignment\" with the customer's name and address.",
+  "goes_wrong": "The step that sends that email only checks that the caller has a login. A crew member of a different company, Test Electric Co, can ask it to email their own company (or any company) about Pat's job, and put any text in the trade name. The email goes out from Tri Coast's address, and the reply lists every email address the app has for that company.",
+  "costs": "Pat's name and home address go to a company that is not on the job. Fake job assignments from Tri Coast's own address look real, so crews may turn up at the wrong job. A company's contact list is handed out.",
+  "who": "Anyone with a login to the app, whatever their role, including subcontractor accounts. A request with no login is refused. It does not happen through the normal scheduling screens.",
+  "words": [["Subcontractor account", "A login given to a trade company or its crew, so they can see their jobs in the app."], ["Unescaped", "Text from the request is put into the email as-is, so any formatting or link in it shows up in the email."]],
+  "checked": "The test showed it: a subcontractor login sent three \"New Job Assignment — PAT EXAMPLE\" emails to another company's addresses, with Pat's address and the marker text unescaped, and the reply listed the addresses."
+ },
+ "jobs:JX02": {
+  "real_life": "A subcontractor shares a job's scope with one of its installers through a no-login link. The share button checks that the company is the one assigned to that trade (test J10), so this part works.",
+  "goes_wrong": "The link itself is just a record in the app's data, and the data rule lets any subcontractor account create one, for any job, with a code it chooses. Test Electric Co, which is not on Pat's job, makes its own link that way and opens Pat's scope page without a login.",
+  "costs": "Any subcontractor company with a login can get the name, home address and phone of any customer whose job id it knows, and the link never expires (J11) even after its account is removed.",
+  "who": "Anyone with a subcontractor login. It needs a job id and a direct request, not the normal screens.",
+  "words": [["Data rule", "The rule saved with each kind of record that says who may read, create or change it."], ["Scope link", "A no-login web address that shows one job's scope of work to an installer."]],
+  "checked": "The test showed the share button refusing Test Electric Co, the data rule allowing it to create the link record, and the no-login page then showing Pat's name, address, postal code and phone. The lab does not enforce data rules, so the rule as written was judged; that Base44 applies it the same way on live is the usual assumption."
+ },
+ "finance:FX01": {
+  "real_life": "Every week the app sends finance a digest, and every day it sends alerts about deliveries at risk, overdue materials, unapproved POs, stale payments and expiring credentials. Base44 runs these on a timer.",
+  "goes_wrong": "None of these nine jobs checks who started it. Anyone on the internet who knows the app's address can start them as often as they like. Two of them even turn away a logged-in finance user or rep, but let a caller with no login straight through.",
+  "costs": "Staff get the same alerts over and over, start ignoring them, and miss the real ones. Some replies give out staff email addresses or a job's locked contract total.",
+  "who": "Anyone on the internet who knows the app's address, no login needed. It only happens if someone does it on purpose.",
+  "words": [["Scheduled job", "Work the app does by itself at set times, such as a daily alert email."], ["Fail open", "A check that lets a request through when it cannot tell who is asking, instead of refusing it."]],
+  "checked": "The test called all nine with no login, twice each: all nine ran both times. A logged-in finance user was refused by the finance digest and a rep by the contract value lock. With the small fake data set only the finance digest had something to send (once per call); on live each run sends whatever alerts are due."
+ },
+ "finance:FX02": {
+  "real_life": "Finance sets Sam's commission on Pat's job to $1,500 and pays it out. From then on the commission is meant to be frozen, so the figures finance settled never change.",
+  "goes_wrong": "The step that recalculates commission checks the freeze on the record it is sent, not the one saved in the app. A hand-made request that leaves out the payout makes it recalculate anyway: the commission becomes 9% ($1,800). The same request can give 9% to a job whose deposit never arrived.",
+  "costs": "Commission figures finance already settled change behind their back, so payouts and reports stop matching; a rep (or anyone) can push a commission onto a job that was never paid.",
+  "who": "Anyone on the internet who knows the app's address, no login needed, with the job's ids. The normal automation sends the saved record, so day-to-day use is safe.",
+  "words": [["Commission freeze", "Once a payout is recorded, the job's commission is not recalculated."], ["Hand-made request", "A request typed by a person or a script instead of sent by the app's own screens or automations."]],
+  "checked": "The test showed the freeze holding for the real automation's request, then a no-login hand-made request changing the commission from $1,500 to 9% / $1,800, and an unverified job getting 9% too."
+ },
+ "finance:FX03": {
+  "real_life": "A rep uploads their own commission report for a paid job; finance and admins get an email with an \"Open report\" link, and the payment is marked billed.",
+  "goes_wrong": "The only ownership check is \"the caller is not a different rep\". On a job with no rep set, anyone with a login, even a subcontractor account, can submit it with a link of their choosing. Finance and admins get the email with that link, the payment is locked as billed, and the reply lists their email addresses.",
+  "costs": "Finance is sent an outside link as \"the consultant's report\"; the real rep can no longer bill that payment; the office's addresses are handed out.",
+  "who": "Anyone with a login to the app, whatever their role, including subcontractor accounts, on any job with no rep set.",
+  "words": [["Billed", "The rep has claimed the commission for that payment; it cannot be claimed again."]],
+  "checked": "The test showed a subcontractor login billing Payment 1 on a job with no rep: two office emails carrying its link, the reply listing both office addresses, and the payment marked billed. The same login was refused on a job that has a rep."
+ }
+}

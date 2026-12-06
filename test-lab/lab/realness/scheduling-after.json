@@ -1,0 +1,227 @@
+{
+ "scheduling:S01": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Every time a fully ready job is marked Sold, the automation posts the ready notice to the word \"scheduling\" instead of a person, so no scheduler ever sees it in their bell; only admins see it."
+ },
+ "scheduling:S03": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Every time a staff member (rep, PM or scheduler) adds, changes or removes a photo or file on a job that is already ready, the readiness automation posts another identical \"ready to schedule\" notice."
+ },
+ "scheduling:S04": {
+  "kind": "now",
+  "misuse": false,
+  "how": "When a job is sold before the deposit is verified or the contract signed (which the app allows), finishing its material list flips it to \"ready for scheduling\" anyway."
+ },
+ "scheduling:S05": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Any time a rep uploads a site-visit photo or drawing to a quote that is not sold yet, scheduling and admins get a \"Scope changed\" notice and email; the automation does not check that the job is sold."
+ },
+ "scheduling:S06": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "On the live Base44 dashboard, open Workflows, \"Alert Scheduling - Unsent Trade Scopes\", and look at its run history: if the runs end with 401 \"Unauthorized\", the weekly alert has never worked."
+ },
+ "scheduling:S07": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "The wrong \"scope not sent\" alert only reaches schedulers if the weekly alert actually runs on live (see S06). Check that workflow's run history; if runs succeed, every scope sent through Undo Send is wrongly reported each week."
+ },
+ "scheduling:S08": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Whenever a scheduler sets a job start date, purchasing is told to order 3 calendar days before, so a Monday, Tuesday or Wednesday start gives a weekend order-by date."
+ },
+ "scheduling:S10": {
+  "kind": "now",
+  "misuse": false,
+  "how": "When an admin cancels a job whose crew tasks are still open, the daily 9 am reminder automation keeps emailing the subcontractor to confirm they are on track."
+ },
+ "scheduling:S11": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Whenever a subcontractor drags their own task later on the Gantt, the next trade that depends on it is left booked before it; scheduling only gets a reschedule alert."
+ },
+ "scheduling:S12": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Every time an admin or HR saves or cancels a rep's time off on the HR screen, the sync saves \"on leave\" and then crashes, while the screen still shows success."
+ },
+ "scheduling:S14": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "A subcontractor or purchasing user has no Scheduling Hub link in their menu; they would have to type the page address on purpose (or send a hand-made request) to change another job. Real security gap, but not daily use."
+ },
+ "scheduling:S15": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Every time a scheduler books a Labour start date, purchasing is told \"order 3 days before\" while the booking dialog said 2 days, and neither skips weekends."
+ },
+ "scheduling:S16": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Each time a scheduler saves the Labour date again in the booking dialog (for example tentative then confirmed), purchasing, admins and finance get the same notices again; booking other trades with no contractor tells no one."
+ },
+ "scheduling:S18": {
+  "kind": "forced",
+  "misuse": false,
+  "how": "The grid the test copies is not used by any page today. The two screens that do set delivery dates (the job drawer and the schedule tree) skip the save when the date has not changed, so purchasing is not re-emailed in normal use."
+ },
+ "scheduling:S20": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "No screen uses this function; we called it by hand. Anyone with a login to the app, whatever their role (including a subcontractor or installer account), could do the same on purpose to mark another job's orders arrived and email scheduling."
+ },
+ "scheduling:S21": {
+  "kind": "now",
+  "misuse": false,
+  "how": "When a store’s rep is on leave and any staff member opens Calendar → Map and clicks “Find best appointment” (every role except contractors and subcontractors can open it), it offers reps from other provinces and then office staff. The no-login part (anyone on the internet who knows the app’s address) needs a hand-made request; no screen does this."
+ },
+ "scheduling:S23": {
+  "kind": "now",
+  "misuse": false,
+  "how": "An admin, data admin or sales manager who never connected Outlook, or whose connection expired, opens Sales → Calendar and sees no Outlook events and no message. Sales reps cannot open that calendar."
+ },
+ "scheduling:S24": {
+  "kind": "now",
+  "misuse": false,
+  "how": "An admin, data admin or sales manager with Outlook connected who has an evening meeting (after about 7 pm Toronto time) sees it on the next day in Sales → Calendar; with more than 100 events ahead, the later ones are missing. Sales reps cannot open that calendar."
+ },
+ "scheduling:S25": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Whenever an add-on is signed and sold on a job whose deposit was already verified, the add-on shows ready to schedule without its own payment ever being taken."
+ },
+ "scheduling:S26": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Whenever any staff member clicks “Find best appointment” on Calendar → Map for a lead with a detailed type such as “3PC Bathroom” (a type the app’s own screens use), the store’s own rep is not ranked as the store rep."
+ },
+ "scheduling:S27": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "The HR screen only runs this sync for the person an admin is editing. A rep would have to send a hand-made request on purpose to clear a colleague's leave."
+ },
+ "scheduling:S28": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Every time a rough-material list is saved (the rough materials assistant does this for sold jobs), the readiness automation runs once per line and fails, filling the run history with errors."
+ },
+ "after:W01": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "The Support screen sends the logged-in user's own name; we sent a hand-made request with a staff member's name and no login. Anyone on the internet who knows the app's address could do this on purpose, no login needed to fake a ticket."
+ },
+ "after:W02": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "No reporter screen shows the admin notes; they only come through if the reporter reads the raw data on purpose. The lab does not apply Base44's access rule, so also check on live that one rep cannot list another rep's tickets."
+ },
+ "after:W04": {
+  "kind": "forced",
+  "misuse": false,
+  "how": "The job progress screen greys out the VOC button once the survey is approved, so we asked again by hand. It could only happen for real from a page left open since before the PM approved."
+ },
+ "after:W05": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "The job progress list only shows Sold jobs, so the button is never offered on a cancelled job; we called the function by hand as a rep who is not on the job."
+ },
+ "after:W06": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We opened the PM approval link by hand for a job nobody asked a survey for. Anyone on the internet who has a job number could do it on purpose, no login needed; it is not normal use."
+ },
+ "after:W08": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We posted a made-up unsigned reply to the old inbound address. Only a stranger on the internet who finds that address (no login needed) and sends fake replies on purpose would do this."
+ },
+ "after:W09": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "We built a reply address that points to an outside mailbox. Normal reply addresses point to staff; any stranger with an email address would have to craft one on purpose and email it to get replies forwarded."
+ },
+ "after:W10": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Every time an admin or data admin deletes a lead from the Leads screen, the customer's details stay behind in the customer record, warranty, notes, payment record, email log and notifications, and sold quotes go with no warning."
+ },
+ "after:W11": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Whenever a rep uses \"Delete My Account\" on their Profile page, their store still lists them, so new Home Depot leads for that store go to an account nobody can open."
+ },
+ "after:W12": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "Our test message was built by us. Check the live HD Integration Log for incoming lead-status messages marked Failed with \"Missing HDLeadID\"; if Home Depot sends these, every one is refused and no lead is updated."
+ },
+ "after:W14": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "No screen sends the \"raw\" kind; the Undo Send screens use fixed kinds. We sent a hand-made request with a fake sender name; the no-role case also needs an account whose role was left blank."
+ },
+ "after:W15": {
+  "kind": "forced",
+  "misuse": false,
+  "how": "A timing race: Undo has to be clicked in the second while the email is being handed to the mail provider. We slowed the provider to 4 seconds to make it repeatable; on live it is rare but possible."
+ },
+ "after:W17": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "On the live Base44 dashboard, open Workflows, \"Process Queued Emails\", and check its run history for 401 or 403 errors; if every run is refused, the 5-minute safety net never sends anything."
+ },
+ "after:W18": {
+  "kind": "forced",
+  "misuse": false,
+  "how": "We made a backlog of 21 overdue emails and ran the sweep as an admin. On live a backlog that big is unlikely, and the sweep may not run at all (see W17)."
+ },
+ "after:W19": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Whenever a customer marks one of our delivered emails as spam, Resend's real complaint notice flips the log from Delivered to Failed. The 3-day-old replay part needs a person holding a copy of an old signed Resend notice to resend it on purpose (no login needed)."
+ },
+ "after:W20": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Whenever a scheduler loads a captured customer reply whose text has characters like \"&\" or \"<\", the thread shows \"&amp;\" or \"&lt;\" instead."
+ },
+ "after:W21": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "Our test message was built by us. Check the live HD Integration Log for incoming SFI order status messages marked Failed (\"Missing HDOrderID or CompassOrderID\"); if Home Depot sends these, none ever updates a material order."
+ },
+ "after:W22": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "Our test message was built by us. Check the live HD Integration Log for survey questionnaire messages marked Failed (\"No Question elements found\"); if Home Depot sends these, no survey questions are ever stored."
+ },
+ "after:W23": {
+  "kind": "forced",
+  "misuse": true,
+  "how": "Nothing in the app calls this sender yet, and we switched its setting on and called it with no login. It becomes a real risk only once the SFI outbound link is turned on."
+ },
+ "after:W24": {
+  "kind": "unsure",
+  "misuse": false,
+  "how": "It happens when the PM approves a survey for a finished job with no customer email (or when the send fails). Check on live whether any finished jobs have no customer email, or any jobs show VOC approved with no survey in Email Logs."
+ },
+ "after:W25": {
+  "kind": "forced",
+  "misuse": false,
+  "how": "We wrote a Home Depot message whose note contains already-escaped text. Home Depot is unlikely to send that in normal notes."
+ },
+ "after:W26": {
+  "kind": "now",
+  "misuse": false,
+  "how": "Whenever an admin arms the emergency kill switch from the banner, support-ticket emails from the Support screen and surveys from PM approval links keep going out. It only bites during an incident, but nothing is forced."
+ },
+ "after:W27": {
+  "kind": "forced",
+  "misuse": false,
+  "how": "We typed a damaged kill-switch setting straight into the database. The admin banner saves it properly, so this only happens if the save is cut short or the read fails."
+ }
+}
