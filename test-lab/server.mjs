@@ -26,6 +26,7 @@ import { attachFlow, storyIds } from './lab/flows/index.mjs';
 import { snapper, SNAP_DIR } from './lab/snapshots.mjs';
 import { codeStatus, setUrl, listBranches, switchCode, stopApp, startApp, queueAfterRestart, lastSwitch, RESTART_CODE } from './lab/code-source.mjs';
 import { startTestAll, testJob, listRuns, getRun, compareRuns } from './lab/releases.mjs';
+import { liveStatus, startConnectionTest, stopLive } from './lab/live-monitor.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const REPORTS = path.join(here, 'reports');
@@ -221,6 +222,18 @@ const server = http.createServer(async (req, res) => {
       try { const r = await fetch('http://127.0.0.1:5173/', { signal: AbortSignal.timeout(1500) }); out.app = { ok: r.ok }; } catch { out.app = { ok: false }; }
       out.code = CODE ? { label: CODE.label, short: CODE.short, subject: CODE.subject, connected: CODE.connected } : null;
       return send(res, 200, out);
+    }
+    // ---- 🩺 Live monitor: read-only checks on the REAL system (lab/live.mjs enforces the rules)
+    if (url.pathname.startsWith('/api/live')) {
+      if (req.method === 'GET' && url.pathname === '/api/live') return send(res, 200, liveStatus());
+      const origin = req.headers.origin;
+      if (req.method !== 'POST' || !/application\/json/i.test(req.headers['content-type'] || '') || (origin && origin !== `http://${HOST}:${PORT}` && origin !== `http://localhost:${PORT}`)) {
+        return send(res, 403, { error: 'Not allowed.' });
+      }
+      await readJson(req);
+      if (url.pathname === '/api/live/connect') return send(res, 200, { job: startConnectionTest() });
+      if (url.pathname === '/api/live/stop') { stopLive(); return send(res, 200, { job: liveStatus().job }); }
+      return send(res, 404, { error: 'Unknown.' });
     }
     // ---- 📦 App code: which version of repo/ is tested; pull branches from GitHub (read-only)
     if (url.pathname.startsWith('/api/code')) {

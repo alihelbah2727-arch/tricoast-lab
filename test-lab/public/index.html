@@ -1019,6 +1019,13 @@
   /* Live monitor */
   .live-head { border-top:4px solid var(--mon); }
   .live-badge { display:inline-block; font-size:11px; font-weight:800; letter-spacing:.08em; color:var(--mon); background:var(--mon-soft); border:1px solid var(--mon); border-radius:999px; padding:2px 10px; margin-bottom:8px; }
+  .mon-n { background:var(--mon); }
+  .tstep.done .mon-n { background:var(--ok); }
+  .mon-steps { list-style:none; margin:10px 0 12px; padding:0; display:flex; flex-direction:column; gap:8px; }
+  .mon-steps li { display:flex; gap:10px; align-items:flex-start; padding:8px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--line); }
+  .mon-steps li > span { font-weight:800; width:16px; flex:none; }
+  .mon-steps li.ok > span { color:var(--ok); } .mon-steps li.bad > span { color:var(--bad); }
+  .mon-steps li.bad { border-color:var(--bad); background:var(--bad-soft); }
 </style>
 </head>
 <body>
@@ -2858,13 +2865,14 @@ function renderHome() {
   const el = $('#homeView'); if (!el) return;
   if (!codeInfo) codeLoad().then(() => { if (area === 'home') renderHome(); });
   if (!rel.runs) relLoad().then(() => { if (area === 'home') renderHome(); });
+  if (!mon.status) monLoad().then(() => { if (area === 'home') renderHome(); });
   const r = codeInfo?.running, runs = rel.runs || [], j = rel.job;
   const tested = r && runs.find((x) => x.code?.sha === r.sha);
   const lastRun = runs[0];
   const card = (a, icon, title, what, status, cls = '') => `<button class="home-card ${cls}" data-go="${a}"><span class="hc-icon">${icon}</span><span class="hc-title">${title}</span><span class="hc-what">${what}</span><span class="hc-status">${status}</span><span class="hc-go">Open →</span></button>`;
   const testStatus = !r ? 'Loading…' : `Loaded: <b>${esc(r.label)}</b> · <code>${esc(r.short)}</code><br>${j?.running ? `Testing now: ${j.done} of ${j.total}` : tested ? `Tested ${esc(new Date(tested.at).toLocaleDateString())}` : '<span class="hc-warn">Not tested yet</span>'}`;
   const resStatus = !rel.runs ? 'Loading…' : lastRun ? `Latest run: <b class="hc-bad">${problems(lastRun.counts)} problems</b> · <b class="hc-ok">${lastRun.counts?.['Not reproduced'] || 0} working</b><br>${runs.length} test run${runs.length === 1 ? '' : 's'} · ${new Set(runs.map((x) => x.code?.sha)).size} code version${new Set(runs.map((x) => x.code?.sha)).size === 1 ? '' : 's'} tested` : 'No full test runs yet';
-  const monStatus = mon.last ? `Last check ${esc(new Date(mon.last.at).toLocaleString())}<br>${mon.last.problems} problem${mon.last.problems === 1 ? '' : 's'} found` : 'Not run yet';
+  const lc = mon.status?.connection; const monStatus = mon.last ? `Last check ${esc(new Date(mon.last.at).toLocaleString())}<br>${mon.last.problems} problem${mon.last.problems === 1 ? '' : 's'} found` : lc ? `Connection ${lc.ok ? '<b class="hc-ok">OK</b>' : '<b class="hc-bad">failed</b>'} · ${esc(new Date(lc.at).toLocaleDateString())}<br>Checks: being built` : (mon.status && !mon.status.token ? 'No access token yet' : 'Not run yet');
   el.innerHTML = `
     <div class="home-intro"><h1>What do you want to do?</h1><p>The Test Lab runs the real Tri Coast code on fake data to find problems, and (read-only) checks the live system for real errors.</p></div>
     <div class="home-grid">
@@ -2876,11 +2884,46 @@ function renderHome() {
 document.addEventListener('click', (e) => { const g = e.target.closest('[data-go]'); if (g && g.closest('#homeView')) showArea(g.dataset.go); });
 
 // ---------------------------------------------------------------- 🩺 Live monitor (read-only checks on the live system)
-let mon = { last: null };
+let mon = { last: null, status: null, poll: null, err: null };
+async function monLoad() { try { mon.status = await api('/api/live'); mon.err = null; } catch (e) { mon.err = e.message; } }
+function monStats(st) { return st ? `${st.requests} request${st.requests === 1 ? '' : 's'} · ${st.records_read ?? st.records ?? 0} ids read · ${st.kb ?? Math.round((st.bytes || 0) / 1024)} KB · ${st.seconds ?? Math.round((st.ms || 0) / 100) / 10} s${st.slowdowns || st.waits ? ` · Base44 asked to slow down ${st.slowdowns || st.waits}×` : ''}` : ''; }
 function renderMonitor() {
   const el = $('#monView'); if (!el) return;
-  el.innerHTML = `<div class="card pad area-head live-head"><span class="live-badge">LIVE · read-only</span><h1>🩺 Live monitor</h1><p>Read-only checks on the real Tri Coast system, to find real errors: backups, lead numbers, contract locks and payment schedules, roles, and whether the automations run. Only counts and record IDs are shown: never names, emails, phones or addresses.</p><p class="hint">Being built: connection test next.</p></div>`;
+  if (!mon.status) { el.innerHTML = '<div class="card pad">Loading…</div>'; monLoad().then(() => { if (area === 'monitor') renderMonitor(); }); return; }
+  const s = mon.status, j = s.job, conn = j?.running ? null : (j?.result || s.connection);
+  const steps = (list) => `<ul class="mon-steps">${list.map((x) => `<li class="${x.ok ? 'ok' : 'bad'}"><span>${x.ok ? '✓' : '✕'}</span><div><b>${esc(x.title)}</b><div class="hint">${esc(x.detail || '')}</div></div></li>`).join('')}</ul>`;
+  let connBody;
+  if (!s.token) connBody = `<div class="ai-msg ai-bad">No access token found. Create a <b>Read-only</b> token for the Tri Coast OS app in Base44, and save it alone in <code>test-lab\\base44-token.local.txt</code> (this PC only; never uploaded).</div>`;
+  else if (j?.running) connBody = `<div class="rel-job"><b>${esc(j.step || 'Working')}…</b><span>${monStats(j.stats)}</span></div>${steps(j.steps || [])}<div class="ai-keyrow"><button class="btn" data-mon="stop">■ Stop</button></div>`;
+  else connBody = (conn ? `<p class="hint">Last tested ${esc(new Date(conn.at || j?.finishedAt || Date.now()).toLocaleString())} · ${monStats(conn.stats)}</p>${conn.error ? `<div class="ai-msg ai-bad">${esc(conn.error)}</div>` : ''}${steps(conn.steps || [])}` : '<p class="hint">Not tested yet.</p>')
+    + `<div class="ai-keyrow"><button class="btn primary" data-mon="connect">${conn ? 'Test again' : 'Test the connection'}</button><span class="hint">About 15 requests, one at a time. Reads counts and ids only.</span></div>`;
+  el.innerHTML = `
+    <div class="card pad area-head live-head"><span class="live-badge">LIVE · read-only</span><h1>🩺 Live monitor</h1><p>Read-only checks on the real Tri Coast system, to find real errors: backups, lead numbers, contract locks and payment schedules, roles, and whether the automations run. Only counts, dates and record IDs are shown: never names, emails, phones or addresses. Results stay on this PC.</p></div>
+    ${mon.err ? `<div class="ai-msg ai-bad">${esc(mon.err)}</div>` : ''}
+    <div class="tsteps">
+      <section class="tstep${conn?.ok ? ' done' : ''}"><div class="tstep-n mon-n">${conn?.ok ? '✓' : 1}</div><div class="tstep-b"><h3>Connection to the live app</h3>
+        <p class="hint">Token: ${s.token ? '<b>found</b> (test-lab\\base44-token.local.txt, never shown)' : '<b>missing</b>'} · App: <code>${esc(s.appId)}</code> · Gentle by design: one request at a time with pauses, and a cap per run.</p>
+        ${connBody}</div></section>
+      <section class="tstep"><div class="tstep-n mon-n">2</div><div class="tstep-b"><h3>Checks for real errors</h3><p class="hint">Next: backups · lead numbers and duplicates · contract locks and payment schedules · roles · automations (email, lead intake, AI calls). Each check can be limited to records from a date, so a run never reads more than it needs.</p></div></section>
+    </div>`;
 }
+function monTrack() {
+  if (mon.poll) return;
+  mon.poll = setInterval(async () => {
+    await monLoad();
+    if (area === 'monitor') renderMonitor();
+    if (!mon.status?.job?.running) { clearInterval(mon.poll); mon.poll = null; if (area === 'home') renderHome(); }
+  }, 1500);
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-mon]'); if (!b || b.disabled) return;
+  b.disabled = true;
+  try {
+    if (b.dataset.mon === 'connect') { await api('/api/live/connect', {}); }
+    if (b.dataset.mon === 'stop') { await api('/api/live/stop', {}); }
+  } catch (err) { mon.err = err.message; }
+  await monLoad(); renderMonitor(); monTrack();
+});
 // ---------------------------------------------------------------- presentation mode
 // Slides: one test each. Playlist saved in localStorage ('lab-present-list'): ["stage|id", ...].
 const pv = { list: [], i: 0, reveal: Infinity, busy: false };

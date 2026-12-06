@@ -1,0 +1,84 @@
+// 🩺 Live monitor: connection test, size measurements, (next) checks and their history.
+// Everything here goes through lab/live.mjs (read-only, gentle, ids and counts only).
+// History is kept on this PC only: results/live/ (git-ignored).
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { liveSession, tokenPresent, APP_ID } from './live.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+export const LIVE_DIR = path.resolve(HERE, '..', 'results', 'live');
+
+// The data types the first checks will read: counting them tells how big a full read is.
+const SIZE_ENTITIES = ['Lead', 'Quote', 'QuoteReport', 'ContractValueLock', 'MaterialOrder', 'User', 'EmailLog', 'AICallLog', 'AICallQueue', 'HDLeadIntakeLog', 'BackupRun'];
+
+let job = null, session = null;
+export const liveJob = () => job && { ...job };
+
+function save(kind, data) {
+  fs.mkdirSync(LIVE_DIR, { recursive: true });
+  const at = new Date().toISOString();
+  const file = `${at.replace(/[-:]/g, '').replace(/\..*/, '')}-${kind}.json`;
+  fs.writeFileSync(path.join(LIVE_DIR, file), JSON.stringify({ kind, at, ...data }, null, 1));
+  return file;
+}
+export function lastOf(kind) {
+  try {
+    const f = fs.readdirSync(LIVE_DIR).filter((x) => x.endsWith(`-${kind}.json`)).sort().pop();
+    return f ? JSON.parse(fs.readFileSync(path.join(LIVE_DIR, f), 'utf8')) : null;
+  } catch { return null; }
+}
+export function liveStatus() { return { token: tokenPresent(), appId: APP_ID, job: liveJob(), connection: lastOf('connection') }; }
+
+/** Connection test + measurements, in the background. Poll liveJob(). */
+export function startConnectionTest() {
+  if (job?.running) throw Object.assign(new Error('A live check is already running.'), { status: 409 });
+  const s = liveSession(); // throws if there is no token
+  session = s;
+  job = { running: true, kind: 'connection', startedAt: new Date().toISOString(), step: 'Connecting', steps: [], stats: s.stats };
+  const step = (ok, title, detail) => { job.steps.push({ ok, title, detail }); };
+  (async () => {
+    const out = { steps: job.steps, sizes: {}, timing: {} };
+    try {
+      job.step = 'Reading one setting';
+      try { const n = await s.count('AppSettings'); if (!Number.isFinite(n)) throw new Error('the answer had no count in it'); step(true, 'The token can read the live app', `AppSettings: ${n} record(s), counted without reading them.`); }
+      catch (e) { step(false, 'The token could not read the live app', e.message); throw e; }
+      try { const p = await s.page('AppSettings', { fields: ['id'], limit: 1 }); const okId = p.items.length > 0 && Boolean(p.items[0]?.id); step(okId, okId ? 'Listing works (ids only)' : 'Listing returned no ids', `${p.items.length} record(s) read, fields: ${p.items[0] ? Object.keys(p.items[0]).join(', ') : 'none'}; answer format: ${p.raw ? p.raw.join(', ') : 'a list'}.`); out.format = p.raw; out.fieldsBack = p.items[0] ? Object.keys(p.items[0]) : []; }
+      catch (e) { step(false, 'Listing failed', e.message); }
+      job.step = 'Checking that the token cannot change anything';
+      const ro = await s.proveReadOnly('AppSettings');
+      out.readOnly = ro;
+      if (ro.refused) step(true, 'Read-only confirmed: a change was refused', `Base44 answered ${ro.status} to a change request (for a record that does not exist, with no changes in it).`);
+      else if (ro.status === 404) step(true, 'Read-only: not proven, no change possible either', 'Base44 answered 404 (record not found) before checking permission, so this test cannot prove the token is read-only. The token was created as Read-only in Base44; nothing was changed.');
+      else step(false, 'Read-only NOT confirmed', `Base44 answered ${ro.status ?? '?'} (${ro.message || ''}). Check the token in Base44: Permission should be Read-only.`);
+      job.step = 'Measuring how much data there is';
+      for (const e of SIZE_ENTITIES) {
+        try { const n = await s.count(e); out.sizes[e] = Number.isFinite(n) ? n : { error: 'no count in the answer' }; } catch (err) { out.sizes[e] = { error: err.message }; }
+      }
+      const readable = Object.values(out.sizes).filter((v) => Number.isFinite(v)).length;
+      step(readable === SIZE_ENTITIES.length, `Sizes measured (counts only): ${readable} of ${SIZE_ENTITIES.length} data types readable`, Object.entries(out.sizes).map(([k, v]) => `${k}: ${Number.isFinite(v) ? v : 'not readable (' + String(v?.error || 'no count').slice(0, 80) + ')'}`).join(' · '));
+      job.step = 'Timing one page of lead ids';
+      const t0 = Date.now(); const before = s.stats.ms;
+      try {
+        const p = await s.page('Lead', { fields: ['id', 'created_date'], limit: 200, sort: '-created_date' });
+        const ms = s.stats.ms - before;
+        out.timing = { page_size: 200, got: p.items.length, request_ms: ms, wall_ms: Date.now() - t0, paged: Boolean(p.cursor) };
+        const leads = typeof out.sizes.Lead === 'number' ? out.sizes.Lead : 0;
+        const pages = Math.max(1, Math.ceil(leads / 200));
+        out.timing.full_read_leads_s = Math.round((pages * (ms + 600)) / 1000);
+        step(p.items.length > 0 || leads === 0, 'Read speed measured', `One page of ${p.items.length} lead ids took ${ms} ms. Reading every lead (${leads}) would take about ${out.timing.full_read_leads_s} s in ${pages} request(s).`);
+      } catch (e) { step(false, 'Read speed could not be measured', e.message); }
+      out.ok = job.steps.every((x) => x.ok);
+    } catch (err) {
+      out.ok = false; out.error = err.message;
+    } finally {
+      out.stats = { requests: s.stats.requests, records_read: s.stats.records, kb: Math.round(s.stats.bytes / 1024), seconds: Math.round(s.stats.ms / 100) / 10, slowdowns: s.stats.waits };
+      save('connection', out);
+      job = { ...job, running: false, step: '', result: out, finishedAt: new Date().toISOString() };
+    }
+  })();
+  return liveJob();
+}
+/** Stop the run in progress after the current request. */
+export function stopLive() { if (job?.running && session) { session.stop(); job.step = 'Stopping…'; } }

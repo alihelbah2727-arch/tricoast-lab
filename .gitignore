@@ -40,3 +40,6 @@ desktop.ini
 # Base44 live access token (read-only) and any other local secret files: never upload.
 /test-lab/*.local.*
 /test-lab/base44-token*
+
+# Live monitor history: counts and record ids from the REAL system. Kept on this PC only.
+/test-lab/results/live/
