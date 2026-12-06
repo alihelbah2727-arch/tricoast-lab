@@ -27,9 +27,7 @@ const CACHE_DEF = 'base44/entities/MaterialPriceCache.jsonc';
 
 // ---- Small helpers (same idea as materials.mjs / scheduling-more.mjs, not in the kit) ----
 function snip(t, file, re, before, after, label) {
-  const at = t.findLines(file, re)[0];
-  if (!at) throw new Error(`code pattern ${re} not found in ${file}`);
-  return t.codeAt(file, at - before, at + after, label);
+  return t.snip(file, re, before, after, label); // never throws: an out-of-date pointer is shown and recorded (kit.mjs)
 }
 const lineNo = (t, file, re) => t.findLines(file, re)[0] || '?';
 const usd = (n) => (n == null || n === '' ? '(none)' : `$${Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);

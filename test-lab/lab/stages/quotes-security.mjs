@@ -43,9 +43,7 @@ const shown = (list) => {
 };
 
 function at(t, file, re, before, len, label) {
-  const n = t.findLines(file, re)[0];
-  if (!n) throw new Error(`could not find ${re} in ${file}`);
-  return t.codeAt(file, n - before, n - before + len - 1, label);
+  return t.snip(file, re, before, len - 1 - before, label); // never throws (kit.mjs)
 }
 const lineOf = (t, file, re) => `${file}:${t.findLines(file, re)[0]}`;
 
@@ -469,8 +467,9 @@ export default {
         const inQuote = String(queued?.html || '').includes('lab-planted-signature');
         const inFollow = followMails.some((h) => h.includes('lab-planted-signature'));
         // 3) The settings screen's escape helper, used on the signature preview.
-        const uiSrc = fs.readFileSync(path.join(REPO, SIGUI), 'utf8');
-        const escBody = (uiSrc.match(/const esc = \(s\) =>[\s\S]{0,260}?;\n/) || [''])[0];
+        const uiSrc = t.readCode(SIGUI);
+        const escBody = (uiSrc.match(/const esc = \(s\) =>[\s\S]{0,260}?;\r?\n/) || [''])[0];
+        if (!escBody) t.codeMissing(SIGUI, 'the signature preview escape helper (const esc = (s) => ...)');
         const escIsNoOp = /replace\(\/</g.test(escBody) && /replace\(\/<\/g, '<'\)/.test(escBody.replace(/\s+/g, ' '));
         const rows = [
           { what: 'Quote email sent by the rep (sendQuoteEmail)', shows: inQuote ? 'planted signature block' : 'own signature or none' },

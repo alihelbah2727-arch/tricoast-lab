@@ -10,9 +10,7 @@ const GATE = 'src/pages/PasscodeGate.jsx';
 // ---- Small helpers for this file (not in the kit) ----
 
 function snip(t, file, re, before, after, label) {
-  const at = t.findLines(file, re)[0];
-  if (!at) throw new Error(`code pattern ${re} not found in ${file}`);
-  return t.codeAt(file, at - before, at + after, label);
+  return t.snip(file, re, before, after, label); // never throws: an out-of-date pointer is shown and recorded (kit.mjs)
 }
 const toList = (v) => (Array.isArray(v) ? v : v ? [v] : []);
 /** Lab admin accounts (the owner's logins) survive resets; never show their addresses. */

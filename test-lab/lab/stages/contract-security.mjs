@@ -28,9 +28,7 @@ const SUB = 'crew@testtile.example.test'; // a subcontractor login
 const today = () => new Date().toISOString().slice(0, 10);
 
 function snip(t, file, re, before, after, label) {
-  const n = t.findLines(file, re)[0];
-  if (!n) throw new Error(`code pattern ${re} not found in ${file}`);
-  return t.codeAt(file, n - before, n + after, label);
+  return t.snip(file, re, before, after, label); // never throws: an out-of-date pointer is shown and recorded (kit.mjs)
 }
 const lineNo = (t, file, re) => t.findLines(file, re)[0] || '?';
 

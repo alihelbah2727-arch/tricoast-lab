@@ -956,6 +956,13 @@
   #relToast { position:fixed; right:20px; bottom:calc(20px + env(safe-area-inset-bottom, 0px)); z-index:65; width:min(360px, calc(100vw - 40px)); background:var(--surface); border:1px solid var(--line); border-radius:12px; box-shadow:0 12px 34px rgba(0,0,0,.25); padding:12px 14px; font-size:13.5px; }
   #relToast[hidden] { display:none; }
   .code-test { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  /* 🔧 out-of-date pointers into the code */
+  .drift-note { margin:0 0 26px; padding:12px 16px; border-radius:12px; border:1px solid var(--warn); background:var(--warn-soft); font-size:13.5px; line-height:1.55; display:flex; flex-direction:column; gap:4px; }
+  .drift-note b { color:var(--warn); }
+  .drift-note ul { margin:4px 0 0; padding-left:20px; }
+  .excerpt.moved { border:1px dashed var(--warn); border-radius:10px; padding:10px 12px; margin-top:10px; }
+  .excerpt.moved .eh { display:flex; gap:10px; justify-content:space-between; font-size:13px; }
+  .excerpt.moved .moved-note { margin-top:6px; font-size:13px; color:var(--warn); }
 </style>
 </head>
 <body>
@@ -1376,6 +1383,7 @@ function renderCode(code) {
   if (!code || (!code.says && !code.excerpts?.length)) return '';
   let h = `<div class="codebox"><div class="says"><div class="h">What the code does</div>${esc(code.says || '')}</div>`;
   for (const x of code.excerpts || []) {
+    if (x.moved) { h += `<div class="excerpt moved"><div class="eh"><b>${esc(x.says || 'Code')}</b><span>${esc(x.file)}</span></div><div class="moved-note">🔧 ${esc(x.text)}</div></div>`; continue; }
     const lines = String(x.text || '').split('\n').map((l, i) => `<span class="ln">${x.from + i}</span>${esc(l)}`).join('\n');
     h += `<details class="excerpt" open><summary class="eh"><b>${esc(x.says || 'Code')}</b><span>${esc(x.file)} · lines ${x.from}–${x.to}</span></summary><pre>${lines}</pre></details>`;
   }
@@ -1540,6 +1548,8 @@ function renderIssue(o) {
     + `<div class="card3 c-impact"><div class="h"><span class="ci">⚠</span>Why it matters ${sevBadge(sev)}</div><div class="cb">${esc(c.impact || c.why)}</div></div>`
     + `<div class="card3 c-should"><div class="h"><span class="ci">✓</span>What it should do</div><div class="cb">${esc(maskPersonal(r.expected || '—'))}</div></div>`
     + `<div class="card3 c-see"><div class="h"><span class="ci">👁</span>Where to see it</div><div class="cb">${esc(c.see)}</div><a class="c-link" href="${esc(o.appUrl)}" target="_blank">Open in the app ↗</a></div></div>`;
+  // 2a. Pointers into the code that are out of date on this code version
+  if (r.codeDrift?.length) h += `<div class="drift-note"><b>🔧 This test needs updating</b><span>The result above still comes from running the app. But the test also points at code to explain it, and ${r.codeDrift.length === 1 ? 'that code has' : `${r.codeDrift.length} of those places have`} changed in this version:</span><ul>${r.codeDrift.map((d) => `<li><code>${esc(d.file)}</code>: ${esc(d.what)}</li>`).join('')}</ul></div>`;
   // 2b. Before / after pictures of the local app (taken by Reproduce)
   h += renderSnaps(r, o.runLabel);
   // 3. Step by step
@@ -2621,6 +2631,7 @@ let rel = { runs: null, job: null, current: null, a: '', b: '', cmp: null, ai: f
 const REL_GROUPS = [
   ['newly_broken', '🔴 Newly broken', 'Worked on the older code, fails on the newer one.', 'bad'],
   ['fixed', '🟢 Fixed', 'Failed on the older code, works on the newer one.', 'ok'],
+  ['needs_update', '🔧 Test needs updating', 'The test still ran and its result counts, but it points at code lines that changed: its code excerpt needs updating.', 'warn'],
   ['could_not_run', '⚠ Could not run', 'The test itself failed on the newer code (often a test that reads code lines the change moved).', 'warn'],
   ['still_broken', '🟠 Still broken', 'Fails on both.', 'none'],
   ['other', '↔ Other changes', 'The outcome changed in another way (e.g. to or from “Owner decision”).', 'info'],
@@ -2675,7 +2686,7 @@ function renderReleases() {
       for (const [k, t, sub] of REL_GROUPS) {
         if (!g[k].length) continue;
         const rows = g[k].map((r) => `<button class="rel-row" data-open="${esc(r.key)}"><span class="rel-id">${esc(r.key.includes(':') ? r.key.split(':')[1] : r.key)}</span><span class="rel-st">${esc(STAGE_NAME(r.stage))}</span><span class="rel-t">${esc(maskPersonal(r.title || ''))}</span><span class="rel-ba">${r.before ? badge(r.before) : '<span class="hint">—</span>'}<i>→</i>${r.after ? badge(r.after) : '<span class="hint">—</span>'}</span></button>`).join('');
-        const open = k === 'newly_broken' || k === 'fixed' || k === 'could_not_run';
+        const open = k === 'newly_broken' || k === 'fixed' || k === 'could_not_run' || k === 'needs_update';
         h += `<details class="rel-grp" id="rel-${k}" ${open ? 'open' : ''}><summary><b>${t}</b> <span class="rel-n">${g[k].length}</span><span class="hint">${sub}</span></summary><div class="rel-rows">${rows}</div></details>`;
       }
       if (REL_GROUPS.every(([k]) => !g[k].length)) h += '<p class="hint">No differences: every test had the same outcome on both versions.</p>';

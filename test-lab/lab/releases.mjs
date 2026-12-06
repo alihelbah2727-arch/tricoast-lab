@@ -44,12 +44,12 @@ export function startTestAll(ctx, { withSonnet = false, onDone = () => {} } = {}
         if (p.key === 'hunt') {
           const rs = await ctx.runHunt(ctx.A, ctx.platform, { withSonnet, log });
           ctx.record('hunt', rs);
-          for (const r of rs) if (r?.id) results[r.id] = { r: r.result, t: r.title, s: 'leads' };
+          for (const r of rs) if (r?.id) results[r.id] = { r: r.result, t: r.title, s: 'leads', ...(r.codeDrift?.length ? { d: r.codeDrift.length } : {}) };
         } else {
           const st = ctx.stages.find((x) => x.key === p.key);
           const rs = await ctx.runStage(st, ctx.A, ctx.platform, { withSonnet, log });
           ctx.record(st.key, rs);
-          for (const r of rs) if (r?.id) results[`${st.key}:${r.id}`] = { r: r.result, t: r.title, s: st.key };
+          for (const r of rs) if (r?.id) results[`${st.key}:${r.id}`] = { r: r.result, t: r.title, s: st.key, ...(r.codeDrift?.length ? { d: r.codeDrift.length } : {}) };
         }
       }
       job.runId = saveRun({ code: ctx.code, withSonnet, ms: Date.now() - started, results });
@@ -118,10 +118,12 @@ export function getRun(id) {
 
 /** Compare run `a` (older) with run `b` (newer). */
 export function compareRuns(a, b) {
-  const groups = { newly_broken: [], fixed: [], still_broken: [], could_not_run: [], other: [], new_tests: [], removed_tests: [] };
+  const groups = { newly_broken: [], fixed: [], still_broken: [], could_not_run: [], needs_update: [], other: [], new_tests: [], removed_tests: [] };
   for (const [k, v] of Object.entries(b.results)) {
     const was = a.results[k];
     const row = { key: k, stage: v.s, title: v.t, before: was?.r || null, after: v.r };
+    // Pointers into the code that went out of date on the newer code (the verdict itself still comes from running the app).
+    if (v.d && !was?.d) groups.needs_update.push({ ...row, drift: v.d });
     if (!was) { groups.new_tests.push(row); continue; }
     if (v.r === 'Test error' && was.r !== 'Test error') groups.could_not_run.push(row);
     else if (WORKS.has(was.r) && PROBLEM.has(v.r)) groups.newly_broken.push(row);

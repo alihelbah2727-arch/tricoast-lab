@@ -34,9 +34,7 @@ async function setFields(t, entity, id, fields) {
 
 /** Excerpt starting `before` lines above the first line matching `re`, `len` lines long. */
 function at(t, file, re, before, len, label) {
-  const n = t.findLines(file, re)[0];
-  if (!n) throw new Error(`could not find ${re} in ${file}`);
-  return t.codeAt(file, n - before, n - before + len - 1, label);
+  return t.snip(file, re, before, len - 1 - before, label); // never throws (kit.mjs)
 }
 
 /**

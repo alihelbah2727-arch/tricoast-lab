@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readCode, codeMissing } from '../kit.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../repo');
 const MAP = 'src/lib/leadTypeMap.js';
@@ -14,16 +15,19 @@ const QUOTE_DEF = 'base44/entities/Quote.jsonc';
 const TPL_DEF = 'base44/entities/QuoteTemplate.jsonc';
 const PARSE = 'base44/functions/parseOutlookLeadEmail/entry.ts';
 
-const read = (f) => fs.readFileSync(path.join(REPO, f), 'utf8');
-const jsonc = (f) => JSON.parse(read(f).replace(/^\s*\/\/.*$/gm, ''));
-const enumOf = (f, prop) => { const p = jsonc(f).properties?.[prop]; return p?.enum || p?.items?.enum || null; };
+// Reads go through the kit: a file or list that is gone is recorded as an out-of-date
+// pointer ("code drift") instead of crashing the test or being read as "empty".
+const read = (f) => readCode(f);
+const jsonc = (f) => { const s = read(f); try { return JSON.parse(s.replace(/^\s*\/\/.*$/gm, '')); } catch { codeMissing(f, 'readable JSON'); return {}; } };
+const enumOf = (f, prop) => { const p = jsonc(f).properties?.[prop]; const e = p?.enum || p?.items?.enum || null; if (!e) codeMissing(f, `list of values for ${prop}`); return e; };
 /** The array literal assigned to `export const NAME = [ ... ];` in a JS file. */
 function arrayOf(file, name) {
   const m = read(file).match(new RegExp(`export const ${name} = \\[([\\s\\S]*?)\\];`));
+  if (!m) codeMissing(file, `export const ${name} = [...]`);
   return m ? [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]) : [];
 }
 /** Every lead type the keyword rules can give a lead email. */
-const mapperOutputs = () => [...new Set([...read(MAPPER).matchAll(/lead_type: '([^']+)'/g)].map((x) => x[1]))];
+const mapperOutputs = () => { const out = [...new Set([...read(MAPPER).matchAll(/lead_type: '([^']+)'/g)].map((x) => x[1]))]; if (!out.length) codeMissing(MAPPER, "lead_type: '...' rules"); return out; };
 const lineOf = (t, file, re) => t.findLines(file, re)[0] || 1;
 const yn = (b) => (b ? 'yes' : 'NO');
 

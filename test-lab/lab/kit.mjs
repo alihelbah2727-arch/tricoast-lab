@@ -35,21 +35,62 @@ export const RESULT = {
   LIVE: 'Needs a live check',   // depends on Base44 itself
 };
 
+// ------------------------------------------------------------------ reading the app's code
+// Tests show the code behind a result ("Why it happens: the code"). The code under test
+// changes (fixes pulled from GitHub), so a pointer into it can go out of date. That must
+// never stop a test: the verdict comes from running the app. An out-of-date pointer is
+// shown as such and recorded ("code drift") so the page and the release comparison can
+// list it as "test needs updating", separate from real failures.
+let drift = [];
+/** Forget recorded drift (start of a test). */
+export function driftStart() { drift = []; }
+/** The drift recorded since driftStart(), de-duplicated. */
+export function driftTake() { const seen = new Set(); const out = drift.filter((d) => { const k = d.file + '|' + d.what; if (seen.has(k)) return false; seen.add(k); return true; }); drift = []; return out; }
+const noteDrift = (file, what) => { drift.push({ file, what: String(what).slice(0, 200) }); };
+const readLines = (file) => {
+  try { return fs.readFileSync(path.join(REPO, file), 'utf8').split(/\r?\n/); } catch { return null; }
+};
+const moved = (file, says, why) => ({ file, from: 0, to: 0, says, moved: true, text: `(This code has changed since the test was written: ${why}. The result above still comes from running the app; only this excerpt is out of date.)` });
+
 /** Lines `from`..`to` (1-based, inclusive) of a repo file, for the "what the code does" panel. */
 export function codeAt(file, from, to, says = '') {
-  const abs = path.join(REPO, file);
-  const lines = fs.readFileSync(abs, 'utf8').split(/\r?\n/);
+  const lines = readLines(file);
+  if (!lines) { noteDrift(file, 'file not found'); return moved(file, says, `the file ${file} is not in this version`); }
+  if (!Number.isFinite(from) || !Number.isFinite(to) || from > lines.length) { noteDrift(file, `lines ${from}-${to} not found`); return moved(file, says, `lines ${from}–${to} are not in ${file}`); }
   const a = Math.max(1, from), b = Math.min(lines.length, to);
   return { file, from: a, to: b, says, text: lines.slice(a - 1, b).join('\n') };
 }
 
 /** Line numbers (1-based) in a repo file that match a regex, to find code without guessing numbers. */
 export function findLines(file, re) {
-  const lines = fs.readFileSync(path.join(REPO, file), 'utf8').split(/\r?\n/);
+  const lines = readLines(file);
+  if (!lines) { noteDrift(file, 'file not found'); return []; }
   const out = [];
   lines.forEach((l, i) => { if (re.test(l)) out.push(i + 1); });
   return out;
 }
+
+/**
+ * Excerpt around the first line matching `re`: `before` lines above, `after` below.
+ * If the line is gone (the code changed), returns an "out of date" excerpt instead of
+ * failing, and records the drift.
+ */
+export function snip(file, re, before, after, says = '') {
+  const lines = readLines(file);
+  if (!lines) { noteDrift(file, 'file not found'); return moved(file, says, `the file ${file} is not in this version`); }
+  const i = lines.findIndex((l) => re.test(l));
+  if (i < 0) { noteDrift(file, `no line matching ${re}`); return moved(file, says, `no line in ${file} matches ${re} any more`); }
+  return codeAt(file, i + 1 - before, i + 1 + after, says);
+}
+
+/** Read a repo file as text; '' (and drift recorded) if it is gone. */
+export function readCode(file) {
+  const lines = readLines(file);
+  if (!lines) { noteDrift(file, 'file not found'); return ''; }
+  return lines.join('\n');
+}
+/** Note that a code fact a test relies on was not found (for checks that read code text directly). */
+export function codeMissing(file, what) { noteDrift(file, what); }
 
 /** A workflow (automation) config from repo/base44/workflows, by its file name without .jsonc. */
 export function workflow(name) {
@@ -119,7 +160,7 @@ export function createKit(A, platform) {
   }
 
   return {
-    A, platform, svc, codeAt, findLines, workflow, ...RESULT,
+    A, platform, svc, codeAt, findLines, snip, readCode, codeMissing, workflow, ...RESULT,
     /** fn runs once, right before the next call into the app (null clears it). */
     setFirstCallHook(fn) { firstCallHook = fn; },
     hasFirstCallHook: () => Boolean(firstCallHook),
@@ -217,12 +258,15 @@ export async function runStage(stage, A, platform, { ids = null, resetAfter = tr
     const started = Date.now();
     t._aiMark = platform.aiLogMark(); // AI calls of this case only
     let r;
+    driftStart();
     try {
       r = await c.run(t);
       if (!r || !r.result) throw new Error('the test returned no result');
     } catch (err) {
       r = { result: 'Test error', observed: String(err?.stack || err).slice(0, 1500), steps: [], expected: '' };
     }
+    const codeDrift = driftTake();
+    if (codeDrift.length) r.codeDrift = codeDrift; // pointers into the app code that are out of date
     t.setFirstCallHook(null);
     platform.setAiHandler(null);
     const d = await A.since(m).catch(() => ({ emails: [], created: {} }));
