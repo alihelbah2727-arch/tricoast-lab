@@ -74,7 +74,7 @@ export async function codeStatus() {
     const refs = (await git(['for-each-ref', '--points-at', sha, '--format=%(refname:short)', `refs/remotes/${REMOTE}/`]).catch(() => '')).split('\n').filter(Boolean);
     pulled = refs[0] ? refs[0].replace(`${REMOTE}/`, '') : st.pulled || null;
   }
-  return { sha, short, subject, date, branch, pulled, label: branch || (pulled ? `${pulled} (from GitHub)` : `commit ${short}`), dirty, url: url || st.url || null, connected: Boolean(url), home: st.home || null };
+  return { sha, short, subject, date, branch, pulled, label: branch || (pulled ? `${pulled} (${/github.com/i.test(url || st.url || "") ? "from GitHub" : "pulled"})` : `commit ${short}`), dirty, url: url || st.url || null, connected: Boolean(url), home: st.home || null };
 }
 
 /** Save the GitHub address (adds or updates the "github" remote of repo/). */

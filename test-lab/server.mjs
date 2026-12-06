@@ -25,6 +25,7 @@ import { sonnetAnswer } from './lab/ai.mjs';
 import { attachFlow, storyIds } from './lab/flows/index.mjs';
 import { snapper, SNAP_DIR } from './lab/snapshots.mjs';
 import { codeStatus, setUrl, listBranches, switchCode, stopApp, startApp, queueAfterRestart, lastSwitch, RESTART_CODE } from './lab/code-source.mjs';
+import { startTestAll, testJob, listRuns, getRun, compareRuns } from './lab/releases.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const REPORTS = path.join(here, 'reports');
@@ -75,6 +76,9 @@ async function hunt({ withSonnet = false }) {
 const LATEST = path.join(here, 'results', 'latest.json');
 let latest = {};
 try { latest = JSON.parse(fs.readFileSync(LATEST, 'utf8')); } catch { /* none yet */ }
+// Results saved on 2026-12-05 put the code version in r.code, which is the code-snippet field:
+// move it to r.codeVersion.
+for (const r of Object.values(latest)) if (r?.code && r.code.sha && r.code.label && !r.code.says && !r.code.excerpts) { r.codeVersion ||= r.code; delete r.code; }
 // The app code this lab process runs (fixed until the lab restarts; switching code restarts it).
 let CODE = null;
 try { CODE = await codeStatus(); } catch { /* repo/ is not a git project */ }
@@ -84,7 +88,7 @@ function record(stageKey, results) {
   for (const r of results) {
     if (!r?.id) continue;
     r.at ||= at;
-    r.code ||= codeTag(); // which version of the app code this result came from
+    r.codeVersion = codeTag(); // which version of the app code this result came from (r.code is the code snippet)
     latest[stageKey === 'hunt' ? r.id : `${stageKey}:${r.id}`] = r;
   }
   fs.mkdirSync(path.dirname(LATEST), { recursive: true });
@@ -195,6 +199,14 @@ const server = http.createServer(async (req, res) => {
       return res.end(fs.readFileSync(file));
     }
     if (req.method === 'GET' && url.pathname === '/api/latest') return send(res, 200, latest);
+    // 📦 Releases: full runs per code version, and comparisons between two of them.
+    if (req.method === 'GET' && url.pathname === '/api/runs') return send(res, 200, { runs: listRuns(), job: testJob(), current: codeTag() });
+    if (req.method === 'GET' && url.pathname === '/api/runs/compare') {
+      const a = getRun(url.searchParams.get('a')), bb = getRun(url.searchParams.get('b'));
+      if (!a || !bb) return send(res, 404, { error: 'Run not found.' });
+      const { results: _ra, ...sa } = a, { results: _rb, ...sb } = bb;
+      return send(res, 200, { a: sa, b: sb, groups: compareRuns(a, bb) });
+    }
     if (req.method === 'GET' && url.pathname === '/api/notes') return send(res, 200, notes);
     if (req.method === 'GET' && url.pathname === '/api/glossary') return send(res, 200, readGlossary());
     // ---- Connection check for the header button: database (a real read), AI account, the app.
@@ -212,12 +224,24 @@ const server = http.createServer(async (req, res) => {
     }
     // ---- 📦 App code: which version of repo/ is tested; pull branches from GitHub (read-only)
     if (url.pathname.startsWith('/api/code')) {
+      if (req.method === 'GET' && url.pathname === '/api/code/test-all') return send(res, 200, { job: testJob() });
       if (req.method === 'GET' && url.pathname === '/api/code') return send(res, 200, { running: CODE, now: await codeStatus(), supervised: process.env.LAB_SUPERVISED === '1', last: lastSwitch() });
       const origin = req.headers.origin;
       if (req.method !== 'POST' || !/application\/json/i.test(req.headers['content-type'] || '') || (origin && origin !== `http://${HOST}:${PORT}` && origin !== `http://localhost:${PORT}`)) {
         return send(res, 403, { error: 'Not allowed.' });
       }
       const b = await readJson(req);
+      if (url.pathname === '/api/code/test-all') {
+        // ▶ Test this code: every test on the code in repo/, kept as a release record.
+        if (busy) throw Object.assign(new Error('Another run is in progress. Wait for it to finish.'), { status: 409 });
+        const stages = await stagesNow();
+        busy = true;
+        try {
+          const j = startTestAll({ stages, runStage, runHunt, A, platform, record, code: codeTag() ? { ...codeTag(), subject: CODE?.subject || '' } : null, publish: !CODE?.pulled || /^(https:\/\/github\.com\/|git@github\.com:)/i.test(CODE?.url || ''), leadCount: (ws) => LEAD_CATALOG.filter((c) => ws || !c.sonnet).length },
+            { withSonnet: Boolean(b.withSonnet) && sonnetAvailable(), onDone: () => { busy = false; } });
+          return send(res, 200, { job: j });
+        } catch (err) { busy = false; throw err; }
+      }
       if (url.pathname === '/api/code/url') return send(res, 200, { now: await setUrl(b.url) });
       if (url.pathname === '/api/code/branches') return send(res, 200, { branches: await listBranches() });
       if (url.pathname === '/api/code/switch') {
