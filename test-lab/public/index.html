@@ -1041,6 +1041,54 @@
   .mon-rows td { padding:7px 10px; }
   .mon-rows tr.fail td:nth-child(3) { color:var(--bad); font-weight:600; }
   .mon-more { display:flex; gap:10px; align-items:center; margin-top:10px; }
+  /* ---- Live monitor: full width, compact, details behind ⓘ ---- */
+  #monView { max-width:none; }
+  .iwrap { position:relative; display:inline-flex; vertical-align:middle; }
+  .ibtn { width:22px; height:22px; border-radius:50%; border:1px solid var(--line-2); background:var(--surface-2); color:var(--ink-2); font:italic 700 12.5px/1 Georgia, 'Times New Roman', serif; cursor:pointer; display:inline-grid; place-items:center; padding:0; flex:none; }
+  .ibtn:hover, .iwrap.open .ibtn { border-color:var(--mon); color:var(--mon); background:var(--mon-soft); }
+  .ipop { display:none; position:absolute; top:calc(100% + 8px); left:-8px; z-index:60; width:min(440px, 86vw); padding:12px 14px; border-radius:12px; background:var(--surface); border:1px solid var(--line-2); box-shadow:0 16px 44px rgba(0,0,0,.28); font-size:13px; line-height:1.55; color:var(--ink); font-weight:400; text-align:left; white-space:normal; }
+  .ipop.ipop-r { left:auto; right:-8px; }
+  .iwrap.open .ipop { display:block; }
+  .ipop > b { display:block; font-size:13.5px; margin-bottom:4px; }
+  .ipop p { margin:6px 0; }
+  .ipop .mon-steps { margin:8px 0; }
+  .ipop .mon-steps li { padding:6px 10px; }
+  .ipop .btn { margin-top:6px; }
+  .mon-bar { display:flex; align-items:center; gap:14px 22px; flex-wrap:wrap; padding:14px 20px; border-top:4px solid var(--mon); }
+  .mon-title { display:flex; align-items:center; gap:10px; margin-right:auto; }
+  .mon-title h1 { margin:0; font-size:20px; }
+  .mon-title .live-badge { margin:0; }
+  .mon-conn, .mon-bar .mon-ctl { display:flex; align-items:center; gap:8px; margin:0; }
+  .mon-bar .mon-ctl label { display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:var(--ink-2); }
+  .mon-bar .mon-ctl input[type=date] { width:auto; }
+  .mon-pill { display:inline-flex; align-items:center; gap:8px; padding:5px 12px; border-radius:999px; font-size:13px; font-weight:700; border:1px solid var(--line-2); background:var(--surface-2); color:var(--ink-2); }
+  .mon-pill i { width:9px; height:9px; border-radius:50%; background:var(--muted); }
+  .mon-pill.p-ok { color:var(--ok); border-color:var(--ok); background:var(--ok-soft); } .mon-pill.p-ok i { background:var(--ok); }
+  .mon-pill.p-bad { color:var(--bad); border-color:var(--bad); background:var(--bad-soft); } .mon-pill.p-bad i { background:var(--bad); }
+  .mon-pill.p-wait i { background:var(--warn); }
+  .mon-progress { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:14px; padding:10px 16px; border-radius:12px; background:var(--mon-soft); border:1px solid var(--mon); font-size:13.5px; }
+  .mon-progress .btn { margin-left:auto; }
+  #monView > .ai-msg { margin-top:14px; }
+  .mon-tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:14px; margin:18px 0; }
+  .mon-tile { display:flex; flex-direction:column; gap:2px; padding:14px 18px; border-radius:14px; background:var(--surface); border:1px solid var(--line); box-shadow:var(--shadow); }
+  .mon-tile b { font-size:28px; line-height:1.15; font-variant-numeric:tabular-nums; color:var(--ink); }
+  .mon-tile b small { font-size:15px; font-weight:600; color:var(--muted); }
+  .mon-tile b.mon-date { font-size:20px; }
+  .mon-tile span { font-size:13px; color:var(--muted); }
+  .mon-tile.t-bad { border-color:var(--bad); } .mon-tile.t-bad b { color:var(--bad); }
+  .mon-tile.t-ok b { color:var(--ok); }
+  .mon-tile.t-warn { border-color:var(--warn); } .mon-tile.t-warn b { color:var(--warn); }
+  .mon-card { padding:6px 10px 10px; }
+  .mon-empty { margin-top:18px; color:var(--muted); }
+  .mon-table th, .mon-table td { padding:12px 12px; }
+  .mon-cname { display:flex; align-items:center; gap:8px; }
+  .mon-cname b { font-size:14px; }
+  .mon-barh { width:220px; }
+  .mon-bar-pr { display:inline-block; vertical-align:middle; width:150px; height:8px; border-radius:99px; background:var(--bad-soft); overflow:hidden; }
+  .mon-bar-pr i { display:block; height:100%; background:var(--ok); }
+  .mon-pct { margin-left:8px; font-size:12.5px; color:var(--ink-2); font-variant-numeric:tabular-nums; }
+  .mon-act { text-align:right; white-space:nowrap; }
+  .mon-table .mon-detail > td { padding:14px 16px 18px !important; }
 </style>
 </head>
 <body>
@@ -2902,57 +2950,79 @@ document.addEventListener('click', (e) => { const g = e.target.closest('[data-go
 let mon = { last: null, status: null, poll: null, err: null };
 async function monLoad() { try { mon.status = await api('/api/live'); mon.err = null; } catch (e) { mon.err = e.message; } }
 function monStats(st) { return st ? `${st.requests} request${st.requests === 1 ? '' : 's'} · ${st.records_read ?? st.records ?? 0} ids read · ${st.kb ?? Math.round((st.bytes || 0) / 1024)} KB · ${st.seconds ?? Math.round((st.ms || 0) / 100) / 10} s${st.slowdowns || st.waits ? ` · Base44 asked to slow down ${st.slowdowns || st.waits}×` : ''}` : ''; }
+// ⓘ button: a small "i" that opens a pop-over with the details. `key` keeps it open across redraws.
+function info(key, html, { right = false, label = 'More information' } = {}) {
+  return `<span class="iwrap${mon.info === key ? ' open' : ''}" data-info-key="${esc(key)}"><button type="button" class="ibtn" aria-label="${esc(label)}" aria-expanded="${mon.info === key}">i</button><span class="ipop${right ? ' ipop-r' : ''}" role="note">${html}</span></span>`;
+}
 function renderMonitor() {
   const el = $('#monView'); if (!el) return;
   if (!mon.status) { el.innerHTML = '<div class="card pad">Loading…</div>'; monLoad().then(async () => { if (mon.status?.lastChecks) await monLoadRun(); if (mon.status?.job?.running) monTrack(); if (area === 'monitor') renderMonitor(); }); return; }
   const s = mon.status, j = s.job;
-  // The connection card shows the connection test only (not a checks run).
   const conn = j?.running && j.kind === 'connection' ? null : (j?.kind === 'connection' && j.result ? { ...j.result, at: j.finishedAt } : s.connection);
   // Saved check results not loaded yet (e.g. the Home page loaded the status first): load them now.
   if (s.lastChecks && (!mon.run || mon.run.at !== s.lastChecks.at) && !mon.loadingRun) { mon.loadingRun = true; monLoadRun().then(() => { mon.loadingRun = false; if (area === 'monitor') renderMonitor(); }); }
+  const running = j?.running, runningChecks = running && j.kind === 'checks', runningConn = running && j.kind === 'connection';
+  const run = mon.run;
+
+  // Connection pill + its details.
   const steps = (list) => `<ul class="mon-steps">${list.map((x) => `<li class="${x.ok ? 'ok' : 'bad'}"><span>${x.ok ? '✓' : '✕'}</span><div><b>${esc(x.title)}</b><div class="hint">${esc(x.detail || '')}</div></div></li>`).join('')}</ul>`;
-  let connBody;
-  if (!s.token) connBody = `<div class="ai-msg ai-bad">No access token found. Create a <b>Read-only</b> token for the Tri Coast OS app in Base44, and save it alone in <code>test-lab\\base44-token.local.txt</code> (this PC only; never uploaded).</div>`;
-  else if (j?.running && j.kind === 'connection') connBody = `<div class="rel-job"><b>${esc(j.step || 'Working')}…</b><span>${monStats(j.stats)}</span></div>${steps(j.steps || [])}<div class="ai-keyrow"><button class="btn" data-mon="stop">■ Stop</button></div>`;
-  else connBody = (conn ? `<p class="hint">Last tested ${esc(new Date(conn.at || j?.finishedAt || Date.now()).toLocaleString())} · ${monStats(conn.stats)}</p>${conn.error ? `<div class="ai-msg ai-bad">${esc(conn.error)}</div>` : ''}${steps(conn.steps || [])}` : '<p class="hint">Not tested yet.</p>')
-    + `<div class="ai-keyrow"><button class="btn primary" data-mon="connect">${conn ? 'Test again' : 'Test the connection'}</button><span class="hint">About 15 requests, one at a time. Reads counts and ids only.</span></div>`;
-  el.innerHTML = `
-    <div class="card pad area-head live-head"><span class="live-badge">LIVE · read-only</span><h1>🩺 Live monitor</h1><p>Read-only checks on the real Tri Coast system, to find real errors: backups, lead numbers, contract locks and payment schedules, roles, and whether the automations run. Only counts, dates and record IDs are shown: never names, emails, phones or addresses. Results stay on this PC.</p></div>
-    ${mon.err ? `<div class="ai-msg ai-bad">${esc(mon.err)}</div>` : ''}
-    <div class="tsteps">
-      <section class="tstep${conn?.ok ? ' done' : ''}"><div class="tstep-n mon-n">${conn?.ok ? '✓' : 1}</div><div class="tstep-b"><h3>Connection to the live app</h3>
-        <p class="hint">Token: ${s.token ? '<b>found</b> (test-lab\\base44-token.local.txt, never shown)' : '<b>missing</b>'} · App: <code>${esc(s.appId)}</code> · Gentle by design: one request at a time with pauses, and a cap per run.</p>
-        ${connBody}</div></section>
-      <section class="tstep"><div class="tstep-n mon-n">2</div><div class="tstep-b"><h3>Checks for real errors</h3>${renderChecks(s)}</div></section>
-    </div>`;
-}
-// The checks: controls, one summary row per check, and a pass/fail table of records per check.
-function renderChecks(s) {
-  const j = s.job, running = j?.running && j.kind === 'checks', run = mon.run;
-  const busyOther = j?.running && j.kind !== 'checks';
-  let h = `<p class="hint">${(s.checksList || []).length} checks: ${(s.checksList || []).map((c) => esc(c.title)).join(' · ')}. Reads only ids, dates, statuses and amounts, one request at a time.</p>
-    <div class="mon-ctl"><label>Only records from <input type="date" id="monSince" value="${esc(mon.since || '')}" ${running ? 'disabled' : ''}></label>
-    ${running ? '<button class="btn" data-mon="stop">■ Stop</button>' : `<button class="btn primary" data-mon="checks" ${!s.token || busyOther ? 'disabled' : ''}>▶ Run all checks</button>`}
-    <span class="hint">Leave the date empty to check everything (about 70 requests, around a minute). A date limits leads and payment schedules to records created from then.</span></div>`;
-  if (running) h += `<div class="rel-job"><b>${esc(j.step || 'Working')}…</b><span>${monStats(j.stats)}</span></div>`;
-  if (!run) return h + (s.lastChecks ? '<p class="hint">Loading the last results…</p>' : '<p class="hint">No checks run yet.</p>');
+  const pill = !s.token ? ['bad', 'No access token'] : runningConn ? ['wait', 'Testing the connection…'] : !conn ? ['wait', 'Connection not tested'] : conn.ok ? ['ok', 'Connected · read-only'] : ['bad', 'Connection problem'];
+  const connInfo = `<b>Connection to the live app</b>
+    <p>${s.token ? 'Access token found in <code>test-lab\\base44-token.local.txt</code> (this PC only, never shown, never uploaded).' : 'No access token. Create a <b>Read-only</b> token for the Tri Coast OS app in Base44 and save it alone in <code>test-lab\\base44-token.local.txt</code>.'}</p>
+    <p>App <code>${esc(s.appId)}</code>. Gentle by design: one request at a time with pauses, a cap per run, and it slows down when Base44 asks.</p>
+    ${conn ? `<p class="hint">Last tested ${esc(new Date(conn.at || Date.now()).toLocaleString())} · ${monStats(conn.stats)}</p>${conn.error ? `<div class="ai-msg ai-bad">${esc(conn.error)}</div>` : ''}${steps(conn.steps || [])}` : ''}
+    ${runningConn ? steps(j.steps || []) : `<button class="btn" data-mon="connect" ${!s.token || running ? 'disabled' : ''}>${conn ? 'Test the connection again' : 'Test the connection'}</button> <span class="hint">About 15 requests.</span>`}`;
+
+  const about = `<b>What this page does</b><p>Read-only checks on the real Tri Coast system, to find real errors: backups, lead numbers, payment schedules and totals, contract value locks, roles.</p><p>Only ids, dates, statuses, quote numbers and amounts are read: never names, emails, phones, addresses or notes. Results stay on this PC.</p><p class="hint">${(s.checksList || []).length} checks: ${(s.checksList || []).map((c) => esc(c.title)).join(' · ')}.</p>`;
+  const runInfo = `<b>Running the checks</b><p>Leave the date empty to check everything: about 70 requests, around a minute, one request at a time.</p><p>A date limits leads and payment schedules to records created from that date (quicker; sold quotes without a schedule are then not counted).</p>${run ? `<p class="hint">Last run ${esc(new Date(run.at).toLocaleString())}${run.since ? ` · records from ${esc(run.since)}` : ' · all records'} · ${monStats(run.stats)}${run.stopped ? ' · stopped early' : ''}</p>` : ''}`;
+
+  let h = `<div class="card mon-bar">
+    <div class="mon-title"><span class="live-badge">LIVE · read-only</span><h1>🩺 Live monitor</h1>${info('about', about)}</div>
+    <div class="mon-conn"><span class="mon-pill p-${pill[0]}"><i></i>${pill[1]}</span>${info('conn', connInfo, { right: true, label: 'Connection details' })}</div>
+    <div class="mon-ctl"><label>From <input type="date" id="monSince" value="${esc(mon.since || '')}" ${running ? 'disabled' : ''} title="Optional: only records created from this date"></label>
+      ${runningChecks ? '<button class="btn" data-mon="stop">■ Stop</button>' : `<button class="btn primary" data-mon="checks" ${!s.token || running ? 'disabled' : ''}>▶ Run all checks</button>`}${info('run', runInfo, { right: true, label: 'About running the checks' })}</div>
+  </div>`;
+  if (mon.err) h += `<div class="ai-msg ai-bad">${esc(mon.err)}</div>`;
+  if (running) h += `<div class="mon-progress"><b>${esc(j.step || 'Working')}…</b><span>${monStats(j.stats)}</span>${runningConn ? '<button class="btn" data-mon="stop">■ Stop</button>' : ''}</div>`;
+
+  if (!run) { el.innerHTML = h + `<div class="card pad mon-empty">${s.lastChecks ? 'Loading the last results…' : 'No checks run yet. Press <b>▶ Run all checks</b>.'}</div>`; return; }
+
+  // Summary tiles.
+  const checks = run.checks || [];
+  const failing = checks.filter((c) => c.status === 'fail').length, unknown = checks.filter((c) => c.status === 'error').length;
+  const problems = checks.reduce((n, c) => n + (c.failed || 0), 0), checked = checks.reduce((n, c) => n + (c.checked || 0), 0);
+  h += `<div class="mon-tiles">
+    <div class="mon-tile ${failing ? 't-bad' : 't-ok'}"><b>${failing}<small> of ${checks.length}</small></b><span>checks failing</span></div>
+    <div class="mon-tile ${problems ? 't-bad' : 't-ok'}"><b>${problems.toLocaleString()}</b><span>records with a problem</span></div>
+    <div class="mon-tile"><b>${checked.toLocaleString()}</b><span>records checked</span></div>
+    <div class="mon-tile ${unknown ? 't-warn' : ''}"><b>${unknown}</b><span>could not check</span></div>
+    <div class="mon-tile"><b class="mon-date">${esc(new Date(run.at).toLocaleDateString())}</b><span>last run · ${esc(new Date(run.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}${run.since ? ` · from ${esc(run.since)}` : ''}</span></div>
+  </div>`;
+
+  // The checks table.
   const st = { pass: ['✓', 'Pass', 'ok'], fail: ['✕', 'Fail', 'bad'], error: ['?', 'Could not check', 'warn'] };
-  h += `<p class="hint mon-when">Last run ${esc(new Date(run.at).toLocaleString())}${run.since ? ` · records from ${esc(run.since)}` : ' · all records'} · ${monStats(run.stats)}${run.stopped ? ' · <b>stopped early</b>' : ''}</p>
-    <div class="rel-tablewrap"><table class="rel-table mon-table"><thead><tr><th>Check</th><th>Result</th><th class="n">Checked</th><th class="n">Passed</th><th class="n">Failed</th><th>What it found</th><th></th></tr></thead><tbody>`;
-  for (const c of run.checks || []) {
+  h += `<div class="card mon-card"><div class="rel-tablewrap"><table class="rel-table mon-table"><thead><tr><th>Check</th><th>Result</th><th class="n">Checked</th><th class="n">Passed</th><th class="n">Failed</th><th class="mon-barh">Pass rate</th><th></th></tr></thead><tbody>`;
+  for (const c of checks) {
     const [ic, label, cls] = st[c.status] || st.error;
     const open = mon.open === c.id;
-    h += `<tr class="mon-row ${open ? 'open' : ''}"><td><b>${esc(c.title)}</b><div class="hint">${esc(c.finding || '')}${c.reads ? ' · ' + esc(c.reads) : ''}</div></td><td><span class="mon-res r-${cls}">${ic} ${label}</span></td><td class="n">${c.checked ?? '—'}</td><td class="n ok">${c.passed ?? '—'}</td><td class="n bad">${c.failed ?? '—'}</td><td class="mon-note">${esc(c.error || c.note || '')}</td><td>${c.rows?.length ? `<button class="btn" data-mon-open="${esc(c.id)}">${open ? 'Hide records' : 'Show records'}</button>` : ''}</td></tr>`;
+    const pct = c.checked ? Math.round((c.passed / c.checked) * 100) : null;
+    const cInfo = `<b>${esc(c.title)}</b>${c.error ? `<div class="ai-msg ai-bad">${esc(c.error)}</div>` : ''}${c.note ? `<p>${esc(c.note)}</p>` : ''}<p class="hint">Related: ${esc(c.finding || '—')}${c.reads ? ` · reads ${esc(c.reads)}` : ''}${c.requests != null ? ` · ${c.requests} request(s), ${Math.round((c.ms || 0) / 100) / 10} s` : ''}</p>`;
+    h += `<tr class="mon-row ${open ? 'open' : ''}">
+      <td><div class="mon-cname"><b>${esc(c.title)}</b>${info('c-' + c.id, cInfo, { label: 'About this check' })}</div></td>
+      <td><span class="mon-res r-${cls}">${ic} ${label}</span></td>
+      <td class="n">${c.checked?.toLocaleString() ?? '—'}</td><td class="n ok">${c.passed?.toLocaleString() ?? '—'}</td><td class="n bad">${c.failed?.toLocaleString() ?? '—'}</td>
+      <td>${pct === null ? '<span class="hint">—</span>' : `<div class="mon-bar-pr" title="${pct}% passed"><i style="width:${pct}%"></i></div><span class="mon-pct">${pct}%</span>`}</td>
+      <td class="mon-act">${c.rows?.length ? `<button class="btn" data-mon-open="${esc(c.id)}">${open ? 'Hide records' : 'Show records'}</button>` : ''}</td></tr>`;
     if (open) h += `<tr class="mon-detail"><td colspan="7">${renderCheckRows(c)}</td></tr>`;
   }
-  return h + '</tbody></table></div>';
+  el.innerHTML = h + '</tbody></table></div></div>';
 }
 function renderCheckRows(c) {
   const f = mon.filter || 'fail';
   const rows = c.rows.filter((r) => f === 'all' || r.result === f);
   const shown = rows.slice(0, mon.limit || 100);
   const btn = (k, label, n) => `<button class="rf ${f === k ? 'on' : ''}" data-mon-filter="${k}">${label} (${n})</button>`;
-  let h = `<div class="mon-filters">${btn('fail', '✕ Failed', c.failed)}${btn('pass', '✓ Passed', c.passed)}${btn('all', 'All', c.checked)}<span class="hint">Record IDs are Base44 ids. Open a record in the live app (look only) to see it.</span></div>`;
+  let h = `<div class="mon-filters">${btn('fail', '✕ Failed', c.failed)}${btn('pass', '✓ Passed', c.passed)}${btn('all', 'All', c.checked)}${info('rows-' + c.id, '<b>The records</b><p>One row per record this check looked at. The ID is the record id in Base44 (not personal).</p><p><b>Open in live ↗</b> opens it in the real app: look only. Change nothing there from here: fixes go through GitHub.</p>', { label: 'About these records' })}</div>`;
   if (!rows.length) return h + `<p class="hint">${f === 'fail' ? 'Nothing failed.' : 'No records.'}</p>`;
   h += `<div class="rel-tablewrap"><table class="rel-table mon-rows"><thead><tr><th>Record ID</th><th>Result</th><th>Why it failed</th>${c.cols.map(([, l]) => `<th>${esc(l)}</th>`).join('')}<th></th></tr></thead><tbody>`;
   h += shown.map((r) => `<tr class="${r.result}"><td><code title="${esc(r.id)}">…${esc(String(r.id).slice(-8))}</code></td><td><span class="mon-res r-${r.result === 'pass' ? 'ok' : 'bad'}">${r.result === 'pass' ? '✓ Pass' : '✕ Fail'}</span></td><td>${esc(r.why || '')}</td>${c.cols.map(([k]) => `<td>${esc(String(r[k] ?? ''))}</td>`).join('')}<td>${r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">Open in live ↗</a>` : ''}</td></tr>`).join('');
@@ -2973,6 +3043,13 @@ function monTrack() {
     }
   }, 1500);
 }
+// ⓘ pop-overs: one open at a time; clicking elsewhere or Esc closes it.
+document.addEventListener('click', (e) => {
+  const w = e.target.closest('.iwrap');
+  if (w && e.target.closest('.ibtn')) { const k = w.dataset.infoKey; mon.info = mon.info === k ? null : k; document.querySelectorAll('.iwrap').forEach((x) => { const on = x.dataset.infoKey === mon.info; x.classList.toggle('open', on); x.querySelector('.ibtn')?.setAttribute('aria-expanded', on); }); return; }
+  if (!w && mon.info) { mon.info = null; document.querySelectorAll('.iwrap.open').forEach((x) => x.classList.remove('open')); }
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && mon.info) { mon.info = null; document.querySelectorAll('.iwrap.open').forEach((x) => x.classList.remove('open')); } });
 document.addEventListener('click', async (e) => {
   const o = e.target.closest('[data-mon-open]');
   if (o) { mon.open = mon.open === o.dataset.monOpen ? null : o.dataset.monOpen; mon.filter = 'fail'; mon.limit = 100; renderMonitor(); return; }
