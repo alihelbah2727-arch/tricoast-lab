@@ -35,6 +35,7 @@ export const READS = {
   RoughMaterialRun: C(['status', 'started_at', 'completed_at', 'list_item_count']),
   MaterialOrder: C(['order_number', 'status', 'po_status', 'approval_status', 'approved_at', 'order_date', 'delivery_date', 'total_amount', 'final_order_sent_date', 'order_confirmation_received_date']),
   MaterialRequest: C(['quantity', 'status', 'needed_by_date', 'fulfilled_at']),
+  MaterialLineItem: C(['material_order_id', 'total_allowance']),
   WorkLog: C(['work_date', 'trade']),
   JobIssue: C(['trade', 'status', 'resolved_at']),
   CommissionDeduction: C(['amount', 'deduction_date']),
@@ -42,7 +43,7 @@ export const READS = {
   ContractorInvoice: C(['invoice_number', 'invoice_date', 'trade', 'total_amount', 'status']),
   EmailLog: C(['type', 'status', 'sent_at', 'delivered_at']),
 };
-const BY_QUOTE = ['QuoteVersion', 'QuoteSendSnapshot', 'QuoteView', 'QuoteActivityLog', 'CustomerSignatureLog', 'SignedContractUploadLog', 'ContractValueLock', 'QuoteReport', 'ScheduleTask', 'JobSchedulerAssignment', 'ScheduleRescheduleAlert', 'RoughMaterialRun', 'MaterialOrder', 'MaterialRequest', 'WorkLog', 'JobIssue', 'CommissionDeduction', 'SubcontractorPayout', 'ContractorInvoice', 'EmailLog'];
+const BY_QUOTE = ['QuoteVersion', 'QuoteSendSnapshot', 'QuoteView', 'QuoteActivityLog', 'CustomerSignatureLog', 'SignedContractUploadLog', 'ContractValueLock', 'QuoteReport', 'ScheduleTask', 'JobSchedulerAssignment', 'ScheduleRescheduleAlert', 'RoughMaterialRun', 'MaterialOrder', 'MaterialRequest', 'MaterialLineItem', 'WorkLog', 'JobIssue', 'CommissionDeduction', 'SubcontractorPayout', 'ContractorInvoice', 'EmailLog'];
 const BY_LEAD = ['LeadActivity', 'AICallQueue', 'AICallLog'];
 
 const day = (d) => (d ? String(d).slice(0, 10) : '');
@@ -74,10 +75,10 @@ export async function buildJobFlow(src, want, progress = () => {}) {
   if (lead) for (const e of BY_LEAD) R[e] = await src.find(e, 'lead_id', lead.id, READS[e]);
   const addons = quote ? (await src.find('Quote', 'parent_quote_id', quote.id, READS.Quote)) : [];
   const otherQuotes = lead ? (await src.find('Quote', 'lead_id', lead.id, READS.Quote)).filter((q) => q.id !== quote?.id && !q.parent_quote_id) : [];
-  if (quote) for (const e of BY_QUOTE) { R[e] = await src.find(e, 'quote_id', quote.id, READS[e]); progress(stageOf(e), { entity: e }); }
+  if (quote) for (const e of BY_QUOTE) { R[e] = await src.find(e, 'quote_id', quote.id, READS[e], e === 'QuoteActivityLog' ? { action: 'status_changed' } : undefined); progress(stageOf(e), { entity: e }); }
   if (lead?.lead_number) R.sameNumber = (await src.find('Lead', 'lead_number', lead.lead_number, ['id'])).length;
 
-  return assemble({ quote, lead, R, addons, otherQuotes });
+  return assemble({ quote, lead, R, addons, otherQuotes, capped: [...new Set(src.capped || [])] });
 }
 function stageOf(e) {
   return /Lead|AICall/.test(e) ? 'leads' : /QuoteVersion|SendSnapshot|QuoteView|ActivityLog/.test(e) ? 'quotes' : /Signature|SignedContract|ValueLock/.test(e) ? 'contract' : e === 'QuoteReport' ? 'payments'
@@ -85,7 +86,7 @@ function stageOf(e) {
 }
 
 // ------------------------------------------------------------------ turning records into stages, steps and problems
-function assemble({ quote: q, lead: l, R, addons, otherQuotes }) {
+function assemble({ quote: q, lead: l, R, addons, otherQuotes, capped = [] }) {
   const st = Object.fromEntries(STAGES.map(([k, name]) => [k, { key: k, name, steps: [], problems: 0 }]));
   const step = (k, s) => { st[k].steps.push(s); if (s.state === 'bad' || s.state === 'missing') st[k].problems += 1; return s; };
   const at = (rows) => rows.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
@@ -100,7 +101,7 @@ function assemble({ quote: q, lead: l, R, addons, otherQuotes }) {
     if (!l.lead_number) step('leads', { id: l.id, kind: 'Lead', title: 'No lead number', date: l.created_date, state: 'bad', problem: { text: 'The lead was saved without a lead number.', check: 'lead_numbers', test: 'H07 / D11' } });
     else if (R.sameNumber > 1) step('leads', { id: l.id, kind: 'Lead', title: `Lead number ${l.lead_number} is shared`, date: l.created_date, state: 'bad', problem: { text: `${R.sameNumber} leads have the same number.`, check: 'lead_numbers', test: 'H07' } });
     if (l.assigned_at) step('leads', { id: l.id, kind: 'Lead', title: 'Rep assigned', date: l.assigned_at, state: 'ok' });
-    for (const a of list('AICallQueue')) step('leads', { id: a.id, kind: 'AI call queue', title: `AI calling: ${a.status}`, date: a.scheduled_call_at || a.created_date, detail: `${a.attempts ?? 0} of ${a.max_attempts ?? '?'} attempts${a.last_outcome ? ` · last: ${a.last_outcome}` : ''}`, state: a.status === 'failed' ? 'bad' : a.status === 'calling' ? 'wait' : 'ok', problem: a.status === 'calling' ? { text: 'Still marked "calling".', check: 'ai_calls' } : undefined });
+    for (const a of list('AICallQueue')) step('leads', { id: a.id, kind: 'AI call queue', title: `AI calling: ${a.status}`, date: a.scheduled_call_at || a.created_date, detail: `${a.attempts ?? 0} of ${a.max_attempts ?? '?'} attempts${a.last_outcome ? ` · last: ${a.last_outcome}` : ''}`, state: a.status === 'failed' ? 'bad' : a.status === 'calling' ? 'wait' : 'ok', problem: a.status === 'calling' && Date.now() - Date.parse(a.last_contacted_at || a.scheduled_call_at || a.created_date) > 3600e3 ? { text: 'Still marked "calling" after more than an hour.', check: 'ai_calls' } : undefined });
     for (const c of at(list('AICallLog').map((c) => ({ ...c, date: c.created_date })))) {
       const stuck = c.call_status === 'ringing' && Date.now() - Date.parse(c.created_date) > 3600e3;
       step('leads', { id: c.id, kind: 'AI call', title: `AI call ${c.attempt_number ? '#' + c.attempt_number : ''}: ${c.call_status || '?'}`, date: c.created_date, detail: [c.qualification_outcome, num(c.duration_seconds) ? `${c.duration_seconds}s` : null].filter(Boolean).join(' · '), state: stuck ? 'bad' : c.call_status === 'failed' ? 'bad' : 'ok', problem: stuck ? { text: 'The call result never came back: still "ringing".', check: 'ai_calls' } : undefined });
@@ -108,11 +109,11 @@ function assemble({ quote: q, lead: l, R, addons, otherQuotes }) {
     for (const a of list('LeadActivity').filter((x) => x.type === 'status_change')) step('leads', { id: a.id, kind: 'Lead activity', title: `Lead status: ${a.old_status || '?'} → ${a.new_status || '?'}`, date: a.created_date, state: 'ok' });
     const calls = list('LeadActivity').filter((x) => x.type !== 'status_change');
     if (calls.length) step('leads', { id: calls[0].id, kind: 'Lead activity', title: `${calls.length} follow-up activit${calls.length === 1 ? 'y' : 'ies'} logged`, date: first(calls, (x) => x.created_date), detail: [...new Set(calls.map((x) => x.type))].join(', '), state: 'ok' });
-    if (l.site_visit_date) step('quotes', { id: l.id, kind: 'Lead', title: 'Site visit', date: l.site_visit_date, state: 'ok' });
+    if (l.site_visit_date) { const future = day(l.site_visit_date) > new Date().toISOString().slice(0, 10); step('quotes', { id: l.id, kind: 'Lead', title: future ? 'Site visit scheduled' : 'Site visit', date: l.site_visit_date, detail: future ? 'not happened yet' : 'the scheduled date (the app does not record the visit itself)', state: future ? 'wait' : 'ok' }); }
   } else step('leads', { title: 'a lead for this quote', state: 'missing', problem: { text: 'The quote is not linked to a lead.' } });
   if (otherQuotes.length) step('leads', { title: `${otherQuotes.length} other quote(s) for this lead`, detail: otherQuotes.map((x) => x.quote_number).join(', '), state: 'ok', ids: { quotes: otherQuotes.map((x) => ({ id: x.id, number: x.quote_number })) } });
 
-  if (!q) return finish(st, { lead: l, quote: null, addons });
+  if (!q) return finish(st, { lead: l, quote: null, addons, capped });
 
   // Site visit & Quote
   step('quotes', { id: q.id, kind: 'Quote', title: 'Quote created', date: q.created_date, detail: q.renovation_type || '', ids: { quote: q.quote_number }, state: 'ok' });
@@ -125,7 +126,7 @@ function assemble({ quote: q, lead: l, R, addons, otherQuotes }) {
 
   // Sold & Contract
   if (sold || soldDate) {
-    step('contract', { id: q.id, kind: 'Quote', title: 'Sold', date: soldDate || q.created_date, detail: money(num(q.manual_total_override) ?? num(q.total)), state: 'ok' });
+    step('contract', { id: q.id, kind: 'Quote', title: 'Sold', date: soldDate || null, detail: money(num(q.manual_total_override) ?? num(q.total)) + (soldDate ? '' : ' · sold date not recorded'), state: 'ok' });
     if (q.status === 'Cancelled') step('contract', { id: q.id, kind: 'Quote', title: 'Cancelled after the sale', date: q.cancelled_at || null, detail: [q.cancellation_reason_category && `reason: ${q.cancellation_reason_category}`, q.cancelled_at ? null : 'date not recorded'].filter(Boolean).join(' · '), state: 'stop' });
     const sigs = list('CustomerSignatureLog'), uploads = list('SignedContractUploadLog');
     if (q.rep_signature_date) step('contract', { id: q.id, kind: 'Quote', title: 'Rep signed', date: q.rep_signature_date, state: 'ok' });
@@ -133,52 +134,57 @@ function assemble({ quote: q, lead: l, R, addons, otherQuotes }) {
     for (const s of sigs) step('contract', { id: s.id, kind: 'Signature log', title: 'Customer signature logged', date: s.signed_at || s.customer_signature_date || s.created_date, state: 'ok' });
     for (const u of uploads) step('contract', { id: u.id, kind: 'Signed contract', title: `Signed contract uploaded${u.file_type ? ` (${u.file_type})` : ''}`, date: u.uploaded_date || u.created_date, state: 'ok' });
     if (!q.customer_signature_date && !sigs.length && !uploads.length && !q.signed_contract_uploaded_date) step('contract', { title: 'a signature', state: 'missing', problem: { text: 'Sold, but no customer e-signature and no uploaded signed contract were found.' } });
-    const signedDay = day(q.customer_signature_date) || first(sigs, (s) => day(s.signed_at || s.customer_signature_date)) || day(soldDate);
+    const signedDay = day(q.customer_signature_date) || first(sigs, (s) => day(s.signed_at || s.customer_signature_date)) || day(q.signed_contract_uploaded_date) || first(uploads, (u) => day(u.uploaded_date || u.created_date)) || day(soldDate);
     if (signedDay) step('contract', { title: 'Cooling-off period ends', date: addDays(signedDay, 10), detail: '10 days after signing', state: 'info' });
     const locks = at(list('ContractValueLock').map((x) => ({ ...x, date: x.locked_at || x.created_date })));
-    if (q.contract_value_lock_id) locks.sort((a, b) => (a.id === q.contract_value_lock_id ? -1 : b.id === q.contract_value_lock_id ? 1 : 0));
-    locks.forEach((k, i) => step('contract', { id: k.id, kind: 'Contract value lock', title: i === 0 ? `Contract value locked${q.contract_value_lock_id === k.id ? ' (the lock the quote uses)' : ''}` : `Extra contract value lock #${i + 1}`, date: k.date, detail: [k.locked_trigger && `by: ${k.locked_trigger}`, k.reconciliation_status === 'mismatch_review' ? `flagged: differs by ${money(num(k.mismatch_amount))}` : k.reconciliation_status].filter(Boolean).join(' · '), state: i > 0 || k.reconciliation_status === 'mismatch_review' ? 'bad' : 'ok',
-      problem: i > 0 ? { text: `${locks.length} locks for the same quote${i === 1 ? ` (${Math.round((Date.parse(k.date) - Date.parse(locks[0].date)) / 1000)} s after the first)` : ''}.`, check: 'locks', test: 'contract:C03' } : k.reconciliation_status === 'mismatch_review' ? { text: `The locked value differs from the quote by ${money(num(k.mismatch_amount))}.`, check: 'locks' } : undefined }));
-    if (!locks.length && day(soldDate || q.created_date) >= LOCKS_FROM) step('contract', { title: 'a contract value lock', state: 'missing', problem: { text: 'Sold after locks started (Oct 20), but no contract value lock was created.', check: 'locks', test: 'contract:C01' } });
+    const mainLock = locks.find((k) => k.id === q.contract_value_lock_id) || locks[0];
+    locks.forEach((k) => { const extra = k !== mainLock; const gap = Math.round((Date.parse(k.date) - Date.parse(mainLock.date)) / 1000); step('contract', { id: k.id, kind: 'Contract value lock', title: !extra ? `Contract value locked${q.contract_value_lock_id === k.id ? ' (the lock the quote uses)' : ''}` : 'Extra contract value lock', date: k.date, detail: [k.locked_trigger && `by: ${k.locked_trigger}`, num(k.revised_value) !== null ? `value ${money(num(k.revised_value))}` : '', k.reconciliation_status === 'mismatch_review' ? `held for review: ${money(num(k.mismatch_amount))} from a line-item recalculation` : k.reconciliation_status].filter(Boolean).join(' · '), state: extra || k.reconciliation_status === 'mismatch_review' ? 'bad' : 'ok',
+      problem: extra ? { text: `${locks.length} locks for the same quote (this one ${Math.abs(gap)} s ${gap < 0 ? 'before' : 'after'} the one in use).`, check: 'locks', test: 'contract:C03' } : k.reconciliation_status === 'mismatch_review' ? { text: `Held for review: the sale value differs from a line-item recalculation by ${money(num(k.mismatch_amount))}.`, check: 'locks' } : undefined }); });
+    if (!locks.length && soldDate && day(soldDate) >= LOCKS_FROM) step('contract', { title: 'a contract value lock', state: 'missing', problem: { text: 'Sold after locks started (Oct 20), but no contract value lock was created.', check: 'locks', test: 'contract:C01' } });
   } else step('contract', { title: `Not sold (status: ${q.status || '?'})`, state: q.status === 'Cancelled' ? 'skip' : 'none', date: q.cancelled_at || null, detail: q.cancellation_reason_category || '' });
 
   // Payments: the schedule, then P1, P2, P3 each with their status and commission
   const reps = list('QuoteReport');
   const total = num(q.manual_total_override) ?? num(q.total);
   if (!reps.length) { if (sold) step('payments', { title: 'a payment schedule', state: 'missing', problem: { text: 'Sold, but there is no payment schedule.', check: 'schedules' } }); }
-  // When each payment is due (the app's rule: P1 deposit at signing, P2 when work starts, P3 when the work is finished).
+  // When each payment is due by the CONTRACT's terms (contractUtils: deposit at signing, P2 when work starts, P3 on completion).
+  // The app itself has no due date: its Overdue Payments screen counts days from the site visit instead.
   // payment_N_date in the app is the date the payment was RECEIVED, not a due date.
   const tasks = list('ScheduleTask').filter((k) => k.start_date);
   const firstStart = (f) => tasks.filter(f).map((k) => day(k.start_date)).sort()[0] || null;
   const workStart = day(q.job_start_date) || firstStart((k) => /labou?r/i.test(k.trade || '')) || firstStart(() => true);
   const firstBooking = firstStart(() => true);
-  const workStartFrom = q.job_start_date ? `confirmed job start${firstBooking && firstBooking !== day(q.job_start_date) ? `; bookings start ${firstBooking}` : ''}` : workStart ? 'first booking' : null;
+  const workStartFrom = q.job_start_date ? `confirmed job start${firstBooking && firstBooking !== day(q.job_start_date) ? `; bookings start ${firstBooking}` : ''}` : workStart ? 'lab estimate: first booking' : null;
   const finished = tasks.length && tasks.every((k) => k.status === 'Completed') ? tasks.map((k) => day(k.end_date || k.start_date)).sort().pop() : null;
-  const signedAt = day(q.customer_signature_date) || day(soldDate);
+  const signedAt = day(q.customer_signature_date) || day(q.signed_contract_uploaded_date) || day(soldDate);
   const todayDay = new Date().toISOString().slice(0, 10);
   const daysLate = (d) => Math.round((Date.parse(todayDay) - Date.parse(d)) / 86400000);
   const dueOf = (n) => {
     const [d, why, until, note] = n === 1 ? [signedAt, 'at signing', 'at signing', ''] : n === 2 ? [workStart, 'when work starts', 'when work starts: no start date yet', ` (${workStartFrom})`] : [finished, 'when the work is finished', 'when the work is finished', ''];
-    if (!d) return { text: `due ${until}`, late: false };
+    if (!d) return { text: `contract terms: due ${until}`, late: false };
     const late = daysLate(d);
-    return late > 0 ? { text: `overdue ${late} day${late === 1 ? '' : 's'}: due ${why}, ${d}${note}`, late: true } : { text: `due ${why}: ${d}${note}`, late: false };
+    return late > 0 ? { text: `${late} day${late === 1 ? '' : 's'} past the contract terms: due ${why}, ${d}${note}`, late: true } : { text: `contract terms: due ${why}: ${d}${note}`, late: false };
   };
   reps.forEach((r, i) => {
     if (i > 0) { step('payments', { id: r.id, kind: 'Payment schedule', title: `Extra payment schedule #${i + 1}`, date: r.created_date, state: 'bad', problem: { text: `${reps.length} payment schedules for the same quote.`, check: 'schedules', test: 'D22' } }); return; }
     const parts = [1, 2, 3].map((n) => num(r[`payment_${n}_amount`]));
     const sum = Math.round(parts.reduce((a, b) => a + (b || 0), 0) * 100) / 100;
     const diff = total === null ? null : Math.round((sum - total) * 100) / 100;
-    const off = sold && diff !== null && sum !== 0 && Math.abs(diff) > 1;
-    step('payments', { id: r.id, kind: 'Payment schedule', title: 'Payment schedule created', date: r.created_date, detail: `P1 + P2 + P3 = ${money(sum)} · quote total ${money(total)}`, state: off ? 'bad' : 'ok', problem: off ? { text: `The payments ${diff > 0 ? 'exceed' : 'fall short of'} the quote total by ${money(Math.abs(diff))}.`, check: 'schedule_totals' } : sold && sum === 0 ? { text: 'No payment amounts entered.', check: 'schedule_totals' } : undefined });
+    // after the sale the agreed value is the lock in use: original + approved changes - credits (ContractValueLock.revised_value)
+    const lockInUse = list('ContractValueLock').find((x) => x.id === q.contract_value_lock_id);
+    const locked = lockInUse ? num(lockInUse.revised_value) : null;
+    const matchesLock = locked !== null && Math.abs(sum - locked) <= 1;
+    const off = sold && diff !== null && sum !== 0 && Math.abs(diff) > 1 && !matchesLock;
+    step('payments', { id: r.id, kind: 'Payment schedule', title: 'Payment schedule created', date: r.created_date, detail: `P1 + P2 + P3 = ${money(sum)} · quote total ${money(total)}${locked !== null ? ` · locked contract value ${money(locked)}` : ''}${matchesLock && Math.abs(diff) > 1 ? ' (matches the lock: the quote changed after the sale)' : ''}`, state: off ? 'bad' : 'ok', problem: off ? { text: `The payments ${diff > 0 ? 'exceed' : 'fall short of'} the quote total by ${money(Math.abs(diff))}${locked !== null ? ' and do not match the locked contract value' : ''}.`, check: 'schedule_totals' } : sold && sum === 0 && total > 0 ? { text: 'No payment amounts entered.', check: 'schedule_totals' } : undefined });
     for (const n of [1, 2, 3]) {
       const amt = parts[n - 1], ver = r[`payment_${n}_verified`], stat = r[`payment_${n}_status`], date = r[`payment_${n}_date`], re = r[`payment_${n}_reprocess_date`];
       const declinedOpen = stat === 'Declined' && !ver;
       const out = ver && n > 1 && !r[`payment_${n - 1}_verified`];
       step('payments', { id: r.id, kind: `Payment ${n}`, payment: n, title: `P${n} ${money(amt)}`, date: date || null,
-        detail: ver ? `verified${date ? ` · received ${day(date)}` : ''}` : stat === 'Declined' ? `declined${re ? ` · retry ${day(re)}` : ' · no retry set'}` : stat === 'Processed' ? 'processed, not verified' : cancelled ? 'job cancelled' : date ? `received ${day(date)}, not verified yet` : !sold ? 'not sold' : !amt ? 'no amount entered' : dueOf(n).text,
-        state: declinedOpen || out ? 'bad' : ver ? 'ok' : cancelled ? 'skip' : date || (sold && amt && dueOf(n).late) ? 'wait' : 'none',
+        detail: ver ? `verified${date ? ` · received ${day(date)}` : ''}` : stat === 'Declined' ? `declined${re ? ` · retry ${day(re)}` : ' · no retry set'}` : stat === 'Processed' ? 'processed, not verified' : cancelled ? (date ? `received ${day(date)}, not verified · job cancelled` : 'job cancelled') : date ? `received ${day(date)}, not verified yet` : !sold ? 'not sold' : !amt ? 'no amount entered' : dueOf(n).text,
+        state: declinedOpen || out ? 'bad' : ver ? 'ok' : cancelled ? (date ? 'wait' : 'skip') : date || (sold && amt && dueOf(n).late) ? 'wait' : 'none',
         problem: declinedOpen ? { text: `P${n} was declined${re ? '' : ' and no retry date is set'}.` } : out ? { text: `P${n} is verified but P${n - 1} is not.` } : undefined });
-      if (r[`commission_billed_${n}`] || num(r[`commission_paid_${n}`])) step('finance', { id: r.id, kind: `Commission ${n}`, title: `Commission on P${n}: ${num(r[`commission_paid_${n}`]) ? `paid ${money(num(r[`commission_paid_${n}`]))}` : 'billed'}`, date: r[`commission_billed_${n}_date`] || null, state: !ver ? 'bad' : 'ok', problem: !ver ? { text: `Commission on P${n} was billed before P${n} was verified.` } : undefined });
+      if (r[`commission_billed_${n}`] || num(r[`commission_paid_${n}`])) step('finance', { id: r.id, kind: `Commission ${n}`, title: `Commission on P${n}: ${num(r[`commission_paid_${n}`]) ? `paid ${money(num(r[`commission_paid_${n}`]))}` : 'billed'}`, date: r[`commission_billed_${n}_date`] || null, detail: r[`commission_billed_${n}`] ? `billed${r[`commission_billed_${n}_date`] ? ' ' + day(r[`commission_billed_${n}_date`]) : ''}` : 'paid (no billing recorded)', state: !ver ? 'bad' : 'ok', problem: !ver ? { text: `Commission on P${n} was ${r[`commission_billed_${n}`] ? 'billed' : 'paid'} before P${n} was verified.` } : undefined });
     }
     if (r.addon_payment_date) step('payments', { id: r.id, kind: 'Add-on payment', title: 'Add-on payment', date: r.addon_payment_date, detail: r.addon_payment_verified ? 'verified' : 'not verified', state: r.addon_payment_verified ? 'ok' : 'wait' });
   });
@@ -195,9 +201,13 @@ function assemble({ quote: q, lead: l, R, addons, otherQuotes }) {
   // Materials
   for (const m of list('RoughMaterialRun')) step('materials', { id: m.id, kind: 'Rough materials run', title: `Rough-materials advisor: ${m.status}`, date: m.started_at || m.created_date, detail: m.list_item_count ? `${m.list_item_count} items` : '', state: m.status === 'failed' ? 'bad' : 'ok' });
   for (const o of at(list('MaterialOrder').map((x) => ({ ...x, date: x.order_date || x.created_date })))) {
-    const zero = num(o.total_amount) === 0;
-    step('materials', { id: o.id, kind: 'Material order', title: `Material order ${o.order_number || ''}`.trim(), date: o.date, ids: { order: o.order_number || null }, detail: [o.po_status && `PO ${o.po_status}`, o.approval_status, money(num(o.total_amount))].filter(Boolean).join(' · '), state: zero ? 'bad' : o.po_status === 'Received' ? 'ok' : 'wait', problem: zero ? { text: 'The material order total is $0.', test: 'materials:M05' } : undefined });
-    if (o.delivery_date) step('materials', { id: o.id, kind: 'Delivery', title: 'Materials delivery', date: o.delivery_date, state: 'ok' });
+    const items = list('MaterialLineItem').filter((x) => x.material_order_id === o.id);
+    const itemsTotal = Math.round(items.reduce((a, x) => a + (num(x.total_allowance) || 0), 0) * 100) / 100;
+    const zero = !num(o.total_amount), rejected = o.approval_status === 'rejected';
+    // orders are created at $0 and filled later; the saved total is written when someone saves the order (MaterialOrderEdit)
+    const bad0 = zero && !rejected && itemsTotal > 0;
+    step('materials', { id: o.id, kind: 'Material order', title: `Material order ${o.order_number || ''}`.trim(), date: o.date, ids: { order: o.order_number || null }, detail: [o.po_status && `PO status ${o.po_status} (set by hand)`, o.approval_status, `saved total ${money(num(o.total_amount) ?? 0)}`, items.length ? `items ${money(itemsTotal)} (${items.length})` : 'no items yet'].filter(Boolean).join(' · '), state: bad0 ? 'bad' : rejected ? 'skip' : o.po_status === 'Received' ? 'ok' : 'wait', problem: bad0 ? { text: `The material order total is $0, but its items add up to ${money(itemsTotal)}.`, check: 'zero_orders', test: 'materials:M05' } : undefined });
+    if (o.delivery_date) { const got = o.po_status === 'Received'; step('materials', { id: o.id, kind: 'Delivery', title: got ? 'Materials received' : 'Delivery expected', date: o.delivery_date, detail: got ? '' : 'the expected delivery date', state: got ? 'ok' : 'wait' }); }
   }
   for (const r2 of list('MaterialRequest')) step('materials', { id: r2.id, kind: 'Material request', title: `Material request: ${r2.status}`, date: r2.created_date, state: r2.status === 'pending' ? 'wait' : 'ok' });
 
@@ -209,12 +219,14 @@ function assemble({ quote: q, lead: l, R, addons, otherQuotes }) {
   // Commission & Finance (commission per payment was added with the payments above)
   for (const d of list('CommissionDeduction')) step('finance', { id: d.id, kind: 'Commission deduction', title: `Commission deduction ${money(num(d.amount))}`, date: d.deduction_date || d.created_date, state: 'ok' });
   const p2v = reps[0]?.payment_2_verified;
-  for (const p of list('SubcontractorPayout')) step('finance', { id: p.id, kind: 'Subcontractor payout', title: `${p.trade || 'Trade'} paid ${money(num(p.payout_amount))}`, date: p.payout_date || p.created_date, state: p2v ? 'ok' : 'bad', problem: p2v ? undefined : { text: 'A subcontractor was paid while P2 is not verified.' } });
+  // getSubcontractorPayables: a job is payable once P2 is verified, or once it has a start date
+  const jobStart = [q, ...(addons || [])].map((x) => day(x.job_start_date)).filter(Boolean)[0] || '';
+  for (const p of list('SubcontractorPayout')) { const ready = p2v || jobStart; step('finance', { id: p.id, kind: 'Subcontractor payout', title: `${p.trade || 'Trade'} paid ${money(num(p.payout_amount))}`, date: p.payout_date || p.created_date, detail: p2v ? 'P2 verified' : jobStart ? `paid before P2 was verified; allowed by the app because the job has a start date (${jobStart}); business rule question 11 is open` : '', state: !ready ? 'bad' : p2v ? 'ok' : 'info', problem: ready ? undefined : { text: 'A subcontractor was paid before the job was ready to pay (P2 not verified, no job start date).', check: 'payout_early' } }); }
   for (const v of list('ContractorInvoice')) step('finance', { id: v.id, kind: 'Contractor invoice', title: `Invoice ${v.invoice_number || ''} (${v.trade || ''}): ${v.status}`, date: v.invoice_date || v.created_date, detail: money(num(v.total_amount)), state: v.status === 'rejected' ? 'bad' : 'ok' });
 
   // Emails: a small marker per type on the stage they belong to
   const mails = list('EmailLog');
-  const mailStage = (ty) => ({ quote: 'quotes', contract: 'contract', payment_verification: 'payments', scope: 'scheduling' }[ty] || 'quotes');
+  const mailStage = (ty) => ({ quote: 'quotes', contract: 'contract', payment_verification: 'payments', scope: 'scheduling', purchase_order: 'materials', material_request: 'materials', onboarding: 'leads', lead: 'leads' }[ty] || 'quotes');
   const byType = {};
   for (const e of mails) (byType[e.type || 'general'] ||= []).push(e);
   for (const [ty, es] of Object.entries(byType)) {
@@ -223,11 +235,11 @@ function assemble({ quote: q, lead: l, R, addons, otherQuotes }) {
   }
 
   if (cancelled) for (const a of addons || []) if (SOLD.has(a.status) && !a.is_deleted) step('contract', { id: a.id, kind: 'Add-on quote', title: `Add-on ${a.quote_number || ''} still ${a.status}`.trim(), date: a.sold_date || a.created_date, detail: money(num(a.manual_total_override) ?? num(a.total)), ids: { quote: a.quote_number || null }, state: 'bad', problem: { text: `The main job is cancelled, but add-on ${a.quote_number || ''} is still "${a.status}" (${money(num(a.manual_total_override) ?? num(a.total))}). Check whether it should be cancelled or refunded.` } });
-  if (q.is_deleted) step('after', { id: q.id, kind: 'Quote', title: 'Quote deleted', date: q.deleted_at, state: 'bad', problem: { text: 'This quote is deleted, but its records are still there.' } });
-  return finish(st, { lead: l, quote: q, addons });
+  if (q.is_deleted) step('after', { id: q.id, kind: 'Quote', title: 'Quote archived (deleted): can be restored', date: q.deleted_at, detail: 'the app keeps its records on purpose, so a restore brings everything back', state: 'stop' });
+  return finish(st, { lead: l, quote: q, addons, capped });
 }
 
-function finish(st, { lead, quote, addons }) {
+function finish(st, { lead, quote, addons, capped = [] }) {
   for (const s of Object.values(st)) for (const x of s.steps) if (x.problem) Object.assign(x.problem, kindOf(x.problem.text)); // kind + Test Lab tests
   const stages = STAGES.map(([k]) => {
     const s = st[k];
@@ -245,8 +257,8 @@ function finish(st, { lead, quote, addons }) {
     ids: { lead_id: lead?.id || null, lead_number: lead?.lead_number || null, quote_id: q?.id || null, quote_number: q?.quote_number || null },
     header: q ? { status: q.status, cancelled_at: q.cancelled_at || null, deleted: Boolean(q.is_deleted), total: num(q.manual_total_override) ?? num(q.total), sold_date: q.sold_date || null, type: q.parent_quote_id ? 'add-on' : 'main', renovation: q.renovation_type || lead?.renovation_type || '' } : { status: lead?.status || '?', renovation: lead?.renovation_type || '' },
     addons: (addons || []).map((a) => ({ id: a.id, number: a.quote_number, status: a.status, total: num(a.manual_total_override) ?? num(a.total), date: day(a.created_date) })),
-    stages, problems, reached,
-    summary: [q ? (q.status === 'Cancelled' ? `Cancelled${q.cancelled_at ? ` ${day(q.cancelled_at)}` : ''}${q.sold_date ? ` (sold ${day(q.sold_date)})` : ''}` : `${q.status || '?'}${q.sold_date ? ` ${day(q.sold_date)}` : ''}`) : `Lead ${lead?.status || ''}`, `${reached.length} of 9 stages reached`, problems.length ? `${problems.length} problem${problems.length === 1 ? '' : 's'}` : 'no problems found'].join(' · '),
+    stages, problems, reached, capped,
+    summary: [q ? (q.status === 'Cancelled' ? `Cancelled${q.cancelled_at ? ` ${day(q.cancelled_at)}` : ''}${q.sold_date ? ` (sold ${day(q.sold_date)})` : ''}` : `${q.status || '?'}${q.sold_date ? ` ${day(q.sold_date)}` : ''}`) : `Lead ${lead?.status || ''}`, `${reached.length} of 9 stages reached`, capped.length ? `only the first 500 records read of: ${capped.join(', ')}` : '', problems.length ? `${problems.length} problem${problems.length === 1 ? '' : 's'}` : 'no problems found'].filter(Boolean).join(' · '),
   };
 }
 
@@ -257,7 +269,7 @@ function finish(st, { lead, quote, addons }) {
 export const PROBLEM_KINDS = [
   { kind: 'lock_duplicate', re: /locks for the same quote/, name: 'Several contract value locks for one job', tests: [['contract:C03', 'same']] },
   { kind: 'lock_missing', re: /no contract value lock was created/, name: 'Sold without a contract value lock', tests: [['contract:C01', 'related'], ['contract:C03', 'related']] },
-  { kind: 'lock_mismatch', re: /locked value differs/, name: 'Contract value lock flagged as different', tests: [['contract:C02', 'related']] },
+  { kind: 'lock_mismatch', re: /line-item recalculation/, name: 'Contract value lock flagged as different', tests: [['contract:C02', 'related']] },
   { kind: 'addon_on_cancelled', re: /main job is cancelled, but add-on/, name: 'Add-on still sold on a cancelled job', tests: [['quotes:Q38', 'same'], ['materials:M18', 'related']] },
   { kind: 'zero_order', re: /material order total is \$0/, name: 'Material order saved at $0', tests: [['materials:M05', 'same']] },
   { kind: 'lead_number_shared', re: /leads have the same number/, name: 'Two leads with the same lead number', tests: [['H07', 'same'], ['H08', 'related']] },
@@ -267,8 +279,8 @@ export const PROBLEM_KINDS = [
   { kind: 'schedule_missing', re: /no payment schedule/, name: 'Sold without a payment schedule', tests: [] },
   { kind: 'booked_early', re: /Booked while the deposit/, name: 'Booked before the deposit was verified', tests: [['scheduling:S04', 'related'], ['payments:P08', 'related']] },
   { kind: 'call_stuck', re: /still "ringing"|Still marked "calling"/, name: 'AI call result never came back', tests: [['leads:V09', 'related'], ['leads:V01', 'related']] },
-  { kind: 'commission_early', re: /Commission on P\d was billed before/, name: 'Commission billed before the payment was verified', tests: [['finance:F04', 'related']] },
-  { kind: 'payout_early', re: /subcontractor was paid while P2/, name: 'Subcontractor paid before P2', tests: [['finance:F12', 'related']] },
+  { kind: 'commission_early', re: /Commission on P\d was (billed|paid) before/, name: 'Commission billed before the payment was verified', tests: [['finance:F04', 'related']] },
+  { kind: 'payout_early', re: /subcontractor was paid before the job was ready/, name: 'Subcontractor paid before the job was ready to pay', tests: [['finance:F12', 'related']] },
   { kind: 'payment_declined', re: /was declined/, name: 'Declined payment not retried', tests: [] },
   { kind: 'payment_order', re: /is verified but P\d is not/, name: 'Payments verified out of order', tests: [] },
   { kind: 'no_lead', re: /not linked to a lead/, name: 'Quote not linked to a lead', tests: [] },
@@ -285,10 +297,12 @@ function kindOf(text) {
 /** Live (read-only) source: one filtered read per record type. */
 export function liveSource(session) {
   return {
-    async find(entity, field, value, fields) {
+    capped: [],
+    async find(entity, field, value, fields, extra) {
       if (!value) return [];
       if ((field === 'id' || /_id$/.test(field)) && !/^[a-f0-9]{24}$/i.test(String(value))) return []; // not a real record id: nothing to find
-      const { items } = await session.all(entity, { fields, query: { [field]: value }, max: 500, pageSize: 200 });
+      const { items, capped } = await session.all(entity, { fields, query: { [field]: value, ...(extra || {}) }, max: 500, pageSize: 200 });
+      if (capped) this.capped.push(entity);
       return items;
     },
   };
@@ -296,11 +310,11 @@ export function liveSource(session) {
 /** The Test Lab's own database (fake data). */
 export function localSource(pool) {
   return {
-    async find(entity, field, value, fields) {
+    async find(entity, field, value, fields, extra) {
       if (!value) return [];
       const sql = field === 'id' ? "SELECT id, created_date, data FROM public.records WHERE entity = $1 AND id = $2" : "SELECT id, created_date, data FROM public.records WHERE entity = $1 AND data->>$3 = $2";
       const { rows } = await pool.query(sql, field === 'id' ? [entity, String(value)] : [entity, String(value), field]);
-      return rows.map((r) => Object.fromEntries(fields.map((f) => [f, f === 'id' ? r.id : f === 'created_date' ? (r.data.created_date || r.created_date?.toISOString?.() || r.created_date) : r.data[f]])));
+      return rows.filter((r) => !extra || Object.entries(extra).every(([k, v]) => r.data?.[k] === v)).map((r) => Object.fromEntries(fields.map((f) => [f, f === 'id' ? r.id : f === 'created_date' ? (r.data.created_date || r.created_date?.toISOString?.() || r.created_date) : r.data[f]])));
     },
   };
 }

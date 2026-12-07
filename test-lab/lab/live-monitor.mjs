@@ -101,7 +101,7 @@ export function startChecks({ since = '', ids = null } = {}) {
     } catch (err) { out.ok = false; out.error = err.message; out.checks = out.checks || []; }
     finally {
       out.stats = { requests: s.stats.requests, records_read: s.stats.records, kb: Math.round(s.stats.bytes / 1024), seconds: Math.round(s.stats.ms / 100) / 10, slowdowns: s.stats.waits };
-      out.summary = { checks: out.checks.length, failing: out.checks.filter((c) => c.status === 'fail').length, problems: out.checks.reduce((n, c) => n + (c.failed || 0), 0) };
+      out.summary = { checks: out.checks.length, failing: out.checks.filter((c) => c.status === 'fail').length, problems: out.checks.reduce((n, c) => n + (c.failed || 0), 0), notes: out.checks.reduce((n, c) => n + (c.info || 0), 0) };
       save('checks', out);
       job = { ...job, running: false, step: '', result: { ...out, checks: undefined }, finishedAt: new Date().toISOString() };
     }

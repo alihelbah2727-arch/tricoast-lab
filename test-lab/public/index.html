@@ -3059,7 +3059,7 @@ let perf = { data: null, busy: false, err: null, type: 'all', where: 'all', cmp:
 async function perfLoad() { try { perf.data = await api('/api/perf'); } catch (e) { perf.err = e.message; } }
 const PERF_TYPES = [
   ['partial', 'Sees only part', 'Reads the newest N records while live has more: the screen, email or report silently leaves the older ones out.'],
-  ['everything', 'Downloads everything', 'Reads every record of a big kind of data, with every field, each time.'],
+  ['everything', 'Downloads everything', 'Gives no limit, so it reads every record (up to the SDK\'s 5,000) of a big kind of data, with every field, each time.'],
   ['refresh', 'Repeated automatically', 'A large read that a screen repeats on a timer while it is open.'],
   ['large', 'Very large read', 'Asks for 2,000 or more records in one go: slow screens and heavy browser memory.'],
 ];
@@ -3069,7 +3069,7 @@ function renderPerf() {
   const d = perf.data, last = d.last, cur = d.current;
   const prev = last && (d.scans || []).find((x) => x.at < last.at && x.code?.sha !== last.code?.sha);
   if (last && prev && (!perf.cmp || perf.cmp.b !== last.id || perf.cmp.a !== prev.id)) { perf.cmp = { a: prev.id, b: last.id, loading: true }; api(`/api/perf/compare?a=${prev.id}&b=${last.id}`).then((r) => { perf.cmp = { a: prev.id, b: last.id, ...r }; if (area === 'perf') renderPerf(); }).catch(() => {}); }
-  const about = '<b>What this checks</b><p>It reads the app code that is loaded now (the repo folder: the code from GitHub you are testing) and finds every place it asks Base44 for data. Each one is measured against the number of records on live, from the Live monitor\'s last “Data on live” count.</p>' + PERF_TYPES.map(([, l, t]) => `<p><b>${l}:</b> ${t}</p>`).join('') + '<p class="hint">Only the code on this PC and the saved counts are used: nothing is sent anywhere and live is not contacted.</p>';
+  const about = '<b>What this checks</b><p>It reads the app code that is loaded now (the repo folder: the code from GitHub you are testing) and finds every place it asks Base44 for data. Each one is measured against the number of records on live, from the Live monitor\'s last “Data on live” count.</p>' + PERF_TYPES.map(([, l, t]) => `<p><b>${l}:</b> ${t}</p>`).join('') + '<p>Only reads of a whole kind of data are counted (list, or filter with no conditions). A read filtered to one job is left out. With no limit, the Base44 SDK reads up to 5,000 records.</p><p class="hint">Only the code on this PC and the saved counts are used: nothing is sent anywhere and live is not contacted.</p>';
   let h = `<div class="card pad area-head perf-head"><div class="perf-top"><h1>⚡ Performance</h1>${info('perf-about', about, { label: 'About Performance' })}
       <div class="perf-go"><span class="hint">Code: <b>${esc(cur?.label || '?')}</b> · <code>${esc(cur?.short || '')}</code></span><button class="btn primary" data-perf="scan" ${perf.busy ? 'disabled' : ''}>${perf.busy ? 'Scanning…' : last ? '↻ Scan again' : '▶ Scan this code'}</button></div></div>
     <p>How the app code reads data, measured against the size of the live data. Scan again after loading a fix to see what changed.</p></div>`;
@@ -3084,12 +3084,13 @@ function renderPerf() {
   if (!last.sizesAt) h += '<div class="ai-msg ai-bad">No live data sizes yet: run “Count all data” in the Live monitor so the scan can measure against them.</div>';
   if (perf.cmp && !perf.cmp.loading && prev) h += `<div class="card pad perf-cmp"><b>Compared with ${esc(prev.code?.label || '?')} · <code>${esc(prev.code?.short || '')}</code></b>: <span class="hc-ok">${perf.cmp.fixed.length} fixed</span> · <span class="hc-bad">${perf.cmp.added.length} new</span> · ${perf.cmp.same} unchanged${perf.cmp.fixed.length ? `<div class="hint">Fixed: ${perf.cmp.fixed.slice(0, 6).map((f) => esc(f.entity + ' ' + f.file.split('/').pop() + ':' + f.line)).join(', ')}${perf.cmp.fixed.length > 6 ? ' …' : ''}</div>` : ''}</div>`;
   const rank = { high: 0, medium: 1, low: 2 };
-  const rows = last.findings.filter((f) => (perf.type === 'all' || f.type === perf.type) && (perf.where === 'all' || (perf.where === 'backend' ? f.area !== 'screen' : f.area === 'screen')))
+  const auto = (f) => f.area === 'automatic' || f.area === 'shared' || f.area === 'backend';
+  const rows = last.findings.filter((f) => (perf.type === 'all' || f.type === perf.type) && (perf.where === 'all' || (perf.where === 'backend' ? auto(f) : !auto(f))))
     .sort((a, b) => rank[a.severity] - rank[b.severity] || (b.live || 0) - (a.live || 0));
   const n = (fn) => last.findings.filter(fn).length;
   const fb = (k, l, c, key) => `<button class="rf ${perf[key] === k ? 'on' : ''}" data-perf-${key}="${k}">${l} (${c})</button>`;
-  h += `<div class="card mon-card perf-card"><div class="mon-filters">${fb('all', 'All', last.findings.length, 'type')}${PERF_TYPES.map(([k, l]) => fb(k, l, n((f) => f.type === k), 'type')).join('')}<span class="perf-sep"></span>${fb('all', 'Everywhere', last.findings.length, 'where')}${fb('backend', 'Automatic (emails, reports, exports)', n((f) => f.area !== 'screen'), 'where')}${fb('screen', 'Screens', n((f) => f.area === 'screen'), 'where')}</div>
-    <div class="rel-tablewrap"><table class="rel-table mon-rows perf-table"><thead><tr><th>Priority</th><th>Problem</th><th>Data</th><th class="n">On live</th><th>What it means</th><th>Runs as</th><th>Where in the code</th></tr></thead><tbody>${rows.map((f) => `<tr><td><span class="perf-sev s-${f.severity}">${f.severity}</span></td><td>${esc((PERF_TYPES.find((t) => t[0] === f.type) || [, f.type])[1])}</td><td><code>${esc(f.entity)}</code></td><td class="n">${f.live === null ? '—' : f.live.toLocaleString()}</td><td>${esc(f.what)}${f.fields ? ' <span class="hint">(asks only for the fields it needs)</span>' : ''}</td><td>${f.area === 'screen' ? 'screen' : 'automatic'}</td><td><code title="${esc(f.call)}">${esc(f.file)}:${f.line}</code></td></tr>`).join('')}</tbody></table></div></div>`;
+  h += `<div class="card mon-card perf-card"><div class="mon-filters">${fb('all', 'All', last.findings.length, 'type')}${PERF_TYPES.map(([k, l]) => fb(k, l, n((f) => f.type === k), 'type')).join('')}<span class="perf-sep"></span>${fb('all', 'Everywhere', last.findings.length, 'where')}${fb('backend', 'Automatic (scheduled jobs, emails, exports)', n(auto), 'where')}${fb('screen', 'Started from a screen', n((f) => !auto(f)), 'where')}</div>
+    <div class="rel-tablewrap"><table class="rel-table mon-rows perf-table"><thead><tr><th>Priority</th><th>Problem</th><th>Data</th><th class="n">On live</th><th>What it means</th><th>Runs as</th><th>Where in the code</th></tr></thead><tbody>${rows.map((f) => `<tr><td><span class="perf-sev s-${f.severity}">${f.severity}</span></td><td>${esc((PERF_TYPES.find((t) => t[0] === f.type) || [, f.type])[1])}</td><td><code>${esc(f.entity)}</code></td><td class="n">${f.live === null ? '—' : f.live.toLocaleString()}</td><td>${esc(f.what)}${f.fields ? ' <span class="hint">(asks only for the fields it needs)</span>' : ''}</td><td>${{ screen: 'screen', 'backend-screen': 'backend, started from a screen', automatic: 'automatic', shared: 'shared backend code', backend: 'backend' }[f.area] || esc(f.area)}</td><td><code title="${esc(f.call)}">${esc(f.file)}:${f.line}</code></td></tr>`).join('')}</tbody></table></div></div>`;
   el.innerHTML = h;
 }
 document.addEventListener('click', async (e) => {
@@ -3184,19 +3185,19 @@ function renderMonitor() {
 
   // The checks table.
   const st = { pass: ['✓', 'Pass', 'ok'], fail: ['✕', 'Fail', 'bad'], error: ['?', 'Could not check', 'warn'] };
-  h += `<div class="card mon-card"><div class="rel-tablewrap"><table class="rel-table mon-table"><thead><tr><th>Check</th><th>Result</th><th class="n">Checked</th><th class="n">Passed</th><th class="n">Failed</th><th class="mon-barh">Pass rate</th><th></th></tr></thead><tbody>`;
+  h += `<div class="card mon-card"><div class="rel-tablewrap"><table class="rel-table mon-table"><thead><tr><th>Check</th><th>Result</th><th class="n">Checked</th><th class="n">Passed</th><th class="n">Failed</th><th class="n" title="Worth knowing, but the app does this on purpose">Notes</th><th class="mon-barh">No problem</th><th></th></tr></thead><tbody>`;
   for (const c of checks) {
     const [ic, label, cls] = st[c.status] || st.error;
     const open = mon.open === c.id;
-    const pct = c.checked ? Math.round((c.passed / c.checked) * 100) : null;
+    const pct = c.checked ? Math.round(((c.checked - (c.failed || 0)) / c.checked) * 100) : null;
     const cInfo = `<b>${esc(c.title)}</b>${c.error ? `<div class="ai-msg ai-bad">${esc(c.error)}</div>` : ''}${c.note ? `<p>${esc(c.note)}</p>` : ''}<p class="hint">Related: ${esc(c.finding || '—')}${c.reads ? ` · reads ${esc(c.reads)}` : ''}${c.requests != null ? ` · ${c.requests} request(s), ${Math.round((c.ms || 0) / 100) / 10} s` : ''}</p>`;
     h += `<tr class="mon-row ${open ? 'open' : ''}">
       <td><div class="mon-cname"><b>${esc(c.title)}</b>${info('c-' + c.id, cInfo, { label: 'About this check' })}</div></td>
       <td><span class="mon-res r-${cls}">${ic} ${label}</span></td>
-      <td class="n">${c.checked?.toLocaleString() ?? '—'}</td><td class="n ok">${c.passed?.toLocaleString() ?? '—'}</td><td class="n bad">${c.failed?.toLocaleString() ?? '—'}</td>
-      <td>${pct === null ? '<span class="hint">—</span>' : `<div class="mon-bar-pr" title="${pct}% passed"><i style="width:${pct}%"></i></div><span class="mon-pct">${pct}%</span>`}</td>
+      <td class="n">${c.checked?.toLocaleString() ?? '—'}</td><td class="n ok">${c.passed?.toLocaleString() ?? '—'}</td><td class="n bad">${c.failed?.toLocaleString() ?? '—'}</td><td class="n">${c.info ? c.info.toLocaleString() : c.checked != null ? '0' : '—'}</td>
+      <td>${pct === null ? '<span class="hint">—</span>' : `<div class="mon-bar-pr" title="${pct}% with no problem"><i style="width:${pct}%"></i></div><span class="mon-pct">${pct}%</span>`}</td>
       <td class="mon-act">${c.rows?.length ? `<button class="btn" data-mon-open="${esc(c.id)}">${open ? 'Hide records' : 'Show records'}</button>` : ''}</td></tr>`;
-    if (open) h += `<tr class="mon-detail"><td colspan="7">${renderCheckRows(c)}</td></tr>`;
+    if (open) h += `<tr class="mon-detail"><td colspan="8">${renderCheckRows(c)}</td></tr>`;
   }
   el.innerHTML = h + '</tbody></table></div></div>' + renderInventory(s);
 }
@@ -3280,11 +3281,11 @@ function renderCheckRows(c) {
   const rows = c.rows.filter((r) => f === 'all' || r.result === f);
   const shown = rows.slice(0, mon.limit || 100);
   const btn = (k, label, n) => `<button class="rf ${f === k ? 'on' : ''}" data-mon-filter="${k}">${label} (${n})</button>`;
-  let h = `<div class="mon-filters">${btn('fail', '✕ Failed', c.failed)}${btn('pass', '✓ Passed', c.passed)}${btn('all', 'All', c.checked)}${info('rows-' + c.id, '<b>The records</b><p>One row per record this check looked at. The ID is the record id in Base44 (not personal).</p><p><b>Open in live ↗</b> opens it in the real app: look only. Change nothing there from here: fixes go through GitHub.</p>', { label: 'About these records' })}</div>`;
+  let h = `<div class="mon-filters">${btn('fail', '✕ Failed', c.failed)}${c.info ? btn('info', 'ⓘ Notes', c.info) : ''}${btn('pass', '✓ Passed', c.passed)}${btn('all', 'All', c.checked)}${info('rows-' + c.id, '<b>The records</b><p>One row per record this check looked at. The ID is the record id in Base44 (not personal).</p><p><b>Open in live ↗</b> opens it in the real app: look only. Change nothing there from here: fixes go through GitHub.</p>', { label: 'About these records' })}</div>`;
   if (!rows.length) return h + `<p class="hint">${f === 'fail' ? 'Nothing failed.' : 'No records.'}</p>`;
-  h += `<div class="rel-tablewrap"><table class="rel-table mon-rows"><thead><tr><th>Record ID</th><th>Result</th><th>Job flow</th><th>Why it failed</th><th>Comments</th>${c.cols.map(([, l]) => `<th>${esc(l)}</th>`).join('')}<th></th></tr></thead><tbody>`;
+  h += `<div class="rel-tablewrap"><table class="rel-table mon-rows"><thead><tr><th>Record ID</th><th>Result</th><th>Job flow</th><th>Why</th><th>Comments</th>${c.cols.map(([, l]) => `<th>${esc(l)}</th>`).join('')}<th></th></tr></thead><tbody>`;
   if (!inotes.sum) notesLoadSum().then(() => { if (area === 'monitor') renderMonitor(); });
-  h += shown.map((r) => `<tr class="${r.result}"><td><code title="${esc(r.id)}">…${esc(String(r.id).slice(-8))}</code></td><td><span class="mon-res r-${r.result === 'pass' ? 'ok' : 'bad'}">${r.result === 'pass' ? '✓ Pass' : '✕ Fail'}</span></td><td>${flowWant(c, r) ? `<button class="btn fv-open" data-flow-open='${esc(JSON.stringify(flowWant(c, r)))}' title="The whole job, start to finish, as a flow chart">📜 Flow</button>` : '<span class="hint" title="This record is not part of a job (no lead or quote)">not a job</span>'}</td><td>${esc(r.why || '')}</td><td class="note-col">${rowNoteCell(c, r)}</td>${c.cols.map(([k]) => `<td>${esc(String(r[k] ?? ''))}</td>`).join('')}<td class="mon-links">${r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">Open in live ↗</a>` : ''}</td></tr>${inotes.open === 'rec:' + r.id ? rowNoteEditor(c, r) : ''}`).join('');
+  h += shown.map((r) => `<tr class="${r.result}"><td><code title="${esc(r.id)}">…${esc(String(r.id).slice(-8))}</code></td><td><span class="mon-res r-${r.result === 'pass' ? 'ok' : r.result === 'info' ? 'warn' : 'bad'}" ${r.result === 'info' ? 'title="Worth knowing, but the app does this on purpose: not counted as a problem"' : ''}>${r.result === 'pass' ? '✓ Pass' : r.result === 'info' ? 'ⓘ Note' : '✕ Fail'}</span></td><td>${flowWant(c, r) ? `<button class="btn fv-open" data-flow-open='${esc(JSON.stringify(flowWant(c, r)))}' title="The whole job, start to finish, as a flow chart">📜 Flow</button>` : '<span class="hint" title="This record is not part of a job (no lead or quote)">not a job</span>'}</td><td>${esc(r.why || '')}</td><td class="note-col">${rowNoteCell(c, r)}</td>${c.cols.map(([k]) => `<td>${esc(String(r[k] ?? ''))}</td>`).join('')}<td class="mon-links">${r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">Open in live ↗</a>` : ''}</td></tr>${inotes.open === 'rec:' + r.id ? rowNoteEditor(c, r) : ''}`).join('');
   h += '</tbody></table></div>';
   if (rows.length > shown.length) h += `<div class="mon-more"><button class="btn" data-mon-more>Show 100 more</button><span class="hint">${shown.length} of ${rows.length} shown</span></div>`;
   return h;
