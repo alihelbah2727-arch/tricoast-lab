@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { liveSession, tokenPresent, APP_ID } from './live.mjs';
+import { runChecks, CHECKS } from './live-checks.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const LIVE_DIR = path.resolve(HERE, '..', 'results', 'live');
@@ -29,7 +30,10 @@ export function lastOf(kind) {
     return f ? JSON.parse(fs.readFileSync(path.join(LIVE_DIR, f), 'utf8')) : null;
   } catch { return null; }
 }
-export function liveStatus() { return { token: tokenPresent(), appId: APP_ID, job: liveJob(), connection: lastOf('connection') }; }
+export function liveStatus() {
+  const c = lastOf('checks');
+  return { token: tokenPresent(), appId: APP_ID, job: liveJob(), connection: lastOf('connection'), checksList: CHECKS.map((x) => ({ id: x.id, title: x.title, reads: x.reads, since: x.since || '' })), lastChecks: c && { at: c.at, since: c.since, summary: c.summary, stats: c.stats } };
+}
 
 /** Connection test + measurements, in the background. Poll liveJob(). */
 export function startConnectionTest() {
@@ -80,5 +84,31 @@ export function startConnectionTest() {
   })();
   return liveJob();
 }
+/** Run the live checks (all, or `ids`), optionally only records from `since` (YYYY-MM-DD). */
+export function startChecks({ since = '', ids = null } = {}) {
+  if (job?.running) throw Object.assign(new Error('A live check is already running.'), { status: 409 });
+  if (since && !/^\d{4}-\d{2}-\d{2}$/.test(since)) throw Object.assign(new Error('The from date must look like 2026-01-31.'), { status: 400 });
+  const s = liveSession();
+  session = s;
+  job = { running: true, kind: 'checks', startedAt: new Date().toISOString(), step: 'Starting', steps: [], stats: s.stats, since };
+  (async () => {
+    const out = { since };
+    try {
+      out.checks = await runChecks(s, { since, ids, onStep: (t) => { job.step = t; } });
+      out.ok = out.checks.every((c) => c.status !== 'error');
+      if (s.stats.stopped) out.stopped = true;
+    } catch (err) { out.ok = false; out.error = err.message; out.checks = out.checks || []; }
+    finally {
+      out.stats = { requests: s.stats.requests, records_read: s.stats.records, kb: Math.round(s.stats.bytes / 1024), seconds: Math.round(s.stats.ms / 100) / 10, slowdowns: s.stats.waits };
+      out.summary = { checks: out.checks.length, failing: out.checks.filter((c) => c.status === 'fail').length, problems: out.checks.reduce((n, c) => n + (c.failed || 0), 0) };
+      save('checks', out);
+      job = { ...job, running: false, step: '', result: { ...out, checks: undefined }, finishedAt: new Date().toISOString() };
+    }
+  })();
+  return liveJob();
+}
+/** The latest saved checks run (with every row), or null. */
+export function lastChecks() { return lastOf('checks'); }
+
 /** Stop the run in progress after the current request. */
 export function stopLive() { if (job?.running && session) { session.stop(); job.step = 'Stopping…'; } }

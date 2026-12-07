@@ -26,7 +26,7 @@ import { attachFlow, storyIds } from './lab/flows/index.mjs';
 import { snapper, SNAP_DIR } from './lab/snapshots.mjs';
 import { codeStatus, setUrl, listBranches, switchCode, stopApp, startApp, queueAfterRestart, lastSwitch, RESTART_CODE } from './lab/code-source.mjs';
 import { startTestAll, testJob, listRuns, getRun, compareRuns } from './lab/releases.mjs';
-import { liveStatus, startConnectionTest, stopLive } from './lab/live-monitor.mjs';
+import { liveStatus, startConnectionTest, startChecks, lastChecks, stopLive } from './lab/live-monitor.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const REPORTS = path.join(here, 'reports');
@@ -226,12 +226,14 @@ const server = http.createServer(async (req, res) => {
     // ---- 🩺 Live monitor: read-only checks on the REAL system (lab/live.mjs enforces the rules)
     if (url.pathname.startsWith('/api/live')) {
       if (req.method === 'GET' && url.pathname === '/api/live') return send(res, 200, liveStatus());
+      if (req.method === 'GET' && url.pathname === '/api/live/checks/last') return send(res, 200, { run: lastChecks() });
       const origin = req.headers.origin;
       if (req.method !== 'POST' || !/application\/json/i.test(req.headers['content-type'] || '') || (origin && origin !== `http://${HOST}:${PORT}` && origin !== `http://localhost:${PORT}`)) {
         return send(res, 403, { error: 'Not allowed.' });
       }
-      await readJson(req);
+      const lb = await readJson(req);
       if (url.pathname === '/api/live/connect') return send(res, 200, { job: startConnectionTest() });
+      if (url.pathname === '/api/live/checks') return send(res, 200, { job: startChecks({ since: String(lb.since || ''), ids: Array.isArray(lb.ids) ? lb.ids : null }) });
       if (url.pathname === '/api/live/stop') { stopLive(); return send(res, 200, { job: liveStatus().job }); }
       return send(res, 404, { error: 'Unknown.' });
     }
