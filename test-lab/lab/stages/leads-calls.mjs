@@ -1433,5 +1433,50 @@ export default {
         });
       },
     },
+
+    // ------------------------------------------------------------------ V25
+    {
+      id: 'V25', area: 'AI phone calls', title: 'AI call results are sent back to an address the app no longer answers on',
+      plain: 'When the app starts an AI call it tells the phone service (Vapi) where to send the result of the call. That address is written into the code. In the reviewed code it is the old Base44 address (tricoast-os.base44.app), which does not answer any more since the app moved to tricoast-os.com.',
+      why: 'Call results (booked, not interested, Do Not Call, call summary) never come back to the app, so leads stay "calling" and Do Not Call requests are lost.',
+      see: 'AI Calling page: calls stay "calling" and never get a result; the call log has no transcript or summary.',
+      impact: 'Every AI call result is lost: customers who asked not to be called again can be called again, and qualified leads are not marked. Found on the Live monitor (L17/L18).',
+      reproduce: [
+        'Log in as admin and turn on automatic calling inside calling hours.',
+        'Queue an AI call for a New lead PAT EXAMPLE and let the 10-minute automation run.',
+        '(developer) Look at the call request sent to Vapi: the serverUrl field is the address results are sent to.',
+      ],
+      register: ['L17', 'L18'],
+      async run(t) {
+        return withVapi(t, async () => {
+          await settings(t, { automatic_calling_enabled: true, ...OPEN_HOURS });
+          const lead = await newLead(t, 'PAT EXAMPLE', '+1(555)010-0001');
+          await queueRow(t, lead);
+          const m = await t.mark();
+          const run = await t.callAsService('processAICallQueue', { max_per_run: 10 });
+          const d = await t.since(m);
+          const dials = vapiDials(d);
+          const url = dials.length ? String(bodyOf(dials[0]).assistantOverrides?.serverUrl || bodyOf(dials[0]).serverUrl || '') : '';
+          let host = '';
+          try { host = url ? new URL(url).host : ''; } catch { host = url; }
+          const dead = /base44\.app$/i.test(host);
+          return t.result({
+            result: !url ? t.INFO : dead ? t.YES : t.NO,
+            steps: [
+              'Automatic calling is on, inside calling hours; a call for the New lead PAT EXAMPLE is queued and due.',
+              'processAICallQueue is called (as the 10-minute automation would).',
+              'The serverUrl (assistantOverrides) in the call request sent to Vapi is read (the secret in it is not shown).',
+            ],
+            expected: 'Results are sent to the address the app answers on (tricoast-os.com).',
+            observed: dials.length
+              ? 'Call sent to Vapi. Results go to host "' + (host || 'none') + '" (path ' + (url ? new URL(url).pathname : 'none') + ').'
+              : 'No call was sent to Vapi (processor: ' + JSON.stringify(run.json) + '), so the address could not be checked.',
+            code: { says: 'The address results are sent to is written into the code as baseUrl.', excerpts: [snip(t, AIC, /const baseUrl = /, 1, 6, 'Where call results are sent')] },
+            where: AIC + ':' + lineNo(t, AIC, /const baseUrl = /),
+            related: 'Live System Log L17/L18 (old base44.app address).',
+          });
+        });
+      },
+    },
   ],
 };

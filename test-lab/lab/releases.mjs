@@ -54,7 +54,7 @@ export function startTestAll(ctx, { withSonnet = false, onDone = () => {} } = {}
       }
       job.runId = saveRun({ code: ctx.code, withSonnet, ms: Date.now() - started, results });
       // Keep the record on GitHub (tricoast-lab), unless the code came from somewhere other than GitHub.
-      if (ctx.publish === false) job.upload = 'kept on this PC only: this code did not come from GitHub';
+      if (ctx.publish === false) job.upload = 'kept on this PC only (not uploaded)';
       else { job.upload = 'uploading'; publishRun(job.runId).then((u) => { job.upload = u; }); }
     } catch (err) {
       job.error = String(err?.message || err).slice(0, 400);

@@ -160,14 +160,16 @@ export default {
           expected: 'All three refused with 401 and nothing saved. The good call saves the lead with province "Ontario", type "4 Piece Bathroom", lower-case email, full address, the appointment in the notes, a linked customer, and a lead number like the other leads.',
           observed: `Refusals: HTTP ${noKey.status} / ${badKey.status} / ${notSet.status}, intake logs saved: ${logsAfterRefusals}. Good call: HTTP ${ok.status}, answer ${JSON.stringify(ok.json)}. Lead: region "${lead?.region}", type "${lead?.renovation_type}", email "${lead?.email}", address "${lead?.address}", notes "${String(lead?.notes || '').replace(/\n/g, ' / ')}", customer linked: ${lead?.customer_id === cust?.id ? 'yes' : 'no'}, lead number "${lead?.lead_number ?? ''}". Intake log status ${log?.intake_status}, key hint stored "${log?.api_key_used}". Emails: ${fmtEmails(sent)}. In-app notifications for the rep: ${notes.length}.`,
           code: {
-            says: 'The key check and the field conversion work. The lead number comes from generateLeadNumber, called through functions.invoke, which returns the answer wrapped in "data"; the code reads numRes.lead_number (one level too high), so it is always empty.',
+            says: blankNumber
+              ? 'The key check and the field conversion work. The lead is saved without a lead number: the intake asks generateLeadNumber through functions.invoke, which wraps the answer in "data" (this code reads it one level too high) and refuses a call with no logged-in user.'
+              : 'The key check and the field conversion work, and the lead gets a lead number: this code numbers the lead itself (shared/leadNumber.ts) instead of invoking generateLeadNumber, which needs a logged-in user the intake does not have.',
             excerpts: [
               snip(t, HDI, /const validKey = Deno\.env\.get\('HD_API_KEY'\)/, 3, 5, 'API key check'),
-              snip(t, HDI, /GENERATE LEAD NUMBER/, 0, 7, 'Lead number read from the wrong level'),
+              snip(t, HDI, /GENERATE LEAD NUMBER/, 0, 7, blankNumber ? 'Lead number: left blank' : 'Lead number: set by the intake'),
             ],
           },
           table: { title: 'Lead saved from the API', columns: [['booking_id', 'Booking'], ['customer_name', 'Customer'], ['region', 'Region'], ['renovation_type', 'Type'], ['email', 'Email'], ['assigned_to_email', 'Rep'], ['lead_number', 'Lead #']], rows: lead ? [t.pick(lead, ['booking_id', 'customer_name', 'region', 'renovation_type', 'email', 'assigned_to_email', 'lead_number'])] : [], highlight: ['lead_number'] },
-          where: `${HDI}:${lineNo(t, HDI, /numRes\?\.lead_number/)}`,
+          where: `${HDI}:${lineNo(t, HDI, /GENERATE LEAD NUMBER/)}`,
           related: 'D11 (blank lead numbers). Key check and field mapping: No issue.',
         });
       },

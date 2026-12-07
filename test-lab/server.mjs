@@ -315,7 +315,7 @@ const server = http.createServer(async (req, res) => {
         const stages = await stagesNow();
         busy = true;
         try {
-          const j = startTestAll({ stages, runStage, runHunt, A, platform, record, code: codeTag() ? { ...codeTag(), subject: CODE?.subject || '' } : null, publish: !CODE?.pulled || /^(https:\/\/github\.com\/|git@github\.com:)/i.test(CODE?.url || ''), leadCount: (ws) => LEAD_CATALOG.filter((c) => ws || !c.sonnet).length },
+          const j = startTestAll({ stages, runStage, runHunt, A, platform, record, code: codeTag() ? { ...codeTag(), subject: CODE?.subject || '' } : null, publish: !b.keepLocal && (!CODE?.pulled || /^(https:\/\/github\.com\/|git@github\.com:)/i.test(CODE?.url || '')), leadCount: (ws) => LEAD_CATALOG.filter((c) => ws || !c.sonnet).length },
             { withSonnet: Boolean(b.withSonnet) && sonnetAvailable(), onDone: () => { busy = false; } });
           return send(res, 200, { job: j });
         } catch (err) { busy = false; throw err; }

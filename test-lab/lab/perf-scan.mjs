@@ -126,7 +126,13 @@ function functionAreas(srcFiles) {
 function pagingHelpers() {
   let kpiMax = 20000, kpiPage = 500;
   try { const t = fs.readFileSync(path.join(REPO, 'src', 'lib', 'kpiPaging.js'), 'utf8'); kpiMax = Number((t.match(/KPI_MAX_RECORDS\s*=\s*([\d_]+)/) || [, '20000'])[1].replace(/_/g, '')); kpiPage = Number((t.match(/KPI_PAGE_SIZE\s*=\s*([\d_]+)/) || [, '500'])[1].replace(/_/g, '')); } catch { /* defaults */ }
-  return { fetchCompleteRecords: { cap: kpiMax, page: kpiPage, refuses: true }, fetchAllRecords: { cap: kpiMax, page: kpiPage }, fetchAllQuotes: { cap: kpiMax, page: kpiPage, entity: 'Quote' } };
+  const out = { fetchCompleteRecords: { cap: kpiMax, page: kpiPage, refuses: true }, fetchAllRecords: { cap: kpiMax, page: kpiPage }, fetchAllQuotes: { cap: kpiMax, page: kpiPage, entity: 'Quote' } };
+  // backend helper base44/shared/readAll.ts (only in versions that have it)
+  try {
+    const t = fs.readFileSync(path.join(REPO, 'base44', 'shared', 'readAll.ts'), 'utf8');
+    out.readAll = { cap: Number((t.match(/READ_MAX\s*=\s*([\d_]+)/) || [, '20000'])[1].replace(/_/g, '')), page: Number((t.match(/READ_PAGE\s*=\s*([\d_]+)/) || [, '500'])[1].replace(/_/g, '')) };
+  } catch { /* not in this version */ }
+  return out;
 }
 
 /** Every whole-collection read: entities.X.list / filter calls, and the app's paging helpers. */
@@ -192,6 +198,17 @@ function readsInCode() {
       for (const c of text.matchAll(new RegExp(`\\b${d[1]}\\(\\s*(['"\`])(\\w+)\\1\\s*,`, 'g'))) {
         const args = splitArgs(argsAt(text, c.index + d[1].length + 1));
         calls.push({ entity: c[2], kind: d[1], helper: true, whole: wholeQuery(text, c.index, args[1] || ''), limit: pages * size, page: size, refuses: false, limitKind: 'helper', sort: ((args[2] || '').match(/^(['"`])([^'"`]*)\1$/) || [])[2] || null, file: rel, line: lineOf(c.index), area, refreshMs: refreshOf(text, c.index), fields: false });
+      }
+    }
+    // 4) backend paging helper (shared/readAll.ts, only in some versions): readAll(base44...entities.X, query, { fields, max })
+    if (HELPERS.readAll) {
+      const rre = /\breadAll\(\s*[\w.]*entities\.([A-Za-z]+)\s*,/g;
+      while ((m = rre.exec(text))) {
+        if (isComment(text, m.index)) continue;
+        const args = splitArgs(argsAt(text, m.index + 'readAll('.length));
+        const opts = args[2] || '';
+        const max = Number((opts.match(/max:\s*(\d[\d_]*)/) || [])[1]?.replace(/_/g, '') || HELPERS.readAll.cap);
+        calls.push({ entity: m[1], kind: 'readAll', helper: true, whole: args[1] === undefined ? 'yes' : wholeQuery(text, m.index, args[1]), limit: max, page: HELPERS.readAll.page, refuses: false, limitKind: 'helper', sort: (opts.match(/sort:\s*(['"`])([^'"`]*)\1/) || [])[2] || null, file: rel, line: lineOf(m.index), area, refreshMs: null, fields: /fields/.test(opts) });
       }
     }
   }
