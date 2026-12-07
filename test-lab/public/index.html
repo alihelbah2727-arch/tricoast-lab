@@ -2905,11 +2905,15 @@ function monStats(st) { return st ? `${st.requests} request${st.requests === 1 ?
 function renderMonitor() {
   const el = $('#monView'); if (!el) return;
   if (!mon.status) { el.innerHTML = '<div class="card pad">Loading…</div>'; monLoad().then(async () => { if (mon.status?.lastChecks) await monLoadRun(); if (mon.status?.job?.running) monTrack(); if (area === 'monitor') renderMonitor(); }); return; }
-  const s = mon.status, j = s.job, conn = j?.running ? null : (j?.result || s.connection);
+  const s = mon.status, j = s.job;
+  // The connection card shows the connection test only (not a checks run).
+  const conn = j?.running && j.kind === 'connection' ? null : (j?.kind === 'connection' && j.result ? { ...j.result, at: j.finishedAt } : s.connection);
+  // Saved check results not loaded yet (e.g. the Home page loaded the status first): load them now.
+  if (s.lastChecks && (!mon.run || mon.run.at !== s.lastChecks.at) && !mon.loadingRun) { mon.loadingRun = true; monLoadRun().then(() => { mon.loadingRun = false; if (area === 'monitor') renderMonitor(); }); }
   const steps = (list) => `<ul class="mon-steps">${list.map((x) => `<li class="${x.ok ? 'ok' : 'bad'}"><span>${x.ok ? '✓' : '✕'}</span><div><b>${esc(x.title)}</b><div class="hint">${esc(x.detail || '')}</div></div></li>`).join('')}</ul>`;
   let connBody;
   if (!s.token) connBody = `<div class="ai-msg ai-bad">No access token found. Create a <b>Read-only</b> token for the Tri Coast OS app in Base44, and save it alone in <code>test-lab\\base44-token.local.txt</code> (this PC only; never uploaded).</div>`;
-  else if (j?.running) connBody = `<div class="rel-job"><b>${esc(j.step || 'Working')}…</b><span>${monStats(j.stats)}</span></div>${steps(j.steps || [])}<div class="ai-keyrow"><button class="btn" data-mon="stop">■ Stop</button></div>`;
+  else if (j?.running && j.kind === 'connection') connBody = `<div class="rel-job"><b>${esc(j.step || 'Working')}…</b><span>${monStats(j.stats)}</span></div>${steps(j.steps || [])}<div class="ai-keyrow"><button class="btn" data-mon="stop">■ Stop</button></div>`;
   else connBody = (conn ? `<p class="hint">Last tested ${esc(new Date(conn.at || j?.finishedAt || Date.now()).toLocaleString())} · ${monStats(conn.stats)}</p>${conn.error ? `<div class="ai-msg ai-bad">${esc(conn.error)}</div>` : ''}${steps(conn.steps || [])}` : '<p class="hint">Not tested yet.</p>')
     + `<div class="ai-keyrow"><button class="btn primary" data-mon="connect">${conn ? 'Test again' : 'Test the connection'}</button><span class="hint">About 15 requests, one at a time. Reads counts and ids only.</span></div>`;
   el.innerHTML = `
