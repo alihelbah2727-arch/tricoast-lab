@@ -1157,7 +1157,9 @@
   .fv-pbox b { color:var(--bad); } .fv-pbox p { margin:6px 0; }
   .mon-find { display:flex; align-items:center; gap:6px; }
   .mon-find input { width:190px; }
-  .mon-links { white-space:nowrap; } .mon-links .fv-open { padding:3px 10px; margin-right:10px; font-size:12.5px; }
+  .mon-links { white-space:nowrap; }
+  .mon-rows .fv-open { padding:3px 12px; font-size:12.5px; font-weight:700; white-space:nowrap; border-color:var(--mon); color:var(--mon); background:var(--mon-soft); }
+  .mon-rows .fv-open:hover { filter:brightness(1.08); }
   @media (max-width: 1100px) { .fv-side { position:fixed; right:0; bottom:0; top:auto; width:100%; max-height:45vh; border-left:0; border-top:2px solid var(--mon); z-index:95; } }
 </style>
 </head>
@@ -3102,8 +3104,8 @@ function renderCheckRows(c) {
   const btn = (k, label, n) => `<button class="rf ${f === k ? 'on' : ''}" data-mon-filter="${k}">${label} (${n})</button>`;
   let h = `<div class="mon-filters">${btn('fail', '✕ Failed', c.failed)}${btn('pass', '✓ Passed', c.passed)}${btn('all', 'All', c.checked)}${info('rows-' + c.id, '<b>The records</b><p>One row per record this check looked at. The ID is the record id in Base44 (not personal).</p><p><b>Open in live ↗</b> opens it in the real app: look only. Change nothing there from here: fixes go through GitHub.</p>', { label: 'About these records' })}</div>`;
   if (!rows.length) return h + `<p class="hint">${f === 'fail' ? 'Nothing failed.' : 'No records.'}</p>`;
-  h += `<div class="rel-tablewrap"><table class="rel-table mon-rows"><thead><tr><th>Record ID</th><th>Result</th><th>Why it failed</th>${c.cols.map(([, l]) => `<th>${esc(l)}</th>`).join('')}<th></th></tr></thead><tbody>`;
-  h += shown.map((r) => `<tr class="${r.result}"><td><code title="${esc(r.id)}">…${esc(String(r.id).slice(-8))}</code></td><td><span class="mon-res r-${r.result === 'pass' ? 'ok' : 'bad'}">${r.result === 'pass' ? '✓ Pass' : '✕ Fail'}</span></td><td>${esc(r.why || '')}</td>${c.cols.map(([k]) => `<td>${esc(String(r[k] ?? ''))}</td>`).join('')}<td class="mon-links">${flowWant(c, r) ? `<button class="btn fv-open" data-flow-open='${esc(JSON.stringify(flowWant(c, r)))}' title="The whole job, start to finish, as a flow chart">📜 Flow</button>` : ''}${r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">Open in live ↗</a>` : ''}</td></tr>`).join('');
+  h += `<div class="rel-tablewrap"><table class="rel-table mon-rows"><thead><tr><th>Record ID</th><th>Result</th><th>Job flow</th><th>Why it failed</th>${c.cols.map(([, l]) => `<th>${esc(l)}</th>`).join('')}<th></th></tr></thead><tbody>`;
+  h += shown.map((r) => `<tr class="${r.result}"><td><code title="${esc(r.id)}">…${esc(String(r.id).slice(-8))}</code></td><td><span class="mon-res r-${r.result === 'pass' ? 'ok' : 'bad'}">${r.result === 'pass' ? '✓ Pass' : '✕ Fail'}</span></td><td>${flowWant(c, r) ? `<button class="btn fv-open" data-flow-open='${esc(JSON.stringify(flowWant(c, r)))}' title="The whole job, start to finish, as a flow chart">📜 Flow</button>` : '<span class="hint" title="This record is not part of a job (no lead or quote)">not a job</span>'}</td><td>${esc(r.why || '')}</td>${c.cols.map(([k]) => `<td>${esc(String(r[k] ?? ''))}</td>`).join('')}<td class="mon-links">${r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">Open in live ↗</a>` : ''}</td></tr>`).join('');
   h += '</tbody></table></div>';
   if (rows.length > shown.length) h += `<div class="mon-more"><button class="btn" data-mon-more>Show 100 more</button><span class="hint">${shown.length} of ${rows.length} shown</span></div>`;
   return h;
