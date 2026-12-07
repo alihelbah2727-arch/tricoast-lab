@@ -1,0 +1,42 @@
+{
+  "about": "Fixes on the app branch lab-fix-trial, for the undo-the-fix proof (lab/fix-proof.mjs). base = the code before the fixes. files = put back to base to undo the fix; tests = unit test files that should go red. A file shared by two fixes (e.g. Leads.jsx) undoes both while that fix is checked.",
+  "base": "fc30382",
+  "fixes": [
+    {
+      "id": "C03",
+      "title": "One contract value lock per quote, even when two runs race",
+      "files": ["base44/functions/lockContractValue/entry.ts", "base44/functions/reconcileContractValueLocks/entry.ts", "base44/functions/submitCustomerSignature/entry.ts"],
+      "tests": ["tests/coverage-backend/labFixTrial-functions.test.js", "tests/coverage-backend/money-a-payments-lock.test.js"]
+    },
+    {
+      "id": "L20",
+      "title": "The lock that counts is the one the quote points to (else the oldest)",
+      "files": ["base44/functions/correctContractValue/entry.ts", "base44/functions/enforceContractValueLock/entry.ts", "base44/functions/saveQuoteLineItems/entry.ts", "src/pages/QuoteBuilder.jsx"],
+      "tests": ["tests/coverage-backend/labFixTrial-functions.test.js", "tests/coverage-backend/money-a-payments-lock.test.js"]
+    },
+    {
+      "id": "M05",
+      "title": "A material order's saved total is written from its items",
+      "files": ["base44/functions/saveRoughMaterials/entry.ts", "base44/functions/generateRoughMaterialDelta/entry.ts"],
+      "tests": ["tests/coverage-backend/labFixTrial-functions.test.js", "tests/coverage-backend/integrity-scheduling.test.js"]
+    },
+    {
+      "id": "L19",
+      "title": "Every new lead gets a number (intakes, screens, backfill)",
+      "files": ["base44/functions/generateLeadNumber/entry.ts", "base44/functions/hdLeadIntake/entry.ts", "base44/functions/hdLeadCreate/entry.ts", "base44/functions/parseOutlookLeadEmail/entry.ts", "base44/shared/importMetaLead.js", "base44/functions/backfillLeadNumbers/entry.ts", "src/pages/Leads.jsx", "src/pages/Customers.jsx", "src/components/quote/NewQuoteDialog.jsx", "src/components/quote/CustomerSection.jsx", "src/components/leads/BulkImportDialog.jsx"],
+      "tests": ["tests/coverage-backend/labFixTrial-functions.test.js", "tests/coverage-backend/integrity-leads.test.js", "tests/coverage-backend/integrity-outlook.test.js"]
+    },
+    {
+      "id": "L27",
+      "title": "Reads that kept only the newest N records read them all",
+      "files": ["base44/functions/notifyPaymentMilestones/entry.ts", "base44/functions/dailySummaryEmail/entry.ts", "base44/functions/exportFinancialReportsToSharePoint/entry.ts", "base44/functions/importSharePointQuotations/entry.ts", "src/pages/OverduePayments.jsx", "src/pages/Reporting.jsx"],
+      "tests": ["tests/coverage-backend/labFixTrial-functions.test.js"]
+    },
+    {
+      "id": "L17",
+      "title": "The app's own links and the AI call results use tricoast-os.com, not the dead base44.app address",
+      "files": ["base44/functions/geocodeAddresses/entry.ts", "base44/functions/notifyAdminServiceCatalogSuggestion/entry.ts", "base44/functions/notifyConsultantPaymentVerified/entry.ts", "base44/functions/notifyLeadActivity/entry.ts", "base44/functions/notifyLeadNudge/entry.ts", "base44/functions/notifyLeadReassigned/entry.ts", "base44/functions/notifyNewLeadOrSoldQuote/entry.ts", "base44/functions/notifyProjectManagerAssigned/entry.ts", "base44/functions/notifyQABug/entry.ts", "base44/functions/notifyQATestAssignment/entry.ts", "base44/functions/notifyQATestUpdate/entry.ts", "base44/functions/notifyTaskAssigned/entry.ts", "base44/functions/notifyUpcomingTaskDue/entry.ts", "base44/functions/receiveVapiCallWebhook/entry.ts", "base44/functions/requestQuoteReactivation/entry.ts", "base44/functions/sendLeadCleanupReminder/entry.ts", "base44/functions/submitMaterialRequest/entry.ts", "base44/functions/updateMaterialRequestStatus/entry.ts", "base44/shared/aiCalling.ts", "base44/shared/meetingRsvp.ts", "base44/shared/nominatim.ts", "base44/shared/routeScheduling.ts", "base44/shared/userSignature.ts", "src/components/qa/QASettingsDialog.jsx", "src/components/settings/AICallingSettings.jsx"],
+      "tests": ["tests/coverage-backend/labFixTrial-functions.test.js", "tests/coverage-backend/ai-backup-calling-queue.test.js", "tests/coverage-logic/g1-aiCalling.test.js", "tests/coverage-logic/g2-meetings.test.js", "tests/coverage-logic/g2-misc.test.js"]
+    }
+  ]
+}

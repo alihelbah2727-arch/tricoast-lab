@@ -182,7 +182,7 @@ export const CHECKS = [
         else if (!q.parent_quote_id && hasChanges && near(locked)) { why = `matches the revised contract value ${money(locked)}, which includes add-ons and credits that have their own payments: they may be counted twice`; result = 'fail'; }
         else if (near(locked)) { why = `matches the locked contract value (${money(locked)}); the quote total changed after the sale`; result = 'info'; }
         else { why = `payments ${diff > 0 ? 'exceed' : 'fall short of'} the quote total by ${money(Math.abs(diff))}${locked !== null ? ` (and differ from the locked value ${money(locked)})` : ''}`; result = 'fail'; }
-        rows.push({ id: r.id, result, why, quote: q.quote_number || '—', type: q.parent_quote_id ? (total !== null && total < 0 ? 'credit' : 'add-on') : 'main', total: money(total), locked: locked === null ? '—' : money(locked), sum: set.length ? money(sum) : '—', diff: diff === null || !set.length || sum === 0 ? '—' : money(diff), link: quoteLink(q.id) });
+        rows.push({ id: r.id, result, why, when: day(r.created_date), quote: q.quote_number || '—', type: q.parent_quote_id ? (total !== null && total < 0 ? 'credit' : 'add-on') : 'main', total: money(total), locked: locked === null ? '—' : money(locked), sum: set.length ? money(sum) : '—', diff: diff === null || !set.length || sum === 0 ? '—' : money(diff), link: quoteLink(q.id) });
       }
       return { rows, note: `Sold, active quotes only, one payment schedule per quote (${copiesSkipped} extra cop${copiesSkipped === 1 ? 'y' : 'ies'} left to the schedules check). A difference of up to $1 counts as rounding. Main quotes are compared with their own value at the sale (the lock's revised value minus add-ons plus credits), because add-ons get their own payments.` + ' The app writes the 40/40/20 split once (autoPopulatePayments) and does not update it when the quote changes, so a schedule that matches the value at the sale is shown as a note.' };
     },
@@ -386,7 +386,7 @@ export const CHECKS = [
         const main = root(a);
         if (!main || main === a || main.status !== 'Cancelled') continue;
         const live = SOLD.has(a.status), t = qTotal(a), kind = t < 0 ? 'credit' : 'add-on';
-        rows.push({ id: a.id, result: live ? 'fail' : 'pass', why: live ? `main job cancelled, ${kind} still "${a.status}"` : '', addon: `${a.quote_number || '—'} (${kind})`, main: main.quote_number || '—', status: a.status || '—', total: money(t), link: quoteLink(a.id) });
+        rows.push({ id: a.id, result: live ? 'fail' : 'pass', why: live ? `main job cancelled, ${kind} still "${a.status}"` : '', when: day(a.sold_date || a.created_date), addon: `${a.quote_number || '—'} (${kind})`, main: main.quote_number || '—', status: a.status || '—', total: money(t), link: quoteLink(a.id) });
       }
       return { rows, note: 'One row per add-on or credit of a cancelled main job (add-ons of add-ons included). Test Lab Q38 reproduces this: cancelling a sold job leaves its add-ons sold. Whether an add-on may stay sold (for example one already paid in full) is an owner decision (business rule 12): until it is answered, review each row rather than treat it as an error.' };
     },

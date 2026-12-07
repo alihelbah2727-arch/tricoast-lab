@@ -1036,6 +1036,11 @@
   .mon-recent { display:inline-block; font-size:12px; font-weight:700; padding:1px 8px; border-radius:999px; white-space:nowrap; }
   .mon-recent.r-bad { color:var(--bad); background:var(--bad-soft); } .mon-recent.r-warn { color:var(--warn); background:var(--warn-soft); } .mon-recent.r-ok { color:var(--ok); background:var(--ok-soft); }
   .mon-hist { font-size:12px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .issue-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(420px, 1fr)); gap:12px; margin-top:10px; }
+  .issue-card { border:1px solid var(--line, #ddd); border-radius:10px; padding:10px 12px; font-size:13px; }
+  .issue-h { margin-bottom:6px; } .issue-h .mon-res { margin-left:6px; }
+  .issue-sec { display:grid; grid-template-columns:80px 1fr; gap:6px; padding:3px 0; border-top:1px dashed var(--line, #eee); }
+  .issue-sec > i { font-style:normal; color:var(--muted, #777); font-size:12px; }
   .mon-note { font-size:13px; color:var(--ink-2); max-width:440px; }
   .mon-row.open td { background:var(--surface-2); }
   .mon-detail > td { background:var(--surface-2); padding:12px 14px 16px !important; }
@@ -3203,8 +3208,56 @@ function renderMonitor() {
       <td class="mon-act">${c.rows?.length ? `<button class="btn" data-mon-open="${esc(c.id)}">${open ? 'Hide records' : 'Show records'}</button>` : ''}</td></tr>`;
     if (open) h += `<tr class="mon-detail"><td colspan="10">${renderCheckRows(c)}</td></tr>`;
   }
-  el.innerHTML = h + '</tbody></table></div></div>' + renderInventory(s);
+  el.innerHTML = h + '</tbody></table></div></div>' + renderIssueCards() + renderInventory(s);
 }
+
+// 🗂 Issue cards: per Live System Log issue, the live check, lab tests, fix, proof, unit tests, repair and decision
+let icards = { data: null, loading: false, proof: null, err: null };
+async function icardsLoad() {
+  icards.loading = true;
+  try { const [d, p] = await Promise.all([api('/api/issues'), api('/api/fix-proof')]); icards.data = d; icards.proof = p; icards.err = null; } catch (e) { icards.err = e.message; }
+  icards.loading = false;
+}
+function renderIssueCards() {
+  if (!icards.data && !icards.loading && !icards.err) icardsLoad().then(() => { if (area === 'monitor') renderMonitor(); });
+  const help = '<b>Issues</b><p>One card per issue of the Live System Log. It joins: the live check that measures it (and whether it is still happening), the Test Lab tests that reproduce it, the fix commits on the code now in the lab, the undo-the-fix proof (does a test go red when the fix is undone?), unit tests that name it, the repair plan and what still needs the owner.</p><p><b>🧷 Prove the fixes</b> undoes each fix in a throwaway copy of the code (never the code itself) and runs its tests: a fix is protected when at least one test goes red. A few minutes.</p>';
+  let h = `<div class="card mon-card mon-inv"><div class="mon-inv-h"><h2>🗂 Issues</h2>${info('issues', help, { label: 'About the issue cards' })}<span class="mon-inv-go">`;
+  const pj = icards.proof?.job;
+  h += pj?.running ? `<span class="hint">${esc(pj.step)} (${pj.done}/${pj.total})…</span>` : `<button class="btn" data-issues="proof" title="Undo each fix in a throwaway copy of the code and check a test goes red">🧷 Prove the fixes</button>`;
+  h += `<button class="btn" data-issues="reload">↻</button></span></div>`;
+  if (icards.err) return h + `<div class="ai-msg ai-bad">${esc(icards.err)}</div></div>`;
+  const d = icards.data;
+  if (!d) return h + '<p class="hint">Loading…</p></div>';
+  const lp = icards.proof?.last;
+  h += `<p class="hint">Code in the lab: ${esc(d.code.branch)} ${esc(d.code.head)} · live checks of ${d.liveAt ? esc(new Date(d.liveAt).toLocaleString()) : '—'}${lp ? ` · fixes proved ${esc(new Date(lp.at).toLocaleString())}${lp.head && lp.head.slice(0, 7) !== d.code.head ? ' (on other code: prove again)' : ''}` : ' · fixes not proved yet'}</p><div class="issue-grid">`;
+  const stCls = (s) => /protected/.test(s) ? 'ok' : /decision/.test(s) ? 'warn' : /fixed/.test(s) ? 'warn' : 'bad';
+  for (const c of d.cards) {
+    const live = c.live.checks.length ? c.live.checks.map((k) => k.missing ? `<div class="hint">${esc(k.id)}: not run</div>` : `<div><b>${esc(k.title)}</b>: ${k.status === 'error' ? 'could not check' : `${(k.failed ?? 0).toLocaleString()} problem(s)`}${k.recent && k.failed ? ` · ${k.recent.last7} this week, ${k.recent.last30} in 30 days` : ''}${k.history?.length > 1 ? ` · earlier: ${k.history.slice(-4).map((x) => x ?? '—').join(' → ')}` : ''}</div>`).join('') : '<div class="hint">No live check measures this.</div>';
+    const tests = c.lab.tests.length ? c.lab.tests.map((t) => `<span class="inv-tag" title="${esc(t.title)}">${esc(t.key)}: ${esc(t.result)}</span>`).join(' ') + (c.lab.ofThisCode ? '' : ' <span class="hint">(run of other code)</span>') : '<span class="hint">none</span>';
+    const fix = c.fix.id ? (c.fix.commits.length ? `${c.fix.commits.length} commit(s) on ${esc(c.fix.branch)}: ${c.fix.commits.slice(0, 3).map((x) => `<code title="${esc(x.s)}">${esc(x.h)}</code>`).join(' ')}` : 'not in the code now in the lab') + (c.fix.proof ? ` · proof: <b>${esc(c.fix.proof.verdict)}</b> (${c.fix.proof.red} test(s) red when undone)${c.fix.proof.ofThisCode ? '' : ' <span class="hint">on other code</span>'}` : '') : '<span class="hint">no fix yet</span>';
+    h += `<div class="issue-card"><div class="issue-h"><b>${esc(c.id)}</b> ${esc(c.title)} <span class="mon-res r-${stCls(c.stage)}">${esc(c.stage)}</span></div>
+      <div class="issue-sec"><i>Live</i>${live}</div>
+      <div class="issue-sec"><i>Test Lab</i>${tests}</div>
+      <div class="issue-sec"><i>Fix</i>${fix}</div>
+      <div class="issue-sec"><i>Unit tests</i>${c.unit.passing || c.unit.open ? `${c.unit.passing} checking it${c.unit.open ? `, ${c.unit.open} known bug(s) still open` : ''}` : '<span class="hint">none name it</span>'}</div>
+      <div class="issue-sec"><i>Repair</i>${esc(c.repair || '—')}${c.live.checks.some((k) => k.repairLines) ? ` <span class="hint">(🛠 plan on the check: ${c.live.checks.reduce((n, k) => n + (k.repairLines || 0), 0)} line(s))</span>` : ''}</div>
+      ${c.decision ? `<div class="issue-sec"><i>Owner</i>${esc(c.decision)}</div>` : ''}</div>`;
+  }
+  return h + '</div></div>';
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-issues]'); if (!b) return;
+  if (b.dataset.issues === 'reload') { icards.data = null; icards.err = null; renderMonitor(); return; }
+  if (b.dataset.issues === 'proof') {
+    try { icards.proof = { ...(icards.proof || {}), job: (await api('/api/fix-proof/run', {})).job }; } catch (err) { icards.err = err.message; }
+    renderMonitor();
+    const t = setInterval(async () => {
+      try { icards.proof = await api('/api/fix-proof'); } catch { /* keep trying */ }
+      if (!icards.proof?.job?.running) { clearInterval(t); await icardsLoad(); }
+      if (area === 'monitor') renderMonitor();
+    }, 4000);
+  }
+});
 
 // "Still happening?": failed records by age (recent = still going on; only old = needs a one-off repair).
 function monRecent(c) {

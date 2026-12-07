@@ -29,6 +29,7 @@ import { startTestAll, testJob, listRuns, getRun, compareRuns } from './lab/rele
 import { scanCode, saveScan, listScans, getScan, compareScans } from './lab/perf-scan.mjs';
 import { fixList, proofJob, lastProof, startProof } from './lab/fix-proof.mjs';
 import { repairPlan, repairCounts, planCsv } from './lab/repair-plan.mjs';
+import { issueCards } from './lab/issues.mjs';
 import { notesSummary, getThread, jobThreads, addEntry, deleteEntry } from './lab/notes.mjs';
 import { liveStatus, startConnectionTest, startChecks, lastChecks, stopLive, startFlow, savedFlow, startInventory, lastInventory } from './lab/live-monitor.mjs';
 
@@ -245,6 +246,8 @@ const server = http.createServer(async (req, res) => {
       } catch (e) { return send(res, e.status || 500, { error: e.message }); }
     }
     // ---- ⚡ Performance: how the app code reads data, measured against live data sizes (code on this PC only)
+    // ---- 🗂 Issue cards (live check + lab tests + fix + proof + unit tests + repair, per issue; nothing contacts live)
+    if (req.method === 'GET' && url.pathname === '/api/issues') return send(res, 200, await issueCards());
     // ---- 🧷 "Undo the fix" proof: does a test go red when a fix is undone? (throwaway copy of repo/, never repo/ itself)
     if (url.pathname.startsWith('/api/fix-proof')) {
       if (req.method === 'GET' && url.pathname === '/api/fix-proof') return send(res, 200, { list: fixList(), job: proofJob(), last: lastProof() });

@@ -43,7 +43,10 @@ const PLANS = {
       list.sort((a, b) => String(a.created).localeCompare(String(b.created)));
       list.slice(1).forEach((r) => { next += 1; lines.push({ id: r.id, link: r.link, change: `duplicate number ${n}: the oldest lead (${list[0].created}) keeps it`, before: n, after: String(next), how: HOW.renumber }); });
     }
-    return { summary: `${missing.length} lead(s) get a number (from ${max + 1}, oldest first, as backfillLeadNumbers does); ${lines.length - missing.length} lead(s) with a shared number get a new one.`, decisions: c.since ? ['This run used a from date, so the highest existing number may be higher than shown: rerun the checks without a from date first.'] : [], lines };
+    const decisions = [];
+    if (c.since) decisions.push('This run used a from date, so the highest existing number may be higher than shown: rerun the checks without a from date first.');
+    if (max >= 1e8) decisions.push(`Numbers continue from the highest on record (${max.toLocaleString()}, a 9-digit number). Whether lead numbers should look like that is an owner decision (H08); backfillLeadNumbers continues from the highest whatever it is.`);
+    return { summary: `${missing.length} lead(s) get a number (from ${max + 1}, oldest first, as backfillLeadNumbers does); ${lines.length - missing.length} lead(s) with a shared number get a new one.`, decisions, lines };
   },
   schedules(c) {
     const lines = [], decisions = [];
