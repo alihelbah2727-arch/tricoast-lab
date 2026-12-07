@@ -26,7 +26,7 @@ import { attachFlow, storyIds } from './lab/flows/index.mjs';
 import { snapper, SNAP_DIR } from './lab/snapshots.mjs';
 import { codeStatus, setUrl, listBranches, switchCode, stopApp, startApp, queueAfterRestart, lastSwitch, RESTART_CODE } from './lab/code-source.mjs';
 import { startTestAll, testJob, listRuns, getRun, compareRuns } from './lab/releases.mjs';
-import { liveStatus, startConnectionTest, startChecks, lastChecks, stopLive, startFlow, savedFlow } from './lab/live-monitor.mjs';
+import { liveStatus, startConnectionTest, startChecks, lastChecks, stopLive, startFlow, savedFlow, startInventory, lastInventory } from './lab/live-monitor.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const REPORTS = path.join(here, 'reports');
@@ -227,6 +227,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname.startsWith('/api/live')) {
       if (req.method === 'GET' && url.pathname === '/api/live') return send(res, 200, liveStatus());
       if (req.method === 'GET' && url.pathname === '/api/live/checks/last') return send(res, 200, { run: lastChecks() });
+      if (req.method === 'GET' && url.pathname === '/api/live/inventory/last') return send(res, 200, { inv: lastInventory() });
       if (req.method === 'GET' && url.pathname === '/api/live/flow') { const q = Object.fromEntries(url.searchParams); try { return send(res, 200, { flow: savedFlow(q) }); } catch (e) { return send(res, 400, { error: e.message }); } }
       const origin = req.headers.origin;
       if (req.method !== 'POST' || !/application\/json/i.test(req.headers['content-type'] || '') || (origin && origin !== `http://${HOST}:${PORT}` && origin !== `http://localhost:${PORT}`)) {
@@ -235,6 +236,7 @@ const server = http.createServer(async (req, res) => {
       const lb = await readJson(req);
       if (url.pathname === '/api/live/connect') return send(res, 200, { job: startConnectionTest() });
       if (url.pathname === '/api/live/flow') return send(res, 200, { job: startFlow(lb) });
+      if (url.pathname === '/api/live/inventory') return send(res, 200, { job: startInventory() });
       if (url.pathname === '/api/live/flow/ask') {
         // Ask AI about a live job: the saved flow (never one sent by the page) + its linked Test Lab tests.
         if (!sonnetAvailable()) throw Object.assign(new Error('Claude Code was not found, so the AI features are not available. Set it up in ⚙ Settings → 🤖 AI account.'), { status: 400 });

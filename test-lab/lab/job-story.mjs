@@ -15,7 +15,7 @@ const LOCKS_FROM = '2026-10-20'; // contract value locks exist on live from this
 const C = (fields) => ['id', 'created_date', ...fields];
 
 // What is read per record type (non-personal fields only), and how it links to the job.
-const READS = {
+export const READS = {
   Lead: C(['lead_number', 'lead_type', 'renovation_type', 'store_number', 'status', 'source', 'assigned_at', 'date_lead_captured', 'site_visit_date', 'ai_qualified_at', 'ai_opt_out_at', 'lead_nudge_sent_at']),
   LeadActivity: C(['type', 'old_status', 'new_status', 'follow_up_date']),
   AICallQueue: C(['status', 'attempts', 'max_attempts', 'last_outcome', 'scheduled_call_at', 'last_contacted_at', 'source']),

@@ -26,7 +26,13 @@ function loaders(s, since, progress) {
     backups: () => load('backups', 'BackupRun', ['id', 'created_date', 'status', 'trigger', 'run_date', 'started_at', 'completed_at', 'verified', 'entities_failed', 'count_mismatches', 'missing_object_count', 'size_mismatch_count']),
     leads: () => load('leads', 'Lead', ['id', 'lead_number', 'created_date', 'status'], from),
     quotes: () => load('quotes', 'Quote', ['id', 'quote_number', 'status', 'is_deleted', 'sold_date', 'created_date', 'total', 'manual_total_override', 'parent_quote_id']),
-    reports: () => load('reports', 'QuoteReport', ['id', 'quote_id', 'created_date', 'payment_1_amount', 'payment_2_amount', 'payment_3_amount'], from),
+    reports: () => load('reports', 'QuoteReport', ['id', 'quote_id', 'created_date', 'payment_1_amount', 'payment_2_amount', 'payment_3_amount', 'payment_1_verified', 'payment_2_verified', 'payment_3_verified', 'commission_billed_1', 'commission_billed_2', 'commission_billed_3', 'commission_billed_1_date', 'commission_billed_2_date', 'commission_billed_3_date'], from),
+    // email log is big (12,000+): the last 90 days unless a from date is given
+    emails: () => load('emails', 'EmailLog', ['id', 'created_date', 'type', 'status', 'direction', 'sent_at', 'quote_id'], { created_date: { $gte: since || new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10) } }),
+    aiLogs: () => load('aiLogs', 'AICallLog', ['id', 'created_date', 'lead_id', 'call_status', 'duration_seconds', 'qualification_outcome', 'start_time', 'end_time']),
+    aiQueue: () => load('aiQueue', 'AICallQueue', ['id', 'created_date', 'lead_id', 'status', 'locked_at', 'last_contacted_at', 'attempts']),
+    orders: () => load('orders', 'MaterialOrder', ['id', 'created_date', 'quote_id', 'order_number', 'status', 'po_status', 'approval_status', 'total_amount', 'order_date']),
+    payouts: () => load('payouts', 'SubcontractorPayout', ['id', 'created_date', 'quote_id', 'trade', 'payout_amount', 'payout_date']),
     locks: () => load('locks', 'ContractValueLock', ['id', 'quote_id', 'locked_at', 'locked_trigger', 'reconciliation_status', 'mismatch_amount', 'created_date']),
     users: () => load('users', 'User', ['id', 'role', 'last_active_at', 'created_date']),
   };
@@ -153,6 +159,100 @@ export const CHECKS = [
       return { rows, note: 'Accounts per role: ' + Object.entries(byRole).sort((a, b) => b[1] - a[1]).map(([r, n]) => `${r} ${n}`).join(' · ') };
     },
   },
+  {
+    id: 'emails', title: 'Emails are sent (none failed or stuck)', finding: 'A5 · W19 · P16', reads: 'EmailLog (last 90 days unless a from date)',
+    cols: [['date', 'Date'], ['type', 'Type'], ['direction', 'Direction'], ['status', 'Status']],
+    async run(d) {
+      const { items, capped } = await d.emails();
+      const hours = (x) => (Date.now() - Date.parse(x.created_date)) / 3600e3;
+      const rows = items.map((e) => {
+        const why = e.status === 'failed' ? 'failed to send' : (e.status === 'pending' || e.status === 'sending') && hours(e) > 24 ? `stuck "${e.status}" for ${Math.round(hours(e) / 24)} day(s)` : '';
+        return { id: e.id, result: why ? 'fail' : 'pass', why, date: day(e.created_date), type: e.type || '—', direction: e.direction || '—', status: e.status || '—', link: e.quote_id ? quoteLink(e.quote_id) : null };
+      });
+      const byType = {};
+      for (const r of rows.filter((x) => x.result === 'fail')) byType[r.type] = (byType[r.type] || 0) + 1;
+      return { rows, note: `${items.length} emails ${d.since ? 'from ' + d.since : 'in the last 90 days'}.${Object.keys(byType).length ? ' Problems by type: ' + Object.entries(byType).map(([k, v]) => k + ' ' + v).join(' · ') + '.' : ''}${capped ? ' (Stopped at the read limit: use a later from date.)' : ''} The sender address is not stored in the email log, so it cannot be checked here.` };
+    },
+  },
+  {
+    id: 'ai_calls', title: 'AI call results come back', finding: 'A1 · A2 · V09', reads: 'AICallLog + AICallQueue',
+    cols: [['kind', 'Record'], ['date', 'Date'], ['status', 'Status'], ['outcome', 'Outcome']],
+    async run(d) {
+      const [{ items: logs }, { items: queue }] = [await d.aiLogs(), await d.aiQueue()];
+      const hours = (x) => (Date.now() - Date.parse(x)) / 3600e3;
+      const rows = logs.map((c) => {
+        const why = (c.call_status === 'ringing' || c.call_status === 'queued') && hours(c.created_date) > 1 ? `still "${c.call_status}": the call result never came back` : '';
+        return { id: c.id, result: why ? 'fail' : 'pass', why, kind: 'AI call', date: day(c.created_date), status: c.call_status || '—', outcome: c.qualification_outcome || '—', link: c.lead_id ? `${LIVE_APP}/leads?leadId=${c.lead_id}` : null };
+      });
+      for (const q of queue) {
+        const why = q.status === 'calling' && hours(q.locked_at || q.last_contacted_at || q.created_date) > 1 ? 'queue entry stuck on "calling"' : '';
+        rows.push({ id: q.id, result: why ? 'fail' : 'pass', why, kind: 'Call queue', date: day(q.created_date), status: q.status || '—', outcome: `${q.attempts ?? 0} attempt(s)`, link: q.lead_id ? `${LIVE_APP}/leads?leadId=${q.lead_id}` : null });
+      }
+      const last = logs.map((c) => c.created_date).sort().pop();
+      return { rows, note: `Last AI call: ${day(last) || 'none'}. Note: the app tells the phone service to send call results to tricoast-os.base44.app, which answers "App not found" (checked Dec 6): new call results will not come back until that address is fixed in the code (base44/shared/aiCalling.ts).` };
+    },
+  },
+  {
+    id: 'zero_orders', title: 'Material orders have a total', finding: 'M05', reads: 'MaterialOrder',
+    cols: [['order', 'Order'], ['date', 'Created'], ['status', 'Status'], ['po', 'PO'], ['total', 'Total']],
+    async run(d) {
+      const { items } = await d.orders();
+      const rows = items.map((o) => {
+        const t = num(o.total_amount);
+        const why = t === null || t === 0 ? 'saved total is $0' : '';
+        return { id: o.id, result: why ? 'fail' : 'pass', why, order: o.order_number || '—', date: day(o.created_date), status: o.status || '—', po: o.po_status || '—', total: money(t), link: `${LIVE_APP}/material-order/${o.id}` };
+      });
+      return { rows, note: 'An order saved at $0 is never put up for the $5,000 approval in the Purchasing Hub (Test Lab M05).' };
+    },
+  },
+  {
+    id: 'commission_early', title: 'Commission billed only after the payment is verified', finding: 'F-series', reads: 'QuoteReport + Quote',
+    cols: [['quote', 'Quote'], ['payment', 'Payment'], ['billed', 'Billed on']],
+    async run(d) {
+      const [{ items: reps }, { items: quotes }] = [await d.reports(), await d.quotes()];
+      const qById = new Map(quotes.map((q) => [q.id, q]));
+      const rows = [];
+      for (const r of reps) for (const n of [1, 2, 3]) {
+        if (!r[`commission_billed_${n}`]) continue;
+        const ok = Boolean(r[`payment_${n}_verified`]);
+        const q = qById.get(r.quote_id);
+        rows.push({ id: r.id, result: ok ? 'pass' : 'fail', why: ok ? '' : `commission on P${n} billed, but P${n} is not verified`, quote: q?.quote_number || '—', payment: `P${n}`, billed: day(r[`commission_billed_${n}_date`]) || '—', link: quoteLink(q && r.quote_id) });
+      }
+      return { rows, note: 'One row per billed commission (P1, P2, P3).' };
+    },
+  },
+  {
+    id: 'payout_early', title: 'Subcontractors paid only after P2 is verified', finding: 'F12 · Q11', reads: 'SubcontractorPayout + QuoteReport',
+    cols: [['quote', 'Quote'], ['trade', 'Trade'], ['date', 'Paid'], ['amount', 'Amount'], ['p2', 'P2 verified']],
+    async run(d) {
+      const [{ items: payouts }, { items: reps }, { items: quotes }] = [await d.payouts(), await d.reports(), await d.quotes()];
+      const repByQuote = new Map(reps.map((r) => [r.quote_id, r]));
+      const qById = new Map(quotes.map((q) => [q.id, q]));
+      const rows = payouts.map((p) => {
+        const r = repByQuote.get(p.quote_id), q = qById.get(p.quote_id);
+        const why = !r ? 'no payment schedule for this job' : !r.payment_2_verified ? 'paid while P2 is not verified' : '';
+        return { id: p.id, result: why ? 'fail' : 'pass', why, quote: q?.quote_number || '—', trade: p.trade || '—', date: day(p.payout_date || p.created_date), amount: money(num(p.payout_amount)), p2: r ? (r.payment_2_verified ? 'yes' : 'no') : '—', link: quoteLink(q && p.quote_id) };
+      });
+      return { rows, note: 'Rule from the brief: subcontractors become payable when P2 is verified. Business rule question 11 (paid at P2 or at full payment) is still open with the owner.' };
+    },
+  },
+  {
+    id: 'addons_cancelled', title: 'Cancelled jobs have no add-ons still sold', finding: 'Q38 · M18', reads: 'Quote',
+    cols: [['addon', 'Add-on'], ['main', 'Main job'], ['status', 'Add-on status'], ['total', 'Add-on total']],
+    async run(d) {
+      const { items: quotes } = await d.quotes();
+      const qById = new Map(quotes.map((q) => [q.id, q]));
+      const rows = [];
+      for (const a of quotes) {
+        const parent = a.parent_quote_id && qById.get(a.parent_quote_id);
+        if (!parent || parent.status !== 'Cancelled' || a.is_deleted) continue;
+        const live = SOLD.has(a.status);
+        rows.push({ id: a.id, result: live ? 'fail' : 'pass', why: live ? `main job cancelled, add-on still "${a.status}"` : '', addon: a.quote_number || '—', main: parent.quote_number || '—', status: a.status || '—', total: money(num(a.manual_total_override) ?? num(a.total)), link: quoteLink(a.id) });
+      }
+      return { rows, note: 'One row per add-on of a cancelled main job. Test Lab Q38 reproduces this: cancelling a sold job leaves its add-ons sold.' };
+    },
+  },
+
 ];
 
 /** Run the checks; `onStep(text)` reports progress. Each check's error is kept, the others still run. */

@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { liveSession, tokenPresent, APP_ID } from './live.mjs';
 import { runChecks, CHECKS } from './live-checks.mjs';
-import { buildJobFlow, liveSource } from './job-story.mjs';
+import { buildJobFlow, liveSource, READS as FLOW_READS } from './job-story.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const LIVE_DIR = path.resolve(HERE, '..', 'results', 'live');
@@ -33,7 +33,7 @@ export function lastOf(kind) {
 }
 export function liveStatus() {
   const c = lastOf('checks');
-  return { token: tokenPresent(), appId: APP_ID, job: liveJob(), connection: lastOf('connection'), checksList: CHECKS.map((x) => ({ id: x.id, title: x.title, reads: x.reads, since: x.since || '' })), lastChecks: c && { at: c.at, since: c.since, summary: c.summary, stats: c.stats } };
+  return { token: tokenPresent(), appId: APP_ID, job: liveJob(), connection: lastOf('connection'), checksList: CHECKS.map((x) => ({ id: x.id, title: x.title, reads: x.reads, since: x.since || '' })), lastChecks: c && { at: c.at, since: c.since, summary: c.summary, stats: c.stats }, lastInventory: (() => { const i = lastOf('inventory'); return i && { at: i.at, summary: i.summary }; })() };
 }
 
 /** Connection test + measurements, in the background. Poll liveJob(). */
@@ -144,6 +144,46 @@ export function startFlow(b) {
   })();
   return liveJob();
 }
+
+// ------------------------------------------------------------------ 📦 inventory: how much data of each kind is on live
+const ENTITY_DIR = path.resolve(HERE, '..', '..', 'repo', 'base44', 'entities');
+function entityNames() { try { return fs.readdirSync(ENTITY_DIR).filter((f) => f.endsWith('.jsonc')).map((f) => f.slice(0, -6)).sort(); } catch { return []; } }
+/** Which checks / the job flow read each kind of data. */
+function coverage() {
+  const cov = {};
+  for (const c of CHECKS) for (const e of String(c.reads || '').match(/[A-Z][A-Za-z]+/g) || []) if (/^[A-Z][a-z]+[A-Z]|^(Lead|Quote|User)$/.test(e)) (cov[e] ||= { checks: [], flow: false }).checks.push(c.title);
+  for (const e of Object.keys(FLOW_READS)) (cov[e] ||= { checks: [], flow: false }).flow = true;
+  return cov;
+}
+/** Count the records of every kind of data on live (counts only, one request per kind). */
+export function startInventory() {
+  if (job?.running) throw Object.assign(new Error('A live check is already running.'), { status: 409 });
+  const names = entityNames();
+  if (!names.length) throw Object.assign(new Error('The list of data types (repo/base44/entities) was not found.'), { status: 500 });
+  const s = liveSession();
+  session = s;
+  job = { running: true, kind: 'inventory', startedAt: new Date().toISOString(), step: 'Counting', steps: [], stats: s.stats, total: names.length, done: 0 };
+  (async () => {
+    const cov = coverage(), rows = [];
+    let error = null;
+    try {
+      for (const e of names) {
+        job.step = `Counting ${e} (${job.done + 1} of ${names.length})`;
+        let n = null, err = null;
+        try { n = await s.count(e); if (!Number.isFinite(n)) { err = 'no count in the answer'; n = null; } } catch (x) { if (x.stopped || x.limit) throw x; err = x.message.slice(0, 120); }
+        rows.push({ entity: e, count: n, error: err, checks: cov[e]?.checks || [], flow: Boolean(cov[e]?.flow) });
+        job.done += 1;
+      }
+    } catch (x) { error = x.message; }
+    const out = { rows, error, stats: { requests: s.stats.requests, kb: Math.round(s.stats.bytes / 1024), seconds: Math.round(s.stats.ms / 100) / 10 } };
+    const total = rows.reduce((a, r) => a + (r.count || 0), 0), byChecks = rows.filter((r) => r.checks.length).reduce((a, r) => a + (r.count || 0), 0);
+    out.summary = { kinds: rows.length, records: total, kinds_checked: rows.filter((r) => r.checks.length).length, records_checked: byChecks, kinds_in_flow: rows.filter((r) => r.flow).length, unreadable: rows.filter((r) => r.error).length };
+    save('inventory', out);
+    job = { ...job, running: false, step: '', result: { summary: out.summary, error }, finishedAt: new Date().toISOString() };
+  })();
+  return liveJob();
+}
+export function lastInventory() { return lastOf('inventory'); }
 
 /** The latest saved checks run (with every row), or null. */
 export function lastChecks() { return lastOf('checks'); }

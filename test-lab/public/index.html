@@ -1173,6 +1173,13 @@
   .fv-ask textarea { width:100%; }
   .fv-ask-go { display:flex; align-items:center; gap:10px; margin-top:8px; flex-wrap:wrap; }
   .fv-side { width:400px; }
+  .mon-inv { margin-top:18px; padding:14px 16px 16px; }
+  .mon-inv-h { display:flex; align-items:center; gap:10px; margin-bottom:6px; } .mon-inv-h h2 { margin:0; font-size:17px; }
+  .mon-inv-go { margin-left:auto; display:flex; align-items:center; gap:10px; }
+  .mon-inv-tiles { margin:10px 0 6px; }
+  .inv-tag { display:inline-block; font-size:11.5px; padding:1px 8px; border-radius:999px; margin:1px 4px 1px 0; border:1px solid var(--line-2); }
+  .inv-tag.t-check { border-color:var(--ok); color:var(--ok); background:var(--ok-soft); }
+  .inv-tag.t-flow { border-color:var(--mon); color:var(--mon); background:var(--mon-soft); }
   .mon-find { display:flex; align-items:center; gap:6px; }
   .mon-find input { width:190px; }
   .mon-links { white-space:nowrap; }
@@ -3079,7 +3086,7 @@ function renderMonitor() {
   if (mon.err) h += `<div class="ai-msg ai-bad">${esc(mon.err)}</div>`;
   if (running) h += `<div class="mon-progress"><b>${esc(j.step || 'Working')}…</b><span>${monStats(j.stats)}</span>${runningConn ? '<button class="btn" data-mon="stop">■ Stop</button>' : ''}</div>`;
 
-  if (!run) { el.innerHTML = h + `<div class="card pad mon-empty">${s.lastChecks ? 'Loading the last results…' : 'No checks run yet. Press <b>▶ Run all checks</b>.'}</div>`; return; }
+  if (!run) { el.innerHTML = h + `<div class="card pad mon-empty">${s.lastChecks ? 'Loading the last results…' : 'No checks run yet. Press <b>▶ Run all checks</b>.'}</div>` + renderInventory(s); return; }
 
   // Summary tiles.
   const checks = run.checks || [];
@@ -3109,8 +3116,36 @@ function renderMonitor() {
       <td class="mon-act">${c.rows?.length ? `<button class="btn" data-mon-open="${esc(c.id)}">${open ? 'Hide records' : 'Show records'}</button>` : ''}</td></tr>`;
     if (open) h += `<tr class="mon-detail"><td colspan="7">${renderCheckRows(c)}</td></tr>`;
   }
-  el.innerHTML = h + '</tbody></table></div></div>';
+  el.innerHTML = h + '</tbody></table></div></div>' + renderInventory(s);
 }
+
+// 📦 Data on live: every kind of data and how many records, and what covers it.
+function renderInventory(s) {
+  const inv = mon.inv, j = s.job, running = j?.running && j.kind === 'inventory';
+  if (s.lastInventory && (!inv || inv.at !== s.lastInventory.at) && !mon.loadingInv) { mon.loadingInv = true; api('/api/live/inventory/last').then((r) => { mon.inv = r.inv; mon.loadingInv = false; if (area === 'monitor') renderMonitor(); }).catch(() => { mon.loadingInv = false; }); }
+  const help = '<b>Data on live</b><p>Counts the records of every kind of data in the app (126 kinds): one request per kind, numbers only, nothing else is read. About 2 minutes.</p><p>Each row says what covers it: a live check (all of its records are checked on every run), the job flow (read one job at a time), or nothing yet.</p>';
+  let h = `<div class="card mon-card mon-inv"><div class="mon-inv-h"><h2>📦 Data on live</h2>${info('inv', help, { label: 'About the data list' })}
+    <span class="mon-inv-go">${running ? `<span class="hint">${esc(j.step)}…</span><button class="btn" data-mon="stop">■ Stop</button>` : `<button class="btn" data-mon="inventory" ${!s.token || j?.running ? 'disabled' : ''}>${inv ? '↻ Count again' : '▶ Count all data'}</button>`}</span></div>`;
+  if (!inv) return h + `<p class="hint">${s.lastInventory ? 'Loading…' : 'Not counted yet. Press <b>▶ Count all data</b> (about 2 minutes, counts only).'}</p></div>`;
+  const sm = inv.summary || {};
+  const pct = sm.records ? Math.round((sm.records_checked / sm.records) * 100) : 0;
+  h += `<div class="mon-tiles mon-inv-tiles">
+    <div class="mon-tile"><b>${(sm.records || 0).toLocaleString()}</b><span>records on live, in ${sm.kinds} kinds of data</span></div>
+    <div class="mon-tile t-ok"><b>${(sm.records_checked || 0).toLocaleString()}<small> (${pct}%)</small></b><span>records covered by the live checks</span></div>
+    <div class="mon-tile"><b>${sm.kinds_checked}<small> of ${sm.kinds}</small></b><span>kinds of data checked</span></div>
+    <div class="mon-tile"><b>${sm.kinds_in_flow}</b><span>kinds shown in the job flow</span></div>
+    <div class="mon-tile ${sm.unreadable ? 't-warn' : ''}"><b>${sm.unreadable}</b><span>not readable with the token</span></div>
+  </div><p class="hint">Counted ${esc(new Date(inv.at).toLocaleString())} · ${inv.stats?.requests || 0} requests</p>`;
+  const f = mon.invFilter || 'all';
+  const rows = (inv.rows || []).slice().sort((a, b) => (b.count || 0) - (a.count || 0)).filter((r) => f === 'all' || (f === 'checked' ? r.checks.length : f === 'flow' ? r.flow && !r.checks.length : f === 'none' ? !r.checks.length && !r.flow && (r.count || 0) > 0 : f === 'empty' ? !r.count && !r.error : r.error));
+  const n = (fn) => (inv.rows || []).filter(fn).length;
+  const btn = (k, l, c) => `<button class="rf ${f === k ? 'on' : ''}" data-inv-filter="${k}">${l} (${c})</button>`;
+  h += `<div class="mon-filters">${btn('all', 'All', n(() => true))}${btn('checked', '✓ Checked', n((r) => r.checks.length))}${btn('flow', 'Job flow only', n((r) => r.flow && !r.checks.length))}${btn('none', 'Not covered', n((r) => !r.checks.length && !r.flow && (r.count || 0) > 0))}${btn('empty', 'Empty', n((r) => !r.count && !r.error))}${btn('err', 'Not readable', n((r) => r.error))}</div>`;
+  h += `<div class="rel-tablewrap"><table class="rel-table mon-rows"><thead><tr><th>Kind of data</th><th class="n">Records</th><th>Covered by</th></tr></thead><tbody>${rows.map((r) => `<tr><td><code>${esc(r.entity)}</code></td><td class="n">${r.error ? `<span class="hint" title="${esc(r.error)}">not readable</span>` : (r.count ?? 0).toLocaleString()}</td><td>${r.checks.length ? r.checks.map((c) => `<span class="inv-tag t-check">${esc(c)}</span>`).join(' ') : ''}${r.flow ? '<span class="inv-tag t-flow">📜 job flow</span>' : ''}${!r.checks.length && !r.flow ? '<span class="hint">not covered yet</span>' : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
+  return h;
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-inv-filter]'); if (b) { mon.invFilter = b.dataset.invFilter; renderMonitor(); } });
+
 // Which job a record row belongs to (for 📜 Flow): leads by lead id, everything else by its quote.
 function flowWant(c, r) {
   if (c.id === 'lead_numbers') return { leadId: r.id };
@@ -3346,6 +3381,7 @@ document.addEventListener('click', async (e) => {
   try {
     if (b.dataset.mon === 'connect') { await api('/api/live/connect', {}); }
     if (b.dataset.mon === 'checks') { mon.since = since; await api('/api/live/checks', { since }); }
+    if (b.dataset.mon === 'inventory') { await api('/api/live/inventory', {}); }
     if (b.dataset.mon === 'stop') { await api('/api/live/stop', {}); }
   } catch (err) { mon.err = err.message; }
   await monLoad(); renderMonitor(); monTrack();
