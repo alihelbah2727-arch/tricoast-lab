@@ -18,7 +18,7 @@ import { runHunt, LEAD_CATALOG } from './lab/hunt.mjs';
 import { writeReport } from './lab/report.mjs';
 import { loadStages, runStage, catalogOf } from './lab/kit.mjs';
 import { writeStageReport } from './lab/stage-report.mjs';
-import { askAboutTest, askAboutTerm } from './lab/ask.mjs';
+import { askAboutTest, askAboutTerm, askAboutJob } from './lab/ask.mjs';
 import { proposeFix } from './lab/fix.mjs';
 import { accountStatus, saveApiKey, removeApiKey, openSignIn, openInstall } from './lab/ai-account.mjs';
 import { sonnetAnswer } from './lab/ai.mjs';
@@ -235,6 +235,24 @@ const server = http.createServer(async (req, res) => {
       const lb = await readJson(req);
       if (url.pathname === '/api/live/connect') return send(res, 200, { job: startConnectionTest() });
       if (url.pathname === '/api/live/flow') return send(res, 200, { job: startFlow(lb) });
+      if (url.pathname === '/api/live/flow/ask') {
+        // Ask AI about a live job: the saved flow (never one sent by the page) + its linked Test Lab tests.
+        if (!sonnetAvailable()) throw Object.assign(new Error('Claude Code was not found, so the AI features are not available. Set it up in ⚙ Settings → 🤖 AI account.'), { status: 400 });
+        const flow = savedFlow(lb.want || {});
+        if (!flow) throw Object.assign(new Error('Open the job flow first.'), { status: 404 });
+        const stages = await stagesNow();
+        const keys = new Map();
+        for (const s of flow.stages || []) for (const x of s.steps || []) for (const t of x.problem?.tests || []) if (!keys.has(t.key)) keys.set(t.key, t.link);
+        const tests = [...keys].map(([key, link]) => {
+          const m = key.match(/^([a-z]+):(.+)$/);
+          const c = m ? stages.find((s) => s.key === m[1])?.cases.find((x) => x.id === m[2]) : LEAD_CATALOG.find((x) => x.id === key);
+          const r = latest[key];
+          const ex = r?.code?.excerpts?.[0];
+          return { key, link, title: c?.title || '(test not found)', result: r?.result, codeVersion: r?.codeVersion ? `${r.codeVersion.label} ${r.codeVersion.short}` : '', where: r?.where || '', says: r?.code?.says || '', excerpt: ex ? `${ex.file}:${ex.from}-${ex.to}\n${ex.text}` : '' };
+        });
+        const node = lb.node && typeof lb.node.stage === 'string' && Number.isInteger(lb.node.index) ? lb.node : null;
+        return send(res, 200, await askAboutJob({ flow, node, tests, question: lb.question, history: Array.isArray(lb.history) ? lb.history : [] }));
+      }
       if (url.pathname === '/api/live/checks') return send(res, 200, { job: startChecks({ since: String(lb.since || ''), ids: Array.isArray(lb.ids) ? lb.ids : null }) });
       if (url.pathname === '/api/live/stop') { stopLive(); return send(res, 200, { job: liveStatus().job }); }
       return send(res, 404, { error: 'Unknown.' });

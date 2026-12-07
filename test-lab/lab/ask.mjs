@@ -92,7 +92,59 @@ export async function askAboutTest({ stageName, test, result, question, history 
   return { answer: mask(answer), meta: { model: meta.model, ms: meta.ms } };
 }
 
-const TERM_SYSTEM = SYSTEM + ' This time the owner is asking about one word or phrase from the Test Lab\'s glossary (the Terms page), not about one test. Explain what it means in the app and in the business, where they would see it, and how it relates to the tests listed, checking the code when the glossary entry does not answer the question.';
+// ------------------------------------------------------------------ Ask AI about a LIVE job (Live monitor → 📜 Job flow)
+// The job's flow holds only ids, numbers, dates, statuses and amounts (no customer details).
+// Before anything is sent, every record id, quote / lead / order number is replaced by a
+// placeholder (Q1, LEAD1, ORDER1, R1…); the answer is translated back on this PC.
+const JOB_SYSTEM = SYSTEM.replace('You explain results from the Tri Coast OS Test Lab to the business owner, who is not a developer.',
+  'You explain what happened to one REAL job on the live Tri Coast OS system to the business owner, who is not a developer, using its "job flow": the job\'s steps through the 9 stages (lead, site visit & quote, sold & contract, payments, scheduling, materials, installation, commission, warranty), read from the live records. Identifiers are placeholders (Q1, LEAD1, R1…): use them as given.')
+  + ' For every problem, say whether it is a known code bug: if a linked Test Lab test with link "same" has the result "Reproduced", it is a code bug the lab reproduces; name the test (e.g. contract:C03) and explain the cause from its code excerpt or by reading the code. If the linked test passes ("Not reproduced") or there is no test, say so plainly: it may be old data, a manual action, or a gap the lab does not test yet. Never claim a cause you did not see in the code or the job data. Dates are UTC unless shown otherwise.';
+
+function placeholderMap(flow) {
+  const map = new Map(); let n = { Q: 0, LEAD: 0, ORDER: 0, R: 0 };
+  const put = (v, pre) => { if (v && !map.has(String(v))) map.set(String(v), `${pre}${++n[pre]}`); };
+  put(flow.ids?.quote_number, 'Q'); put(flow.ids?.lead_number, 'LEAD');
+  for (const a of flow.addons || []) put(a.number, 'Q');
+  for (const s of flow.stages || []) for (const x of s.steps || []) { put(x.ids?.quote, 'Q'); put(x.ids?.lead, 'LEAD'); put(x.ids?.order, 'ORDER'); for (const q of x.ids?.quotes || []) put(q.number, 'Q'); }
+  return map;
+}
+function hideIds(text, map) {
+  let t = String(text ?? '');
+  for (const [real, ph] of [...map].sort((a, b) => b[0].length - a[0].length)) t = t.split(real).join(ph);
+  const ids = new Map(); let k = 0;
+  t = t.replace(/\b[a-f0-9]{24}\b/gi, (m) => { if (!ids.has(m)) ids.set(m, `R${++k}`); return ids.get(m); });
+  for (const [real, ph] of ids) map.set(real, ph);
+  return t;
+}
+function showIds(text, map) {
+  let t = String(text ?? '');
+  for (const [real, ph] of [...map].sort((a, b) => b[1].length - a[1].length)) t = t.replace(new RegExp(`\\b${ph}\\b`, 'g'), real);
+  return t;
+}
+
+/**
+ * @param {{flow: object, node?: {stage: string, index: number}|null, tests: object[], question: string, history?: {q:string,a:string}[]}} o
+ */
+export async function askAboutJob({ flow, node = null, tests = [], question, history = [] }) {
+  const q = String(question || '').trim().slice(0, 2000);
+  if (!q) throw Object.assign(new Error('Type a question first.'), { status: 400 });
+  const map = placeholderMap(flow);
+  const lines = [];
+  lines.push(`JOB: ${flow.summary}. Main quote ${flow.ids?.quote_number || '(none)'}, lead ${flow.ids?.lead_number || '(no lead number)'}. ${JSON.stringify(flow.header || {})}`);
+  if (flow.addons?.length) lines.push(`ADD-ON QUOTES: ${flow.addons.map((a) => `${a.number} ${a.status} ${a.total}`).join('; ')}`);
+  for (const s of flow.stages || []) {
+    lines.push(`\nSTAGE ${s.name} [${s.state}]`);
+    s.steps.forEach((x, i) => lines.push(`  ${i}. [${x.state}] ${x.kind ? x.kind + ': ' : ''}${x.title}${x.date ? ' @ ' + x.date : ''}${x.detail ? ' (' + x.detail + ')' : ''}${x.id ? ' id ' + x.id : ''}${x.problem ? ` PROBLEM: ${x.problem.text} [kind: ${x.problem.kindName}; tests: ${(x.problem.tests || []).map((t) => t.key + ' ' + t.link).join(', ') || 'none'}]` : ''}`));
+  }
+  if (node) { const s = (flow.stages || []).find((x) => x.key === node.stage); const x = s?.steps?.[node.index]; if (x) lines.push(`\nTHE OWNER IS LOOKING AT THIS STEP: stage ${s.name}, step ${node.index}: ${x.title}`); }
+  if (tests.length) lines.push(`\nTEST LAB TESTS LINKED TO THIS JOB'S PROBLEMS (the lab runs the app's real code on fake data):\n${tests.map((t) => `- ${t.key} (${t.link}): ${t.title}\n  Lab result: ${t.result || 'not run'}${t.codeVersion ? ` on ${t.codeVersion}` : ''}${t.where ? `\n  Where in the code: ${t.where}` : ''}${t.says ? `\n  What the code does: ${t.says}` : ''}${t.excerpt ? `\n  Code excerpt:\n${cut(t.excerpt, 1500)}` : ''}`).join('\n')}`);
+  const past = history.slice(-4).map((h) => `Owner asked: ${cut(h.q, 600)}\nYou answered: ${cut(h.a, 1500)}`).join('\n\n');
+  const prompt = hideIds(mask(`${lines.join('\n')}\n\n${past ? `EARLIER IN THIS CONVERSATION:\n${past}\n\n` : ''}OWNER'S QUESTION: ${q}`), map);
+  const { answer, meta } = await sonnetAnswer({ prompt, system: JOB_SYSTEM, model: OPUS_MODEL, timeoutMs: 360000, codeDir: ensureCodeSnapshot(), maxTurns: 25 });
+  return { answer: showIds(mask(answer), map), meta: { model: meta.model, ms: meta.ms, placeholders: map.size } };
+}
+
+const TERM_SYSTEM = SYSTEM +' This time the owner is asking about one word or phrase from the Test Lab\'s glossary (the Terms page), not about one test. Explain what it means in the app and in the business, where they would see it, and how it relates to the tests listed, checking the code when the glossary entry does not answer the question.';
 
 /**
  * @param {{stageName: string, term: object, tests?: string[], question: string, history?: {q: string, a: string}[]}} o

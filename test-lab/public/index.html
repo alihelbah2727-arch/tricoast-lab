@@ -1158,6 +1158,21 @@
   .fv-det dt { color:var(--muted); font-weight:700; } .fv-det dd { margin:0; overflow-wrap:anywhere; }
   .fv-pbox { padding:10px 12px; border-radius:10px; background:var(--bad-soft); border:1px solid var(--bad); font-size:13px; margin-bottom:14px; }
   .fv-pbox b { color:var(--bad); } .fv-pbox p { margin:6px 0; }
+  .fv-verdict { margin:8px 0; padding:7px 10px; border-radius:8px; font-weight:700; font-size:12.5px; background:var(--surface); border:1px solid var(--line); color:var(--ink); }
+  .fv-verdict.v-bug { border-color:var(--bad); color:var(--bad); }
+  .fv-verdict.v-passes { border-color:var(--ok); color:var(--ok); }
+  .fv-tests { list-style:none; margin:6px 0; padding:0; display:flex; flex-direction:column; gap:6px; }
+  .fv-tests li { padding:6px 8px; border-radius:8px; background:var(--surface); border:1px solid var(--line); font-size:12.5px; color:var(--ink); }
+  .fv-tests li > div { margin-top:3px; color:var(--ink-2); }
+  .fv-link { font-size:11px; font-weight:800; padding:1px 7px; border-radius:999px; border:1px solid var(--line-2); color:var(--ink-2); }
+  .fv-link.l-same { border-color:var(--bad); color:var(--bad); }
+  .fv-ask { margin-top:18px; padding-top:14px; border-top:1px solid var(--line); }
+  .fv-ask-h { display:flex; align-items:center; gap:8px; font-weight:800; margin-bottom:8px; }
+  .fv-ask-h .nrm { margin-left:auto; }
+  .fv-ask .ask-log { display:flex; flex-direction:column; gap:10px; margin-bottom:10px; }
+  .fv-ask textarea { width:100%; }
+  .fv-ask-go { display:flex; align-items:center; gap:10px; margin-top:8px; flex-wrap:wrap; }
+  .fv-side { width:400px; }
   .mon-find { display:flex; align-items:center; gap:6px; }
   .mon-find input { width:190px; }
   .mon-links { white-space:nowrap; }
@@ -3148,6 +3163,67 @@ function flowTrack() {
     renderFlow();
   }, 1200);
 }
+
+// Test Lab tests behind a live problem: title and current lab result, and a plain verdict.
+function labTestInfo(key) {
+  const m = String(key).match(/^([a-z]+):(.+)$/);
+  const c = m ? stageData(m[1])?.cases?.find((x) => x.id === m[2]) : status?.lead_catalog?.find((x) => x.id === key);
+  const r = lastResult[key];
+  return { key, title: c?.title || key, result: r?.result || null };
+}
+function flowVerdict(p) {
+  const tests = (p.tests || []).map((t) => ({ ...t, ...labTestInfo(t.key) }));
+  const same = tests.filter((t) => t.link === 'same');
+  if (same.some((t) => t.result === 'Reproduced')) return ['bug', 'Known code bug: the Test Lab reproduces it on fake data (' + same.filter((t) => t.result === 'Reproduced').map((t) => t.key).join(', ') + ').'];
+  if (same.some((t) => t.result === 'Not reproduced')) return ['passes', 'The Test Lab test for this passes on the current code: probably old data, a manual action, or a different cause.'];
+  if (tests.length) return ['related', 'Only related Test Lab tests: none reproduces this exact problem yet.'];
+  return ['none', 'No Test Lab test covers this yet: a candidate for a new test.'];
+}
+function flowProblemBox(p) {
+  const [v, text] = flowVerdict(p);
+  const tests = (p.tests || []).map((t) => ({ ...t, ...labTestInfo(t.key) }));
+  return `<div class="fv-pbox"><b>What is wrong</b><p>${esc(p.text)}</p>
+    <div class="fv-verdict v-${v}">${v === 'bug' ? '🐞 ' : v === 'passes' ? '✓ ' : v === 'related' ? '≈ ' : '○ '}${esc(text)}</div>
+    ${tests.length ? `<ul class="fv-tests">${tests.map((t) => `<li><a href="#" data-flow-test="${esc(t.key)}">${esc(t.key)}</a> <span class="fv-link l-${t.link}">${t.link === 'same' ? 'same bug' : 'related'}</span> ${badge(t.result)}<div>${esc(t.title)}</div></li>`).join('')}</ul>` : ''}
+    ${p.check ? `<p>Live monitor check: <a href="#" data-flow-check="${esc(p.check)}">${esc(FLOW_CHECK[p.check] || p.check)}</a></p>` : ''}</div>`;
+}
+// Ask AI about this job (or the selected step). Conversations are kept in this browser, per job.
+const flowAskKey = () => 'lab-flow-ask:' + (flow.data?.ids?.quote_id || flow.data?.ids?.lead_id || 'job');
+function flowConv() { try { return JSON.parse(localStorage.getItem(flowAskKey()) || '[]'); } catch { return []; } }
+function flowAskBox() {
+  const conv = flowConv();
+  const sel = flow.sel ? flow.sel.split(':').map(Number) : null;
+  const stepTitle = sel ? flow.data?.stages?.find((x) => x.key === FLOW_STAGES[sel[0]][0])?.steps?.[sel[1]]?.title : null;
+  const chips = sel ? ['What is this about?', 'Is this a code bug?', 'What should we do about it?'] : ['Explain this job from start to finish', 'Which problems are code bugs?', 'What should we fix first?'];
+  return `<div class="fv-ask"><div class="fv-ask-h">💬 Ask AI <span class="hint">${stepTitle ? 'about: ' + esc(stepTitle) : 'about this job'}</span>${conv.length ? '<button class="nrm" data-flow-ask-clear title="Clear this conversation">clear</button>' : ''}</div>
+    <div class="ask-log">${conv.map((m) => `<div class="ask-q">${esc(m.q)}</div><div class="ask-a">${askFormat(m.a)}${m.ms ? `<div class="hint">${Math.round(m.ms / 1000)} s</div>` : ''}</div>`).join('')}${flow.asking ? '<div class="ask-a"><span class="hint">Thinking… reading the job and the code (up to a few minutes).</span></div>' : ''}</div>
+    <div class="ask-chips">${chips.map((c) => `<button class="ask-chip" data-flow-ask-chip="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+    <textarea id="flowAskQ" class="ntxt" rows="2" placeholder="Ask about this ${stepTitle ? 'step' : 'job'}…" ${flow.asking ? 'disabled' : ''}></textarea>
+    <div class="fv-ask-go"><button class="btn primary" data-flow-ask ${flow.asking ? 'disabled' : ''}>Ask</button><span class="hint">Ids and numbers are replaced by placeholders before anything is sent.</span></div>
+    ${flow.askErr ? `<div class="ai-msg ai-bad">${esc(flow.askErr)}</div>` : ''}</div>`;
+}
+async function flowAsk(question) {
+  const q = String(question || '').trim(); if (!q || flow.asking) return;
+  const sel = flow.sel ? flow.sel.split(':').map(Number) : null;
+  const node = sel ? { stage: FLOW_STAGES[sel[0]][0], index: sel[1] } : null;
+  const conv = flowConv();
+  flow.asking = true; flow.askErr = null; renderFlow();
+  try {
+    const want = flow.data?.ids?.quote_id ? { quoteId: flow.data.ids.quote_id } : flow.want;
+    const r = await api('/api/live/flow/ask', { want, node, question: q, history: conv.slice(-4).map((m) => ({ q: m.q, a: m.a })) });
+    conv.push({ q, a: r.answer, ms: r.meta?.ms, at: new Date().toISOString() });
+    try { localStorage.setItem(flowAskKey(), JSON.stringify(conv.slice(-20))); } catch { /* storage full */ }
+  } catch (e) { flow.askErr = e.message; }
+  flow.asking = false; renderFlow();
+  document.querySelector('.fv-ask .ask-log')?.lastElementChild?.scrollIntoView({ block: 'nearest' });
+}
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#flowView')) return;
+  const chip = e.target.closest('[data-flow-ask-chip]'); if (chip) { flowAsk(chip.dataset.flowAskChip); return; }
+  if (e.target.closest('[data-flow-ask]')) { flowAsk($('#flowAskQ')?.value); return; }
+  if (e.target.closest('[data-flow-ask-clear]')) { try { localStorage.removeItem(flowAskKey()); } catch { /* */ } renderFlow(); }
+});
+document.addEventListener('keydown', (e) => { if (e.target.id === 'flowAskQ' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); flowAsk(e.target.value); } });
 function closeFlow() { $('#flowView').hidden = true; document.body.classList.remove('flow-open'); clearInterval(flow.poll); flow.poll = null; }
 function flowNode(n, si, ni) {
   const sel = flow.sel === `${si}:${ni}` ? ' sel' : '';
@@ -3176,7 +3252,7 @@ function renderFlow() {
   if (d) {
     const hd = d.header || {};
     h += `<div class="fv-sum"><b>${esc(d.summary)}</b><span>${esc([hd.renovation, hd.type === 'add-on' ? 'add-on quote' : '', hd.total !== undefined && hd.total !== null ? 'total ' + fmoney(hd.total) : '', hd.deleted ? 'DELETED' : ''].filter(Boolean).join(' · '))}</span><span class="hint">Read ${esc(fdate(d.at))} · ${d.stats ? `${d.stats.requests} requests` : ''}</span></div>`;
-    if (d.problems?.length) h += `<div class="fv-probs">${d.problems.map((p) => `<button class="fv-prob" data-jump="${esc(p.stage)}">⚠ <b>${esc(p.stageName)}:</b> ${esc(p.text)}</button>`).join('')}</div>`;
+    if (d.problems?.length) h += `<div class="fv-probs">${d.problems.map((p) => `<button class="fv-prob" data-jump="${esc(p.stage)}" title="${esc(flowVerdict(p)[1])}">${flowVerdict(p)[0] === 'bug' ? '🐞' : '⚠'} <b>${esc(p.stageName)}:</b> ${esc(p.text)}</button>`).join('')}</div>`;
     if (d.addons?.length) h += `<div class="fv-addons"><span class="hint">Add-on quotes:</span>${d.addons.map((a) => `<button class="fv-addon" data-addon="${esc(a.id)}">${esc(a.number || '…' + a.id.slice(-6))} · ${esc(a.status || '')} · ${fmoney(a.total)}</button>`).join('')}</div>`;
   }
   // the flow: 9 stages, left to right
@@ -3209,10 +3285,11 @@ function renderFlow() {
         <dl>${n.date ? `<dt>When</dt><dd>${esc(fdate(n.date))}</dd>` : ''}${n.detail ? `<dt>Details</dt><dd>${esc(n.detail)}</dd>` : ''}
         ${n.id ? `<dt>Record id</dt><dd><code>${esc(n.id)}</code> <button class="fv-copy" data-copy="${esc(n.id)}" title="Copy">⧉</button></dd>` : ''}
         ${n.ids?.quote ? `<dt>Quote</dt><dd>${esc(n.ids.quote)}</dd>` : ''}${n.ids?.lead ? `<dt>Lead #</dt><dd>${esc(n.ids.lead)}</dd>` : ''}${n.ids?.order ? `<dt>Order #</dt><dd>${esc(n.ids.order)}</dd>` : ''}</dl>
-        ${n.problem ? `<div class="fv-pbox"><b>What is wrong</b><p>${esc(n.problem.text)}</p>${n.problem.check ? `<p>Live monitor check: <a href="#" data-flow-check="${esc(n.problem.check)}">${esc(FLOW_CHECK[n.problem.check] || n.problem.check)}</a></p>` : ''}${n.problem.test ? `<p>Test Lab: <a href="#" data-flow-test="${esc(n.problem.test)}">${esc(n.problem.test)}</a> reproduces this on fake data</p>` : ''}</div>` : ''}
+        ${n.problem ? flowProblemBox(n.problem) : ''}
         ${link ? `<a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Open in live ↗</a>` : ''}</div>`;
     }
   }
+  if (d) side += flowAskBox();
   h += `<aside class="fv-side">${side}</aside></div>`;
   el.innerHTML = h;
 }
@@ -3230,7 +3307,7 @@ document.addEventListener('click', async (e) => {
   if (f?.dataset.flow === 'close') { closeFlow(); return; }
   if (f?.dataset.flow === 'rebuild') { openFlow(flow.want, { rebuild: true }); return; }
   const ck = e.target.closest('[data-flow-check]'); if (ck) { e.preventDefault(); closeFlow(); if (area !== 'monitor') showArea('monitor'); mon.open = ck.dataset.flowCheck; mon.filter = 'fail'; renderMonitor(); setTimeout(() => document.querySelector('.mon-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150); return; }
-  const tt = e.target.closest('[data-flow-test]'); if (tt) { e.preventDefault(); const key = tt.dataset.flowTest.split(' ')[0]; if (/^[a-z]+:[A-Z]+\d+$/.test(key) || /^H\d+$/.test(key)) { closeFlow(); openTest(key); } return; }
+  const tt = e.target.closest('[data-flow-test]'); if (tt) { e.preventDefault(); const key = tt.dataset.flowTest.split(' ')[0]; if (/^[a-z]+:[A-Z]+\d+$/.test(key) || /^H\d+$/.test(key)) { closeFlow(); showArea('results'); openTest(key); } return; }
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#flowView')?.hidden) { if (mon.info) return; closeFlow(); } if (e.key === 'Enter' && e.target.id === 'flowFind') { const v = e.target.value.trim(); if (v) openFlow({ number: v }); } });
 

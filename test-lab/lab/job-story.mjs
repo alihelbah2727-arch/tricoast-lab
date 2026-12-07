@@ -211,6 +211,7 @@ function assemble({ quote: q, lead: l, R, addons, otherQuotes }) {
 }
 
 function finish(st, { lead, quote, addons }) {
+  for (const s of Object.values(st)) for (const x of s.steps) if (x.problem) Object.assign(x.problem, kindOf(x.problem.text)); // kind + Test Lab tests
   const stages = STAGES.map(([k]) => {
     const s = st[k];
     s.steps.sort((a, b) => String(a.date || '9999').localeCompare(String(b.date || '9999')));
@@ -230,6 +231,37 @@ function finish(st, { lead, quote, addons }) {
     stages, problems, reached,
     summary: [q ? (q.status === 'Cancelled' ? `Cancelled${q.cancelled_at ? ` ${day(q.cancelled_at)}` : ''}${q.sold_date ? ` (sold ${day(q.sold_date)})` : ''}` : `${q.status || '?'}${q.sold_date ? ` ${day(q.sold_date)}` : ''}`) : `Lead ${lead?.status || ''}`, `${reached.length} of 9 stages reached`, problems.length ? `${problems.length} problem${problems.length === 1 ? '' : 's'}` : 'no problems found'].join(' · '),
   };
+}
+
+
+// ------------------------------------------------------------------ which Test Lab tests are behind a live problem
+// link 'same' = the test reproduces this exact bug on fake data; 'related' = same area, not the same bug.
+// Problems with no entry have no Test Lab test yet (a gap worth a new test).
+export const PROBLEM_KINDS = [
+  { kind: 'lock_duplicate', re: /locks for the same quote/, name: 'Several contract value locks for one job', tests: [['contract:C03', 'same']] },
+  { kind: 'lock_missing', re: /no contract value lock was created/, name: 'Sold without a contract value lock', tests: [['contract:C01', 'related'], ['contract:C03', 'related']] },
+  { kind: 'lock_mismatch', re: /locked value differs/, name: 'Contract value lock flagged as different', tests: [['contract:C02', 'related']] },
+  { kind: 'addon_on_cancelled', re: /main job is cancelled, but add-on/, name: 'Add-on still sold on a cancelled job', tests: [['quotes:Q38', 'same'], ['materials:M18', 'related']] },
+  { kind: 'zero_order', re: /material order total is \$0/, name: 'Material order saved at $0', tests: [['materials:M05', 'same']] },
+  { kind: 'lead_number_shared', re: /leads have the same number/, name: 'Two leads with the same lead number', tests: [['H07', 'same'], ['H08', 'related']] },
+  { kind: 'lead_number_missing', re: /saved without a lead number/, name: 'Lead without a lead number', tests: [['H07', 'related'], ['leads:L17', 'related']] },
+  { kind: 'schedule_duplicate', re: /payment schedules for the same quote/, name: 'More than one payment schedule', tests: [['payments:P04', 'related']] },
+  { kind: 'schedule_total', re: /payments (exceed|fall short)|no payment amounts entered|payments add up to/i, name: 'Payments do not add up to the quote total', tests: [['payments:P02', 'related']] },
+  { kind: 'schedule_missing', re: /no payment schedule/, name: 'Sold without a payment schedule', tests: [] },
+  { kind: 'booked_early', re: /Booked while the deposit/, name: 'Booked before the deposit was verified', tests: [['scheduling:S04', 'related'], ['payments:P08', 'related']] },
+  { kind: 'call_stuck', re: /still "ringing"|Still marked "calling"/, name: 'AI call result never came back', tests: [['leads:V09', 'related'], ['leads:V01', 'related']] },
+  { kind: 'commission_early', re: /Commission on P\d was billed before/, name: 'Commission billed before the payment was verified', tests: [['finance:F04', 'related']] },
+  { kind: 'payout_early', re: /subcontractor was paid while P2/, name: 'Subcontractor paid before P2', tests: [['finance:F12', 'related']] },
+  { kind: 'payment_declined', re: /was declined/, name: 'Declined payment not retried', tests: [] },
+  { kind: 'payment_order', re: /is verified but P\d is not/, name: 'Payments verified out of order', tests: [] },
+  { kind: 'no_lead', re: /not linked to a lead/, name: 'Quote not linked to a lead', tests: [] },
+  { kind: 'no_signature', re: /no customer e-signature/, name: 'Sold without a signature on record', tests: [] },
+  { kind: 'email_failed', re: /email\(s\) failed/, name: 'Email failed to send', tests: [['payments:P16', 'related']] },
+  { kind: 'deleted_quote', re: /quote is deleted/, name: 'Deleted quote with records left', tests: [] },
+];
+function kindOf(text) {
+  const k = PROBLEM_KINDS.find((x) => x.re.test(text || ''));
+  return k ? { kind: k.kind, kindName: k.name, tests: k.tests.map(([key, link]) => ({ key, link })) } : { kind: 'other', kindName: 'Other', tests: [] };
 }
 
 // ------------------------------------------------------------------ data sources
