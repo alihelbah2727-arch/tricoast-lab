@@ -1535,11 +1535,13 @@ const isReady = (s) => s.key === 'leads' || Boolean(stageData(s.key)?.cases?.len
 // The page has four areas: Home, Test new code, Test results (the stages and everything
 // about past results) and Live monitor. `stage` is the page inside Test results.
 let area = 'home';
-const START_AREA = store.get('lab-after-pull') ? 'test' : 'home';
+// Open where you were last (Home only the very first time); right after a pull, on Test new code.
+const START_AREA = store.get('lab-after-pull') ? 'test' : (['home', 'test', 'results', 'monitor'].includes(store.get('lab-area')) ? store.get('lab-area') : 'home');
 const RESULT_EXTRAS = [['releases', '📦 Code versions', 'Every app code version tested here, and what changed between them'], ['roles', '👥 Roles', 'Who can see and do what, for every role'], ['live', '🌐 How it runs', 'How the live app is connected: GitHub, Base44, the lead inbox and outside services']];
 function showArea(a) {
   if (typeof termWalk !== 'undefined' && termWalk && a !== 'results') endWalk();
   area = a;
+  store.set('lab-area', a);
   document.querySelectorAll('.area-tab').forEach((b) => b.classList.toggle('on', b.dataset.a === area));
   document.body.dataset.area = area;
   $('#nav').hidden = area !== 'results';
@@ -1557,7 +1559,7 @@ function renderNav() {
 }
 function showStage() {
   // Any page inside Test results: make sure that area is the one showing.
-  if (area !== 'results') { area = 'results'; document.querySelectorAll('.area-tab').forEach((b) => b.classList.toggle('on', b.dataset.a === area)); document.body.dataset.area = area; $('#nav').hidden = false; document.querySelectorAll('main > [data-area]').forEach((el) => { el.hidden = true; }); }
+  if (area !== 'results') { area = 'results'; store.set('lab-area', 'results'); document.querySelectorAll('.area-tab').forEach((b) => b.classList.toggle('on', b.dataset.a === area)); document.body.dataset.area = area; $('#nav').hidden = false; document.querySelectorAll('main > [data-area]').forEach((el) => { el.hidden = true; }); }
   renderNav();
   store.set('lab-stage', stage);
   document.querySelector('[data-stage=leads]').hidden = stage !== 'leads';
@@ -3142,13 +3144,15 @@ function liveLinkFor(node, ids) {
   if (node.kind === 'Material order' && node.id) return `${LIVE_URL}/material-order/${node.id}`;
   return ids.quote_id ? `${LIVE_URL}/quote/${ids.quote_id}` : ids.lead_id ? `${LIVE_URL}/leads?leadId=${ids.lead_id}` : null;
 }
-async function openFlow(want, { rebuild = false } = {}) {
+async function openFlow(want, { rebuild = false, savedOnly = false } = {}) {
   flow = { ...flow, want, data: null, sel: null, err: null, step: '', stage: '' };
+  store.set('lab-flow-open', want); // reopened after a page refresh
   $('#flowView').hidden = false; document.body.classList.add('flow-open');
   renderFlow();
   if (!rebuild) {
     try { const r = await api('/api/live/flow?' + wantQS(want.number ? { number: want.number } : want)); if (r.flow) { flow.data = r.flow; renderFlow(); return; } } catch (e) { /* not saved yet */ }
   }
+  if (savedOnly) { closeFlow(); return; } // after a refresh: never read live just to reopen
   try { await api('/api/live/flow', want); } catch (e) { flow.err = e.message; renderFlow(); return; }
   flowTrack();
 }
@@ -3224,7 +3228,7 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('[data-flow-ask-clear]')) { try { localStorage.removeItem(flowAskKey()); } catch { /* */ } renderFlow(); }
 });
 document.addEventListener('keydown', (e) => { if (e.target.id === 'flowAskQ' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); flowAsk(e.target.value); } });
-function closeFlow() { $('#flowView').hidden = true; document.body.classList.remove('flow-open'); clearInterval(flow.poll); flow.poll = null; }
+function closeFlow() { store.set('lab-flow-open', null); $('#flowView').hidden = true; document.body.classList.remove('flow-open'); clearInterval(flow.poll); flow.poll = null; }
 function flowNode(n, si, ni) {
   const sel = flow.sel === `${si}:${ni}` ? ' sel' : '';
   const miss = n.state === 'missing';
@@ -3620,6 +3624,7 @@ document.addEventListener('keydown', (e) => {
 // ---------------------------------------------------------------- start
 // Present waits for this: tests, results, realness (vulnerability marks) and stories all loaded.
 let labIsReady = false, markLabReady;
+{ const st = store.get('lab-stage'); if (st && (['roles', 'live', 'releases'].includes(st) || STAGES.some((x) => x.key === st))) stage = st; } // the stage you were on, before the first paint
 showArea(START_AREA); // first paint: Home (data fills in when it arrives)
 const labReady = new Promise((r) => { markLabReady = () => { labIsReady = true; r(); }; });
 (async () => {
@@ -3632,6 +3637,7 @@ const labReady = new Promise((r) => { markLabReady = () => { labIsReady = true; 
   await refresh();
   stage = store.get('lab-stage') || 'leads';
   if (stage !== 'roles' && stage !== 'live' && stage !== 'releases' && !STAGES.some((x) => x.key === stage)) stage = 'leads';
+  if (area === 'monitor' && store.get('lab-flow-open')) openFlow(store.get('lab-flow-open'), { savedOnly: true }); // a job flow was open: show it again
   showArea(area); // redraw the area shown since the page opened (Home, or Test new code right after a pull)
   fillForm(status.defaults);
   $('#scenarios').innerHTML = Object.entries(status.scenarios).map(([k, s]) => `<button data-s="${k}">${esc(s.label)}</button>`).join('');
