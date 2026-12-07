@@ -64,7 +64,7 @@ export const CHECKS = [
       const rows = items.map((l) => {
         const n = l.lead_number ? String(l.lead_number).trim() : '';
         const why = !n ? 'no lead number' : byNum[n].length > 1 ? `number shared by ${byNum[n].length} leads` : '';
-        return { id: l.id, result: why ? 'fail' : 'pass', why, created: day(l.created_date), number: n || '—', status: l.status || '—', link: `${LIVE_APP}/leads` };
+        return { id: l.id, result: why ? 'fail' : 'pass', why, created: day(l.created_date), number: n || '—', status: l.status || '—', link: `${LIVE_APP}/leads?leadId=${l.id}` };
       });
       const dupNums = Object.values(byNum).filter((v) => v.length > 1).length;
       return { rows, note: `${dupNums} lead number(s) used more than once.${capped ? ' (Stopped at the read limit: use a from date.)' : ''}` };
