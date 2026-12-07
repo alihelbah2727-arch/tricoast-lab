@@ -44,5 +44,6 @@ desktop.ini
 # Live monitor history: counts and record ids from the REAL system. Kept on this PC only.
 /test-lab/results/live/
 /test-lab/results/perf/
+/test-lab/results/fix-proof/
 # Comments on tests and terms (typed by people): kept on this PC only
 /test-lab/results/notes.json

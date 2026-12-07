@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 // 🩺 Live monitor: connection test, size measurements, (next) checks and their history.
 // Everything here goes through lab/live.mjs (read-only, gentle, ids and counts only).
 // History is kept on this PC only: results/live/ (git-ignored).
@@ -17,6 +18,20 @@ const SIZE_ENTITIES = ['Lead', 'Quote', 'QuoteReport', 'ContractValueLock', 'Mat
 
 let job = null, session = null;
 export const liveJob = () => job && { ...job };
+
+/** A short fingerprint of one check's code (or of the whole checks file): it changes when the check's rules change. */
+function ruleVersion(id) {
+  try {
+    const src = fs.readFileSync(path.join(HERE, 'live-checks.mjs'), 'utf8');
+    let part = src;
+    if (id !== '*') {
+      const i = src.indexOf("id: '" + id + "'");
+      const j = i < 0 ? -1 : src.indexOf("\n  {\n    id: '", i + 1);
+      part = i < 0 ? '' : src.slice(i, j < 0 ? undefined : j);
+    }
+    return crypto.createHash('sha1').update(part).digest('hex').slice(0, 8);
+  } catch { return ''; }
+}
 
 function save(kind, data) {
   fs.mkdirSync(LIVE_DIR, { recursive: true });
@@ -96,6 +111,8 @@ export function startChecks({ since = '', ids = null } = {}) {
     const out = { since };
     try {
       out.checks = await runChecks(s, { since, ids, onStep: (t) => { job.step = t; } });
+      for (const c of out.checks) c.rules = ruleVersion(c.id);
+      out.rules = ruleVersion('*');
       out.ok = out.checks.every((c) => c.status !== 'error');
       if (s.stats.stopped) out.stopped = true;
     } catch (err) { out.ok = false; out.error = err.message; out.checks = out.checks || []; }
@@ -197,8 +214,25 @@ export function startInventory() {
 }
 export function lastInventory() { return withCoverage(lastOf('inventory')); }
 
-/** The latest saved checks run (with every row), or null. */
-export function lastChecks() { return lastOf('checks'); }
+/** The latest saved checks run (with every row), or null, plus each check's history over earlier runs. */
+export function lastChecks() {
+  const last = lastOf('checks');
+  if (!last) return null;
+  let files = [];
+  try { files = fs.readdirSync(LIVE_DIR).filter((x) => x.endsWith('-checks.json')).sort().slice(-12); } catch { /* none */ }
+  const runs = [];
+  for (const f of files) {
+    try {
+      const r = JSON.parse(fs.readFileSync(path.join(LIVE_DIR, f), 'utf8'));
+      if (r.since) continue; // a run with a from date read less: not comparable
+      runs.push({ at: r.at, rules: r.rules || '', checks: Object.fromEntries((r.checks || []).map((c) => [c.id, { status: c.status, failed: c.failed ?? null, info: c.info ?? null, rules: c.rules || '' }])) });
+    } catch { /* skip unreadable */ }
+  }
+  for (const c of last.checks || []) {
+    c.history = runs.filter((r) => r.checks[c.id]).map((r) => ({ at: r.at, failed: r.checks[c.id].failed, status: r.checks[c.id].status, rules: r.checks[c.id].rules || r.rules }));
+  }
+  return last;
+}
 
 /** Stop the run in progress after the current request. */
 export function stopLive() { if (job?.running && session) { session.stop(); job.step = 'Stopping…'; } }

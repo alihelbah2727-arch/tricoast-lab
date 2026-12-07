@@ -27,6 +27,8 @@ import { snapper, SNAP_DIR } from './lab/snapshots.mjs';
 import { codeStatus, setUrl, listBranches, switchCode, stopApp, startApp, queueAfterRestart, lastSwitch, RESTART_CODE } from './lab/code-source.mjs';
 import { startTestAll, testJob, listRuns, getRun, compareRuns } from './lab/releases.mjs';
 import { scanCode, saveScan, listScans, getScan, compareScans } from './lab/perf-scan.mjs';
+import { fixList, proofJob, lastProof, startProof } from './lab/fix-proof.mjs';
+import { repairPlan, repairCounts, planCsv } from './lab/repair-plan.mjs';
 import { notesSummary, getThread, jobThreads, addEntry, deleteEntry } from './lab/notes.mjs';
 import { liveStatus, startConnectionTest, startChecks, lastChecks, stopLive, startFlow, savedFlow, startInventory, lastInventory } from './lab/live-monitor.mjs';
 
@@ -243,6 +245,15 @@ const server = http.createServer(async (req, res) => {
       } catch (e) { return send(res, e.status || 500, { error: e.message }); }
     }
     // ---- ⚡ Performance: how the app code reads data, measured against live data sizes (code on this PC only)
+    // ---- 🧷 "Undo the fix" proof: does a test go red when a fix is undone? (throwaway copy of repo/, never repo/ itself)
+    if (url.pathname.startsWith('/api/fix-proof')) {
+      if (req.method === 'GET' && url.pathname === '/api/fix-proof') return send(res, 200, { list: fixList(), job: proofJob(), last: lastProof() });
+      const origin = req.headers.origin;
+      if (req.method !== 'POST' || !/application\/json/i.test(req.headers['content-type'] || '') || (origin && origin !== `http://${HOST}:${PORT}` && origin !== `http://localhost:${PORT}`)) return send(res, 403, { error: 'Not allowed.' });
+      const b = await readJson(req);
+      if (url.pathname === '/api/fix-proof/run') return send(res, 200, { job: startProof({ only: Array.isArray(b.only) ? b.only : null }) });
+      return send(res, 404, { error: 'Unknown.' });
+    }
     if (url.pathname.startsWith('/api/perf')) {
       if (req.method === 'GET' && url.pathname === '/api/perf') {
         const scans = listScans();
@@ -268,6 +279,19 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname.startsWith('/api/live')) {
       if (req.method === 'GET' && url.pathname === '/api/live') return send(res, 200, liveStatus());
       if (req.method === 'GET' && url.pathname === '/api/live/checks/last') return send(res, 200, { run: lastChecks() });
+      // 🛠 repair plan of one check, from the last saved run (nothing is read from or written to live)
+      if (req.method === 'GET' && url.pathname === '/api/live/repair') {
+        const run = lastChecks();
+        if (!run) return send(res, 404, { error: 'No checks run yet.' });
+        if (!url.searchParams.get('check')) return send(res, 200, { counts: repairCounts(run), at: run.at });
+        const plan = repairPlan(run, url.searchParams.get('check'));
+        if (!plan) return send(res, 404, { error: 'Unknown check.' });
+        if (url.searchParams.get('format') === 'csv') {
+          res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="repair-plan-' + plan.id + '.csv"', 'Cache-Control': 'no-store' });
+          return res.end(planCsv(plan));
+        }
+        return send(res, 200, { plan });
+      }
       if (req.method === 'GET' && url.pathname === '/api/live/inventory/last') return send(res, 200, { inv: lastInventory() });
       if (req.method === 'GET' && url.pathname === '/api/live/flow') { const q = Object.fromEntries(url.searchParams); try { return send(res, 200, { flow: savedFlow(q) }); } catch (e) { return send(res, 400, { error: e.message }); } }
       const origin = req.headers.origin;

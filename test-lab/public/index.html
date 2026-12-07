@@ -1033,6 +1033,9 @@
   .mon-table td { vertical-align:middle; }
   .mon-res { display:inline-block; font-size:12.5px; font-weight:800; padding:2px 10px; border-radius:999px; white-space:nowrap; }
   .mon-res.r-ok { color:var(--ok); background:var(--ok-soft); } .mon-res.r-bad { color:var(--bad); background:var(--bad-soft); } .mon-res.r-warn { color:var(--warn); background:var(--warn-soft); }
+  .mon-recent { display:inline-block; font-size:12px; font-weight:700; padding:1px 8px; border-radius:999px; white-space:nowrap; }
+  .mon-recent.r-bad { color:var(--bad); background:var(--bad-soft); } .mon-recent.r-warn { color:var(--warn); background:var(--warn-soft); } .mon-recent.r-ok { color:var(--ok); background:var(--ok-soft); }
+  .mon-hist { font-size:12px; white-space:nowrap; font-variant-numeric:tabular-nums; }
   .mon-note { font-size:13px; color:var(--ink-2); max-width:440px; }
   .mon-row.open td { background:var(--surface-2); }
   .mon-detail > td { background:var(--surface-2); padding:12px 14px 16px !important; }
@@ -3185,7 +3188,7 @@ function renderMonitor() {
 
   // The checks table.
   const st = { pass: ['✓', 'Pass', 'ok'], fail: ['✕', 'Fail', 'bad'], error: ['?', 'Could not check', 'warn'] };
-  h += `<div class="card mon-card"><div class="rel-tablewrap"><table class="rel-table mon-table"><thead><tr><th>Check</th><th>Result</th><th class="n">Checked</th><th class="n">Passed</th><th class="n">Failed</th><th class="n" title="Notes: worth knowing, not counted as problems (see Why on each row)">Notes</th><th class="mon-barh">No problem</th><th></th></tr></thead><tbody>`;
+  h += `<div class="card mon-card"><div class="rel-tablewrap"><table class="rel-table mon-table"><thead><tr><th>Check</th><th>Result</th><th class="n">Checked</th><th class="n">Passed</th><th class="n">Failed</th><th class="n" title="Notes: worth knowing, not counted as problems (see Why on each row)">Notes</th><th title="Still happening? Failed records created in the last 7 and 30 days, and the newest one. Old records alone mean a past problem that needs a one-off repair; recent ones mean it is still going on.">Still happening?</th><th title="Failed count on earlier runs without a from date (oldest first). ⚙ = the check's rules changed between two runs, so that change in the count is not a change on live.">Earlier runs</th><th class="mon-barh">No problem</th><th></th></tr></thead><tbody>`;
   for (const c of checks) {
     const [ic, label, cls] = st[c.status] || st.error;
     const open = mon.open === c.id;
@@ -3195,11 +3198,29 @@ function renderMonitor() {
       <td><div class="mon-cname"><b>${esc(c.title)}</b>${info('c-' + c.id, cInfo, { label: 'About this check' })}</div></td>
       <td><span class="mon-res r-${cls}">${ic} ${label}</span></td>
       <td class="n">${c.checked?.toLocaleString() ?? '—'}</td><td class="n ok">${c.passed?.toLocaleString() ?? '—'}</td><td class="n bad">${c.failed?.toLocaleString() ?? '—'}</td><td class="n">${c.info ? c.info.toLocaleString() : c.checked != null ? '0' : '—'}</td>
+      <td>${monRecent(c)}</td><td>${monHistory(c)}</td>
       <td>${pct === null || (c.status === 'fail' && !c.failed) ? `<span class="hint" title="${c.status === 'fail' ? 'The check failed as a whole: see About this check' : ''}">—</span>` : `<div class="mon-bar-pr" title="${pct}% with no problem"><i style="width:${pct}%"></i></div><span class="mon-pct">${pct}%</span>`}</td>
       <td class="mon-act">${c.rows?.length ? `<button class="btn" data-mon-open="${esc(c.id)}">${open ? 'Hide records' : 'Show records'}</button>` : ''}</td></tr>`;
-    if (open) h += `<tr class="mon-detail"><td colspan="8">${renderCheckRows(c)}</td></tr>`;
+    if (open) h += `<tr class="mon-detail"><td colspan="10">${renderCheckRows(c)}</td></tr>`;
   }
   el.innerHTML = h + '</tbody></table></div></div>' + renderInventory(s);
+}
+
+// "Still happening?": failed records by age (recent = still going on; only old = needs a one-off repair).
+function monRecent(c) {
+  const r = c.recent;
+  if (!c.failed) return '<span class="hint">—</span>';
+  if (!r) return '<span class="hint" title="Run the checks again to see this">not measured</span>';
+  const dated = c.failed - (r.undated || 0);
+  const tag = r.last7 ? ['bad', 'yes, this week'] : r.last30 ? ['warn', 'yes, this month'] : dated ? ['ok', 'only older records'] : ['', 'no dates'];
+  return `<span class="mon-recent r-${tag[0]}" title="${esc(`${r.last7} failed record(s) created in the last 7 days, ${r.last30} in the last 30 days. Oldest ${r.oldest || '—'}, newest ${r.newest || '—'}.${r.undated ? ` ${r.undated} without a date.` : ''}`)}">${tag[1]}</span><div class="hint">${r.last7} · 7 d &nbsp;${r.last30} · 30 d${r.newest ? ` · newest ${esc(r.newest)}` : ''}</div>`;
+}
+// Earlier runs: the failed count over time; ⚙ marks a change in the check's own rules.
+function monHistory(c) {
+  const hs = (c.history || []).filter((x) => x.failed != null);
+  if (hs.length < 2) return '<span class="hint" title="Needs two or more runs without a from date">—</span>';
+  const parts = hs.slice(-6).map((x, i, a) => `${i && x.rules && a[i - 1].rules && x.rules !== a[i - 1].rules ? '<span title="The check’s rules changed here">⚙</span>' : ''}<span title="${esc(new Date(x.at).toLocaleString())}">${x.failed.toLocaleString()}</span>`);
+  return `<span class="mon-hist">${parts.join(' → ')}</span>`;
 }
 
 // 📦 Data on live: every kind of data and how many records, and what covers it.
@@ -3283,7 +3304,8 @@ function renderCheckRows(c) {
   const rows = c.rows.filter((r) => f === 'all' || r.result === f);
   const shown = rows.slice(0, mon.limit || 100);
   const btn = (k, label, n) => `<button class="rf ${f === k ? 'on' : ''}" data-mon-filter="${k}">${label} (${n})</button>`;
-  let h = `<div class="mon-filters">${btn('fail', '✕ Failed', c.failed)}${c.info ? btn('info', 'ⓘ Notes', c.info) : ''}${btn('pass', '✓ Passed', c.passed)}${btn('all', 'All', c.checked)}${info('rows-' + c.id, '<b>The records</b><p>One row per record this check looked at. The ID is the record id in Base44 (not personal).</p><p><b>Open in live ↗</b> opens it in the real app (or the page it belongs to, e.g. its quote or lead): look only. Change nothing there from here: fixes go through GitHub.</p>', { label: 'About these records' })}</div>`;
+  let h = `<div class="mon-filters">${btn('fail', '✕ Failed', c.failed)}${c.info ? btn('info', 'ⓘ Notes', c.info) : ''}${btn('pass', '✓ Passed', c.passed)}${btn('all', 'All', c.checked)}${c.failed ? `<button class="rf ${f === 'repair' ? 'on' : ''}" data-mon-filter="repair" title="What a one-off repair of the failed records would change, and how to do it in the app">🛠 Repair plan</button>` : ''}${info('rows-' + c.id, '<b>The records</b><p>One row per record this check looked at. The ID is the record id in Base44 (not personal).</p><p><b>Open in live ↗</b> opens it in the real app (or the page it belongs to, e.g. its quote or lead): look only. Change nothing there from here: fixes go through GitHub.</p><p><b>🛠 Repair plan</b>: the fixes in the code only change what happens from now on. The plan lists each failed record, the change a one-off repair would make, and how to do it in the app. The lab never changes live.</p>', { label: 'About these records' })}</div>`;
+  if (f === 'repair') return h + renderRepairPlan(c);
   if (!rows.length) return h + `<p class="hint">${f === 'fail' ? 'Nothing failed.' : 'No records.'}</p>`;
   h += `<div class="rel-tablewrap"><table class="rel-table mon-rows"><thead><tr><th>Record ID</th><th>Result</th><th>Job flow</th><th>Why</th><th>Comments</th>${c.cols.map(([, l]) => `<th>${esc(l)}</th>`).join('')}<th></th></tr></thead><tbody>`;
   if (!inotes.sum) notesLoadSum().then(() => { if (area === 'monitor') renderMonitor(); });
@@ -3291,6 +3313,25 @@ function renderCheckRows(c) {
   h += '</tbody></table></div>';
   if (rows.length > shown.length) h += `<div class="mon-more"><button class="btn" data-mon-more>Show 100 more</button><span class="hint">${shown.length} of ${rows.length} shown</span></div>`;
   return h;
+}
+// 🛠 Repair plan of one check (built from the last saved run; nothing is read from or written to live)
+function renderRepairPlan(c) {
+  mon.plans ||= {};
+  const p = mon.plans[c.id];
+  if (!p || p.at !== mon.run?.at) {
+    if (!p?.loading) { mon.plans[c.id] = { loading: true, at: mon.run?.at }; api('/api/live/repair?check=' + encodeURIComponent(c.id)).then((r) => { mon.plans[c.id] = { ...r.plan, at: mon.run?.at }; if (area === 'monitor') renderMonitor(); }).catch((e) => { mon.plans[c.id] = { error: e.message, at: mon.run?.at }; if (area === 'monitor') renderMonitor(); }); }
+    return '<p class="hint">Building the plan…</p>';
+  }
+  if (p.loading) return '<p class="hint">Building the plan…</p>';
+  if (p.error) return `<div class="ai-msg ai-bad">${esc(p.error)}</div>`;
+  let h = `<div class="card pad repair-plan"><p><b>${esc(p.summary)}</b></p>`;
+  if (p.decisions?.length) h += `<div class="ai-msg">Needs a decision first:<ul>${p.decisions.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>`;
+  h += `<p class="hint">A plan to review, not something the lab does: carry out each change in the app (or have the app function run), after a backup. Built from the run of ${esc(new Date(p.at).toLocaleString())}${p.since ? ` (from ${esc(p.since)})` : ''}. <a href="/api/live/repair?check=${encodeURIComponent(c.id)}&format=csv">⬇ Download as CSV</a></p>`;
+  if (!p.lines?.length) return h + '<p class="hint">Nothing to repair.</p></div>';
+  const shown = p.lines.slice(0, mon.limit || 100);
+  h += `<div class="rel-tablewrap"><table class="rel-table mon-rows"><thead><tr><th>Record ID</th><th>Change</th><th>Now</th><th>After</th><th>How</th><th></th></tr></thead><tbody>${shown.map((l) => `<tr class="${l.decision ? 'info' : 'fail'}"><td><code title="${esc(l.id)}">…${esc(String(l.id).slice(-8))}</code></td><td>${esc(l.change)}${l.decision ? ' <span class="mon-res r-warn" title="Needs a decision before it is done">decision</span>' : ''}</td><td>${esc(l.before ?? '')}</td><td>${esc(l.after ?? '')}</td><td class="hint">${esc(l.how)}</td><td class="mon-links">${l.link ? `<a href="${esc(l.link)}" target="_blank" rel="noopener">Open in live ↗</a>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
+  if (p.lines.length > shown.length) h += `<div class="mon-more"><button class="btn" data-mon-more>Show 100 more</button><span class="hint">${shown.length} of ${p.lines.length} shown</span></div>`;
+  return h + '</div>';
 }
 function rowNoteMeta(c, r) { const w = flowWant(c, r) || {}; return { jobId: w.quoteId || w.leadId || null, check: c.id, title: (c.title || c.id) + (r.why ? ': ' + r.why : '') }; }
 function rowNoteCell(c, r) {

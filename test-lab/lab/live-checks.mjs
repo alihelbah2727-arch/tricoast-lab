@@ -18,6 +18,8 @@ const ADMIN_LEVEL = new Set(['admin', 'data_admin', 'finance', 'contract_admin',
 const day = (d) => (d ? String(d).slice(0, 10) : '');
 const money = (n) => (Number.isFinite(n) ? `$${n.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—');
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : Number.isFinite(Number(v)) && v !== '' && v !== null && v !== undefined ? Number(v) : null);
+// The quote's total as the app uses it: a manual override of $0 or more wins; a negative override is ignored (quoteUtils hasManualTotalOverride)
+const qTotal = (q) => { const o = num(q?.manual_total_override); return o !== null && o >= 0 ? o : num(q?.total); };
 const daysAgo = (d) => (d ? Math.floor((Date.now() - Date.parse(d)) / 86400000) : null);
 const hoursAgo = (d) => (d ? (Date.now() - Date.parse(d)) / 3600e3 : null);
 const quoteLink = (id) => (id ? `${LIVE_APP}/quote/${id}` : null);
@@ -57,6 +59,7 @@ function loaders(s, since, progress) {
     payouts: () => load('payouts', 'SubcontractorPayout', ['id', 'created_date', 'quote_id', 'trade', 'payout_amount', 'payout_date']),
     locks: () => load('locks', 'ContractValueLock', ['id', 'quote_id', 'locked_at', 'locked_trigger', 'reconciliation_status', 'mismatch_amount', 'revised_value', 'approved_changes_amount', 'credits_amount', 'created_date']),
     users: () => load('users', 'User', ['id', 'role', 'available_roles', 'last_active_at', 'created_date']),
+    usersCount: () => (cache.usersCount ||= s.count('User')),
   };
 }
 
@@ -106,7 +109,7 @@ export const CHECKS = [
       });
       const dupNums = Object.values(byNum).filter((v) => v.length > 1).length;
       const missing = items.filter((l) => !l.lead_number || !String(l.lead_number).trim()).length;
-      return { rows, note: `${missing} lead(s) have no number; ${dupNums} lead number(s) are used more than once (each lead with a shared number is one row).${capped ? ' (Stopped at the read limit: use a from date.)' : ''}` };
+      return { rows, note: `${missing} lead(s) have no number; ${dupNums} lead number(s) are used more than once (each lead with a shared number is one row).${capped ? ' (Stopped at the read limit: use a from date.)' : ''} In the reviewed code a lead is saved with no number by the Leads page "New lead" form (it fetches a number and drops it), by Customers, New Quote, the quote's customer section and Bulk Import, and by the intakes when generateLeadNumber refuses them (no login). The number is filled in later when someone opens and saves the lead, which is also how two leads days apart can get the same number. Fixed on the local branch lab-fix-trial, not on live.` };
     },
   },
   {
@@ -136,7 +139,7 @@ export const CHECKS = [
         return { id: r.id, result, why, kind: 'Quote report (payments)', quote: q?.quote_number || (r.quote_id ? r.quote_id.slice(-6) : '—'), quote_status: q ? (q.is_deleted ? 'archived' : q.is_active === false ? `${q.status || '—'} (inactive)` : q.status || '—') : 'removed', created: day(r.created_date), link: quoteLink(q && r.quote_id) };
       });
       // Sold quotes with no schedule (only when quote reports were read in full).
-      if (!d.since) for (const q of quotes) if (isSold(q) && !perQuote[q.id]) { const t = num(q.manual_total_override) ?? num(q.total); const credit = t !== null && t <= 0; rows.push({ id: q.id, result: credit ? 'info' : 'fail', why: credit ? `sold ${t < 0 ? 'credit' : '$0 quote'} (${money(t)}): the app makes no payment schedule when the total is $0 or less (autoPopulatePayments)` : 'sold, but has no payment schedule', kind: 'Sold quote', quote: q.quote_number || '—', quote_status: q.status, created: day(q.sold_date || q.created_date), link: quoteLink(q.id) }); }
+      if (!d.since) for (const q of quotes) if (isSold(q) && !perQuote[q.id]) { const t = qTotal(q); const credit = t !== null && t <= 0; rows.push({ id: q.id, result: credit ? 'info' : 'fail', why: credit ? `sold ${t < 0 ? 'credit' : '$0 quote'} (${money(t)}): the app makes no payment schedule when the total is $0 or less (autoPopulatePayments)` : q.parent_quote_id ? 'sold add-on with no payment schedule: Add Add-on creates it already Sold, and the "Auto-populate Payment Amounts on Sold" automation runs only on updates' : 'sold, but has no payment schedule', kind: q.parent_quote_id ? 'Sold add-on' : 'Sold quote', quote: q.quote_number || '—', quote_status: q.status, created: day(q.sold_date || q.created_date), link: quoteLink(q.id) }); }
       const dupQuotes = new Set(rows.filter((x) => x.result === 'fail' && /quote reports for the same/.test(x.why)).map((x) => x.quote)).size;
       return { rows, note: `${reps.length} quote reports for ${Object.keys(perQuote).length} quotes. A quote report is created for every quote; it holds the payment schedule once the quote is sold. ${dupQuotes} sold (or priced) quote(s) have more than one, which is a problem; extra copies on unsold quotes and records of archived quotes are notes.${d.since ? ' Sold quotes without a schedule are only counted without a from date.' : ''}` };
     },
@@ -158,7 +161,7 @@ export const CHECKS = [
         const q = qById.get(r.quote_id);
         if (!isSold(q)) continue; // only sold, active quotes
         if (best[r.quote_id] !== r) { copiesSkipped += 1; continue; }
-        const total = num(q.manual_total_override) ?? num(q.total);
+        const total = qTotal(q);
         // after the sale the agreed value is the lock: original total + approved changes - credits (ContractValueLock.revised_value)
         const lock = q.contract_value_lock_id && lockById.get(q.contract_value_lock_id);
         const locked = lock ? num(lock.revised_value) : null;
@@ -201,7 +204,8 @@ export const CHECKS = [
         let why = '', result = 'pass';
         if (!q) { why = 'its quote does not exist'; result = 'fail'; }
         else if (copies > 1 && l.id !== keep) { why = `extra lock: ${copies} locks for the same quote`; result = 'fail'; }
-        else if (l.reconciliation_status === 'mismatch_review') { why = `held for review: the sale value differs from a line-item recalculation by ${money(num(l.mismatch_amount))}`; result = 'fail'; }
+        // a task waiting for finance (correctContractValue), not a broken record
+        else if (l.reconciliation_status === 'mismatch_review') { why = `waiting for finance review: the sale value differs from a line-item recalculation by ${money(num(l.mismatch_amount))}`; result = 'info'; }
         else if (copies > 1) { why = `the lock the quote uses (${copies - 1} extra cop${copies === 2 ? 'y' : 'ies'})`; result = 'info'; }
         return { id: l.id, result, why, kind: 'Lock', quote: q?.quote_number || '—', date: day(l.locked_at || l.created_date), state: l.reconciliation_status || 'not_checked', link: quoteLink(q && l.quote_id) };
       });
@@ -209,11 +213,14 @@ export const CHECKS = [
         if (!isSold(q) || perQuote[q.id]) continue;
         const sold = day(q.sold_date || q.created_date);
         const before = firstLock && sold < firstLock;
+        // an add-on's value is counted in its main job's lock (summarizeContractChanges): it needs no lock of its own
+        const addon = Boolean(q.parent_quote_id);
         // reconcileContractValueLocks is meant to lock older sold jobs too (no date limit)
-        rows.push({ id: q.id, result: before ? 'info' : 'fail', why: before ? 'sold before locks started; not locked yet (the app\'s reconcile step should lock it)' : 'sold, but has no contract value lock', kind: 'Sold quote', quote: q.quote_number || '—', date: sold, state: '—', link: quoteLink(q.id) });
+        rows.push({ id: q.id, result: before || addon ? 'info' : 'fail', why: addon ? 'sold add-on with no lock of its own: its value is counted in the main job\'s lock. (Add Add-on creates it already Sold; the lock automation runs only on updates.)' : before ? 'sold before locks started; not locked yet (the app\'s reconcile step should lock it)' : 'sold, but has no contract value lock', kind: addon ? 'Sold add-on' : 'Sold quote', quote: q.quote_number || '—', date: sold, state: '—', link: quoteLink(q.id) });
       }
       const extra = rows.filter((r) => /^extra lock/.test(r.why)).length;
-      return { rows, note: `${firstLock ? `Locks exist from ${firstLock}. ` : 'No locks found on live. '}${extra} extra lock(s); only the extra copies count as problems (the lock the quote uses is a note). Sold jobs from before locks started are notes.` };
+      const orphan = rows.filter((r) => r.why === 'its quote does not exist').length;
+      return { rows, note: `${firstLock ? `Locks exist from ${firstLock}. ` : 'No locks found on live. '}${extra} extra lock(s); only the extra copies count as problems (the lock the quote uses is a note). Sold jobs from before locks started, sold add-ons (counted in the main job's lock) and locks waiting for finance review are notes.${orphan ? ` ${orphan} lock(s) belong to a quote that was permanently deleted (deleteLeadCascade does not delete locks).` : ''}` };
     },
   },
   {
@@ -222,7 +229,13 @@ export const CHECKS = [
     async run(d) {
       let items;
       try { ({ items } = await d.users()); }
-      catch (err) { if (/User entity|users endpoints/i.test(err.message)) throw new Error('Base44 does not let an access token read the list of users (it keeps users in a separate service). Review roles on the Users page of the app for now.'); throw err; }
+      catch (err) {
+        if (!/User entity|users endpoints/i.test(err.message)) throw err;
+        // the list is refused, but the number of accounts can be counted
+        let n = null;
+        try { n = await d.usersCount(); } catch { /* count refused too */ }
+        throw new Error(`Base44 refuses to list users through the data route the monitor uses ("Not available for the User entity; use the app users endpoints"), so roles cannot be checked here.${n != null ? ` Accounts on live: ${n} (count only).` : ''} Review roles on the Users page of the app for now.`);
+      }
       const rows = items.map((u) => {
         const age = daysAgo(u.last_active_at);
         const extra = Array.isArray(u.available_roles) ? u.available_roles.filter((x) => typeof x === 'string') : [];
@@ -253,11 +266,20 @@ export const CHECKS = [
         // the undo window is under a minute and a claimed send is closed after 3 minutes (base44/shared/emailQueue.ts)
         else if ((e.status === 'pending' || e.status === 'sending') && hoursAgo(e.created_date) > 1) { const h = hoursAgo(e.created_date); why = `stuck "${e.status}" for ${h > 48 ? Math.round(h / 24) + ' days' : Math.round(h) + ' hours'}`; result = 'fail'; }
         else if (e.status && !KNOWN.has(e.status)) { why = `unexpected status "${e.status}"`; result = 'fail'; }
-        return { id: e.id, result, why, date: day(e.created_date), type: e.type || '—', direction: e.direction || '—', status: e.status || '—', link: e.quote_id ? quoteLink(e.quote_id) : null };
+        return { id: e.id, result, why, date: day(e.created_date), type: e.type || '—', direction: e.direction || '—', status: e.status || '—', link: e.quote_id ? quoteLink(e.quote_id) : null, _k: e.status === 'failed' && e.quote_id ? `${e.quote_id}|${e.type}` : null, _at: e.created_date };
       });
+      // One failed send can write several "failed" records (sendScopePDF logs every attempt, the email queue retries up to 3 times):
+      // count one problem per email (quote + type), the newest attempt; the earlier attempts are notes.
+      const newestFail = {};
+      for (const r of rows) if (r.result === 'fail' && r._k && (!newestFail[r._k] || r._at > newestFail[r._k]._at)) newestFail[r._k] = r;
+      let attempts = 0;
+      for (const r of rows) {
+        if (r.result === 'fail' && r._k && newestFail[r._k] !== r) { r.result = 'info'; r.why = 'an earlier failed attempt of the same email (counted once, on its newest attempt)'; attempts += 1; }
+        delete r._k; delete r._at;
+      }
       const byType = {};
       for (const r of rows.filter((x) => x.result === 'fail')) byType[r.type] = (byType[r.type] || 0) + 1;
-      return { rows, note: `${items.length} emails ${d.since ? 'from ' + d.since : 'in the last 90 days'}.${Object.keys(byType).length ? ' Problems by type: ' + Object.entries(byType).map(([k, v]) => k + ' ' + v).join(' · ') + '.' : ''} A failed email followed by a successful one of the same type for the same quote is a note.${capped ? ' (Stopped at the read limit: use a later from date.)' : ''} The sender address is not stored in the email log, so it cannot be checked here.` };
+      return { rows, note: `${items.length} emails ${d.since ? 'from ' + d.since : 'in the last 90 days'}.${Object.keys(byType).length ? ' Problems by type: ' + Object.entries(byType).map(([k, v]) => k + ' ' + v).join(' · ') + '.' : ''} A failed email followed by a successful one of the same type for the same quote is a note; repeated failed attempts of the same email count once (${attempts} earlier attempt(s) shown as notes). "Sent again" matches on quote and type only: the trade of a scope email is not in the log.${capped ? ' (Stopped at the read limit: use a later from date.)' : ''} The sender address is not stored in the email log, so it cannot be checked here.` };
     },
   },
   {
@@ -268,6 +290,8 @@ export const CHECKS = [
       const rows = logs.map((c) => {
         let why = '';
         if ((c.call_status === 'ringing' || c.call_status === 'queued') && hoursAgo(c.created_date) > 1) why = `still "${c.call_status}": the call result never came back`;
+        // "answered" is also a final status (set by the webhook, with its event id): stuck only with no event and no end time
+        else if (c.call_status === 'answered' && !c.webhook_event_id && !c.end_time && hoursAgo(c.created_date) > 1) why = 'still "answered" with no end: the call result never came back';
         // processAICallQueue rewrites a call stuck for 15 minutes to "no_answer"; one the phone service reported has a webhook event id
         else if (c.call_status === 'no_answer' && !c.webhook_event_id && !num(c.duration_seconds) && hoursAgo(c.created_date) > 1) why = '"no answer" set by the 15-minute clean-up: no result came back from the phone service';
         return { id: c.id, result: why ? 'fail' : 'pass', why, kind: 'AI call', date: day(c.created_date), status: c.call_status || '—', outcome: c.qualification_outcome || '—', link: c.lead_id ? `${LIVE_APP}/leads?leadId=${c.lead_id}` : null };
@@ -278,7 +302,7 @@ export const CHECKS = [
       }
       const last = logs.map((c) => c.created_date).sort().pop();
       const lastBack = logs.filter((c) => c.webhook_event_id).map((c) => c.created_date).sort().pop();
-      return { rows, note: `Last AI call: ${day(last) || 'none'}. Last call whose result came back from the phone service: ${day(lastBack) || 'none'}. The code tells the phone service to send results to tricoast-os.base44.app (base44/shared/aiCalling.ts), which answered "App not found" when the lab tried it on Dec 6, 2026; results came back until at least ${day(lastBack) || '—'}, so either that address broke after then or the live code differs from the copy reviewed.` };
+      return { rows, note: `Last AI call: ${day(last) || 'none'}. Last call whose result came back from the phone service: ${day(lastBack) || 'none'}. The reviewed code tells the phone service to send results to tricoast-os.base44.app (base44/shared/aiCalling.ts), which answered "App not found" when the lab tried it on Dec 6, 2026 (the app now answers on tricoast-os.com: Live System Log L17; Test Lab V25). Results came back until at least ${day(lastBack) || '—'}. A call left "ringing" is only closed by the 10-minute clean-up while its queue row is still "calling", so older stuck calls stay open until they are repaired by hand.` };
     },
   },
   {
@@ -287,7 +311,8 @@ export const CHECKS = [
     async run(d) {
       const { items } = await d.orders();
       const zero = items.filter((o) => !num(o.total_amount) && o.approval_status !== 'rejected');
-      const lines = await d.orderLines(zero.map((o) => o.id));
+      // every order's items are read, so a saved total that is not $0 but out of date is found too
+      const lines = await d.orderLines(items.filter((o) => o.approval_status !== 'rejected').map((o) => o.id));
       const lineSum = {}, lineCount = {};
       for (const l of lines) { lineSum[l.material_order_id] = (lineSum[l.material_order_id] || 0) + (num(l.total_allowance) || 0); lineCount[l.material_order_id] = (lineCount[l.material_order_id] || 0) + 1; }
       const rows = items.map((o) => {
@@ -299,10 +324,16 @@ export const CHECKS = [
           if (o.approval_status === 'rejected') { why = 'saved total $0; order rejected (cancelled job)'; result = 'info'; }
           else if (items$ > 0) { why = `saved total is $0 but its ${n} item(s) add up to ${money(items$)}: the Purchasing Hub uses the saved total`; result = 'fail'; }
           else { why = n ? `${n} item(s), none priced yet` : 'no items yet (an empty order created by the app)'; result = 'info'; }
+        } else if (n && o.approval_status !== 'rejected' && Math.abs(items$ - t) > 1) {
+          // the edit screen saves the plain sum of the items (MaterialOrderEdit); a different saved total is out of date
+          const crosses = (t < 5000) !== (items$ < 5000);
+          why = `saved total ${money(t)} but its ${n} item(s) add up to ${money(items$)}${crosses ? ': the difference crosses the $5,000 approval line' : ''}`;
+          result = crosses ? 'fail' : 'info';
         }
-        return { id: o.id, result, why, order: o.order_number || '—', date: day(o.created_date), status: o.status || '—', approval: o.approval_status || '—', po: o.po_status || '—', total: money(t ?? 0), lines: t ? '—' : n ? `${money(items$)} (${n})` : '—', link: `${LIVE_APP}/material-order/${o.id}` };
+        return { id: o.id, result, why, order: o.order_number || '—', date: day(o.created_date), status: o.status || '—', approval: o.approval_status || '—', po: o.po_status || '—', total: money(t ?? 0), lines: n ? `${money(items$)} (${n})` : '—', link: `${LIVE_APP}/material-order/${o.id}` };
       });
-      return { rows, note: `The app creates orders at $0 and adds items later; the saved total is written when someone saves the order. Only orders whose items are priced but whose saved total is still $0 are problems: the Purchasing Hub uses the saved total for the $5,000 approval (PurchasingActionItems), the order edit screen uses the items total (Test Lab M05). Read the items of ${zero.length} $0 orders.` };
+      const stale = rows.filter((r) => /^saved total \$/.test(r.why)).length;
+      return { rows, note: `The app creates orders at $0 and adds items later; the saved total is written when someone saves the order. Problems: orders whose items are priced but whose saved total is still $0, and orders whose out-of-date saved total is on the wrong side of the $5,000 approval line. The Purchasing Hub uses the saved total for the $5,000 approval (PurchasingActionItems); the order edit screen uses the items total (Test Lab M05). Other out-of-date totals (${stale} in all, including the problems) are notes. Read the items of ${items.length - items.filter((o) => o.approval_status === 'rejected').length} orders (${zero.length} at $0).` };
     },
   },
   {
@@ -354,10 +385,10 @@ export const CHECKS = [
         if (!a.parent_quote_id || a.is_deleted) continue;
         const main = root(a);
         if (!main || main === a || main.status !== 'Cancelled') continue;
-        const live = SOLD.has(a.status), t = num(a.manual_total_override) ?? num(a.total), kind = t < 0 ? 'credit' : 'add-on';
+        const live = SOLD.has(a.status), t = qTotal(a), kind = t < 0 ? 'credit' : 'add-on';
         rows.push({ id: a.id, result: live ? 'fail' : 'pass', why: live ? `main job cancelled, ${kind} still "${a.status}"` : '', addon: `${a.quote_number || '—'} (${kind})`, main: main.quote_number || '—', status: a.status || '—', total: money(t), link: quoteLink(a.id) });
       }
-      return { rows, note: 'One row per add-on or credit of a cancelled main job (add-ons of add-ons included). Test Lab Q38 reproduces this: cancelling a sold job leaves its add-ons sold.' };
+      return { rows, note: 'One row per add-on or credit of a cancelled main job (add-ons of add-ons included). Test Lab Q38 reproduces this: cancelling a sold job leaves its add-ons sold. Whether an add-on may stay sold (for example one already paid in full) is an owner decision (business rule 12): until it is answered, review each row rather than treat it as an error.' };
     },
   },
 
@@ -400,7 +431,7 @@ export const CHECKS = [
         if (c.lead_id && perLead[c.lead_id].length > 1) { why = `${perLead[c.lead_id].length} customer records for the same lead`; result = 'fail'; }
         // deleteLeadCascade removes quotes and leads, never the customer: a customer of a deleted lead is left behind (expected)
         else if (c.lead_id && !d.since && !leadIds.has(c.lead_id)) { why = 'its lead was deleted; the customer record was left behind'; result = 'info'; }
-        return { id: c.id, result, why, kind: 'Customer', region: c.region || '—', created: day(c.created_date), lead: c.lead_id ? (leadIds.has(c.lead_id) ? 'lead linked' : d.since ? 'lead not read' : 'lead deleted') : 'no lead', link: c.lead_id && leadIds.has(c.lead_id) ? `${LIVE_APP}/leads?leadId=${c.lead_id}` : `${LIVE_APP}/customers` };
+        return { id: c.id, result, why, kind: 'Customer', region: c.region || '—', created: day(c.created_date), lead: c.lead_id ? `${leadIds.has(c.lead_id) ? 'lead linked' : d.since ? 'lead not read' : 'lead deleted'} (…${String(c.lead_id).slice(-6)})` : 'no lead', link: c.lead_id && leadIds.has(c.lead_id) ? `${LIVE_APP}/leads?leadId=${c.lead_id}` : `${LIVE_APP}/customers` };
       });
       // the app's main link is Lead.customer_id (createQuoteFromLead, hdLeadIntake): a lead pointing at a missing customer is broken
       for (const l of leads) if (l.customer_id && !custIds.has(l.customer_id)) rows.push({ id: l.id, result: 'fail', why: 'this lead points to a customer record that does not exist', kind: 'Lead', region: '—', created: day(l.created_date), lead: 'customer missing', link: `${LIVE_APP}/leads?leadId=${l.id}` });
@@ -408,11 +439,29 @@ export const CHECKS = [
       for (const l of leads) if (l.customer_id) shared[l.customer_id] = (shared[l.customer_id] || 0) + 1;
       const multi = Object.values(shared).filter((n) => n > 1).length;
       const noLead = custs.filter((c) => !c.lead_id).length;
-      return { rows, note: `${custs.length} customer records; ${noLead} have no lead (allowed: Home Depot intake links from the lead instead). ${multi} customer record(s) are shared by several leads (normal for a returning customer). Only the links are checked: finding the same person entered twice would need names, emails or phones, which the monitor never reads.` };
+      const dupLeads = Object.values(perLead).filter((v) => v.length > 1).length;
+      return { rows, note: `${dupLeads} lead(s) have more than one customer record (the Link column ends with the lead id, to group them). ${custs.length} customer records; ${noLead} have no lead (allowed: Home Depot intake links from the lead instead). ${multi} customer record(s) are shared by several leads (normal for a returning customer). Only the links are checked: finding the same person entered twice would need names, emails or phones, which the monitor never reads.` };
     },
   },
 
 ];
+
+/**
+ * "Still happening?": when the failing records were created. Uses the row's own date
+ * (created / date / started); rows without a date are counted as "no date".
+ */
+export function recentOf(rows) {
+  const now = Date.now(), dates = [];
+  let undated = 0;
+  for (const r of rows) {
+    if (r.result !== 'fail') continue;
+    const d = r.when || r.created || r.date || r.started || '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d)) dates.push(d); else undated += 1;
+  }
+  dates.sort();
+  const within = (days) => dates.filter((d) => now - Date.parse(d + 'T12:00:00Z') <= days * 86400000).length;
+  return { last7: within(7), last30: within(30), newest: dates[dates.length - 1] || '', oldest: dates[0] || '', undated };
+}
 
 /** Run the checks; `onStep(text)` reports progress. Each check's error is kept, the others still run. */
 export async function runChecks(s, { since = '', ids = null, onStep = () => {} } = {}) {
@@ -425,7 +474,7 @@ export async function runChecks(s, { since = '', ids = null, onStep = () => {} }
     try {
       const r = await c.run(d);
       const failed = r.rows.filter((x) => x.result === 'fail').length, info = r.rows.filter((x) => x.result === 'info').length;
-      out.push({ id: c.id, title: c.title, finding: c.finding, reads: c.reads, since: c.since && since ? `${c.since} from ${since}` : '', cols: c.cols, status: r.overall || (failed ? 'fail' : 'pass'), checked: r.rows.length, failed, info, passed: r.rows.length - failed - info, note: r.note, rows: r.rows, ms: Date.now() - t0, requests: s.stats.requests - r0 });
+      out.push({ id: c.id, title: c.title, finding: c.finding, reads: c.reads, since: c.since && since ? `${c.since} from ${since}` : '', cols: c.cols, status: r.overall || (failed ? 'fail' : 'pass'), checked: r.rows.length, failed, info, passed: r.rows.length - failed - info, recent: recentOf(r.rows), note: r.note, rows: r.rows, ms: Date.now() - t0, requests: s.stats.requests - r0 });
     } catch (err) {
       if (err.stopped || err.limit) { out.push({ id: c.id, title: c.title, finding: c.finding, status: 'error', error: err.message, rows: [], cols: c.cols }); break; }
       out.push({ id: c.id, title: c.title, finding: c.finding, status: 'error', error: err.message, rows: [], cols: c.cols, ms: Date.now() - t0, requests: s.stats.requests - r0 });
