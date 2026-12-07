@@ -984,7 +984,7 @@
   .home-intro { max-width:1100px; margin:24px auto 22px; text-align:center; }
   .home-intro h1 { font-size:26px; margin:0 0 6px; }
   .home-intro p { margin:0; color:var(--muted); }
-  .home-grid { max-width:1100px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:18px; }
+  .home-grid { max-width:1100px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fit, minmax(420px, 1fr)); gap:18px; }
   .home-card { all:unset; box-sizing:border-box; cursor:pointer; display:flex; flex-direction:column; gap:10px; padding:24px 24px 20px; border-radius:16px; background:var(--surface); border:1px solid var(--line); box-shadow:var(--shadow); min-height:260px; transition:border-color .15s, transform .15s; }
   .home-card:hover, .home-card:focus-visible { border-color:var(--accent); transform:translateY(-2px); }
   .home-card.live:hover, .home-card.live:focus-visible { border-color:var(--mon); }
@@ -1180,6 +1180,16 @@
   .inv-tag { display:inline-block; font-size:11.5px; padding:1px 8px; border-radius:999px; margin:1px 4px 1px 0; border:1px solid var(--line-2); }
   .inv-tag.t-check { border-color:var(--ok); color:var(--ok); background:var(--ok-soft); }
   .inv-tag.t-flow { border-color:var(--mon); color:var(--mon); background:var(--mon-soft); }
+  #perfView { max-width:none; }
+  .perf-top { display:flex; align-items:center; gap:10px; flex-wrap:wrap; } .perf-top h1 { margin:0; }
+  .perf-go { margin-left:auto; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .perf-head p { margin:8px 0 0; }
+  .perf-cmp { margin-bottom:18px; font-size:13.5px; }
+  .perf-card { padding:12px 14px; }
+  .perf-sep { width:1px; align-self:stretch; background:var(--line); margin:0 4px; }
+  .perf-sev { font-size:11.5px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; padding:2px 8px; border-radius:999px; }
+  .perf-sev.s-high { color:var(--bad); background:var(--bad-soft); } .perf-sev.s-medium { color:var(--warn); background:var(--warn-soft); } .perf-sev.s-low { color:var(--muted); background:var(--sunken); }
+  .perf-table code { font-size:12px; }
   .mon-find { display:flex; align-items:center; gap:6px; }
   .mon-find input { width:190px; }
   .mon-links { white-space:nowrap; }
@@ -1196,6 +1206,7 @@
       <button class="area-tab" data-a="home" title="Start here">🏠 Home</button>
       <button class="area-tab" data-a="test" title="Pull a version of the app code from GitHub and test it">▶ Test new code</button>
       <button class="area-tab" data-a="results" title="Every issue by stage, and what changed between code versions">📋 Test results</button>
+      <button class="area-tab" data-a="perf" title="How the app code reads data, measured against the size of the live data">⚡ Performance</button>
       <button class="area-tab live-tab" data-a="monitor" title="Look for real errors on the live system (read-only)">🩺 Live monitor</button>
     </nav>
         <span class="grow"></span>
@@ -1216,6 +1227,7 @@
   <!-- Areas other than Test results (Home, Test new code, Live monitor) -->
   <div data-area="home" hidden><div id="homeView"></div></div>
   <div data-area="test" hidden><div id="testView"></div></div>
+  <div data-area="perf" hidden><div id="perfView"></div></div>
   <div data-area="monitor" hidden><div id="monView"></div></div>
   <div id="twBar" hidden></div>
   <!-- ============================== LEADS ============================== -->
@@ -1543,7 +1555,7 @@ const isReady = (s) => s.key === 'leads' || Boolean(stageData(s.key)?.cases?.len
 // about past results) and Live monitor. `stage` is the page inside Test results.
 let area = 'home';
 // Open where you were last (Home only the very first time); right after a pull, on Test new code.
-const START_AREA = store.get('lab-after-pull') ? 'test' : (['home', 'test', 'results', 'monitor'].includes(store.get('lab-area')) ? store.get('lab-area') : 'home');
+const START_AREA = store.get('lab-after-pull') ? 'test' : (['home', 'test', 'results', 'perf', 'monitor'].includes(store.get('lab-area')) ? store.get('lab-area') : 'home');
 const RESULT_EXTRAS = [['releases', '📦 Code versions', 'Every app code version tested here, and what changed between them'], ['roles', '👥 Roles', 'Who can see and do what, for every role'], ['live', '🌐 How it runs', 'How the live app is connected: GitHub, Base44, the lead inbox and outside services']];
 function showArea(a) {
   if (typeof termWalk !== 'undefined' && termWalk && a !== 'results') endWalk();
@@ -1558,6 +1570,7 @@ function showArea(a) {
   if (area === 'home') renderHome();
   if (area === 'test') renderTestPage();
   if (area === 'monitor') renderMonitor();
+  if (area === 'perf') renderPerf();
   window.scrollTo({ top: 0 });
 }
 function renderNav() {
@@ -3023,6 +3036,54 @@ document.addEventListener('change', async (e) => {
 })();
 api('/api/code/test-all').then((r) => { if (r.job?.running) { rel.job = r.job; relTrack(); } }).catch(() => {});
 
+
+// ---------------------------------------------------------------- ⚡ Performance: how the app code reads data
+let perf = { data: null, busy: false, err: null, type: 'all', where: 'all', cmp: null };
+async function perfLoad() { try { perf.data = await api('/api/perf'); } catch (e) { perf.err = e.message; } }
+const PERF_TYPES = [
+  ['partial', 'Sees only part', 'Reads the newest N records while live has more: the screen, email or report silently leaves the older ones out.'],
+  ['everything', 'Downloads everything', 'Reads every record of a big kind of data, with every field, each time.'],
+  ['refresh', 'Repeated automatically', 'A large read that a screen repeats on a timer while it is open.'],
+  ['large', 'Very large read', 'Asks for 2,000 or more records in one go: slow screens and heavy browser memory.'],
+];
+function renderPerf() {
+  const el = $('#perfView'); if (!el) return;
+  if (!perf.data) { el.innerHTML = '<div class="card pad">Loading…</div>'; perfLoad().then(() => { if (area === 'perf') renderPerf(); }); return; }
+  const d = perf.data, last = d.last, cur = d.current;
+  const prev = last && (d.scans || []).find((x) => x.at < last.at && x.code?.sha !== last.code?.sha);
+  if (last && prev && (!perf.cmp || perf.cmp.b !== last.id || perf.cmp.a !== prev.id)) { perf.cmp = { a: prev.id, b: last.id, loading: true }; api(`/api/perf/compare?a=${prev.id}&b=${last.id}`).then((r) => { perf.cmp = { a: prev.id, b: last.id, ...r }; if (area === 'perf') renderPerf(); }).catch(() => {}); }
+  const about = '<b>What this checks</b><p>It reads the app code that is loaded now (the repo folder: the code from GitHub you are testing) and finds every place it asks Base44 for data. Each one is measured against the number of records on live, from the Live monitor\'s last “Data on live” count.</p>' + PERF_TYPES.map(([, l, t]) => `<p><b>${l}:</b> ${t}</p>`).join('') + '<p class="hint">Only the code on this PC and the saved counts are used: nothing is sent anywhere and live is not contacted.</p>';
+  let h = `<div class="card pad area-head perf-head"><div class="perf-top"><h1>⚡ Performance</h1>${info('perf-about', about, { label: 'About Performance' })}
+      <div class="perf-go"><span class="hint">Code: <b>${esc(cur?.label || '?')}</b> · <code>${esc(cur?.short || '')}</code></span><button class="btn primary" data-perf="scan" ${perf.busy ? 'disabled' : ''}>${perf.busy ? 'Scanning…' : last ? '↻ Scan again' : '▶ Scan this code'}</button></div></div>
+    <p>How the app code reads data, measured against the size of the live data. Scan again after loading a fix to see what changed.</p></div>`;
+  if (perf.err) h += `<div class="ai-msg ai-bad">${esc(perf.err)}</div>`;
+  if (!last) { el.innerHTML = h + '<div class="card pad mon-empty">Not scanned for this code yet. Press <b>▶ Scan this code</b> (a few seconds).</div>'; return; }
+  const sm = last.summary;
+  h += `<div class="mon-tiles">
+    <div class="mon-tile ${sm.high ? 't-bad' : 't-ok'}"><b>${sm.high}</b><span>high-priority problems</span></div>
+    ${PERF_TYPES.map(([k, l]) => `<div class="mon-tile"><b>${sm[k]}</b><span>${l.toLowerCase()}</span></div>`).join('')}
+    <div class="mon-tile"><b>${sm.reads.toLocaleString()}</b><span>reads in the code · scanned ${esc(new Date(last.at).toLocaleDateString())}</span></div>
+  </div>`;
+  if (!last.sizesAt) h += '<div class="ai-msg ai-bad">No live data sizes yet: run “Count all data” in the Live monitor so the scan can measure against them.</div>';
+  if (perf.cmp && !perf.cmp.loading && prev) h += `<div class="card pad perf-cmp"><b>Compared with ${esc(prev.code?.label || '?')} · <code>${esc(prev.code?.short || '')}</code></b>: <span class="hc-ok">${perf.cmp.fixed.length} fixed</span> · <span class="hc-bad">${perf.cmp.added.length} new</span> · ${perf.cmp.same} unchanged${perf.cmp.fixed.length ? `<div class="hint">Fixed: ${perf.cmp.fixed.slice(0, 6).map((f) => esc(f.entity + ' ' + f.file.split('/').pop() + ':' + f.line)).join(', ')}${perf.cmp.fixed.length > 6 ? ' …' : ''}</div>` : ''}</div>`;
+  const rank = { high: 0, medium: 1, low: 2 };
+  const rows = last.findings.filter((f) => (perf.type === 'all' || f.type === perf.type) && (perf.where === 'all' || (perf.where === 'backend' ? f.area !== 'screen' : f.area === 'screen')))
+    .sort((a, b) => rank[a.severity] - rank[b.severity] || (b.live || 0) - (a.live || 0));
+  const n = (fn) => last.findings.filter(fn).length;
+  const fb = (k, l, c, key) => `<button class="rf ${perf[key] === k ? 'on' : ''}" data-perf-${key}="${k}">${l} (${c})</button>`;
+  h += `<div class="card mon-card perf-card"><div class="mon-filters">${fb('all', 'All', last.findings.length, 'type')}${PERF_TYPES.map(([k, l]) => fb(k, l, n((f) => f.type === k), 'type')).join('')}<span class="perf-sep"></span>${fb('all', 'Everywhere', last.findings.length, 'where')}${fb('backend', 'Automatic (emails, reports, exports)', n((f) => f.area !== 'screen'), 'where')}${fb('screen', 'Screens', n((f) => f.area === 'screen'), 'where')}</div>
+    <div class="rel-tablewrap"><table class="rel-table mon-rows perf-table"><thead><tr><th>Priority</th><th>Problem</th><th>Data</th><th class="n">On live</th><th>What it means</th><th>Runs as</th><th>Where in the code</th></tr></thead><tbody>${rows.map((f) => `<tr><td><span class="perf-sev s-${f.severity}">${f.severity}</span></td><td>${esc((PERF_TYPES.find((t) => t[0] === f.type) || [, f.type])[1])}</td><td><code>${esc(f.entity)}</code></td><td class="n">${f.live === null ? '—' : f.live.toLocaleString()}</td><td>${esc(f.what)}${f.fields ? ' <span class="hint">(asks only for the fields it needs)</span>' : ''}</td><td>${f.area === 'screen' ? 'screen' : 'automatic'}</td><td><code title="${esc(f.call)}">${esc(f.file)}:${f.line}</code></td></tr>`).join('')}</tbody></table></div></div>`;
+  el.innerHTML = h;
+}
+document.addEventListener('click', async (e) => {
+  const t = e.target.closest('[data-perf-type]'); if (t) { perf.type = t.dataset.perfType; renderPerf(); return; }
+  const w = e.target.closest('[data-perf-where]'); if (w) { perf.where = w.dataset.perfWhere; renderPerf(); return; }
+  const b = e.target.closest('[data-perf="scan"]'); if (!b || perf.busy) return;
+  perf.busy = true; perf.err = null; renderPerf();
+  try { await api('/api/perf/scan', {}); perf.cmp = null; await perfLoad(); } catch (err) { perf.err = err.message; }
+  perf.busy = false; renderPerf();
+});
+
 // ---------------------------------------------------------------- 🏠 Home: three ways in
 function renderHome() {
   const el = $('#homeView'); if (!el) return;
@@ -3035,12 +3096,15 @@ function renderHome() {
   const card = (a, icon, title, what, status, cls = '') => `<button class="home-card ${cls}" data-go="${a}"><span class="hc-icon">${icon}</span><span class="hc-title">${title}</span><span class="hc-what">${what}</span><span class="hc-status">${status}</span><span class="hc-go">Open →</span></button>`;
   const testStatus = !r ? 'Loading…' : `Loaded: <b>${esc(r.label)}</b> · <code>${esc(r.short)}</code><br>${j?.running ? `Testing now: ${j.done} of ${j.total}` : tested ? `Tested ${esc(new Date(tested.at).toLocaleDateString())}` : '<span class="hc-warn">Not tested yet</span>'}`;
   const resStatus = !rel.runs ? 'Loading…' : lastRun ? `Latest run: <b class="hc-bad">${problems(lastRun.counts)} problems</b> · <b class="hc-ok">${lastRun.counts?.['Not reproduced'] || 0} working</b><br>${runs.length} test run${runs.length === 1 ? '' : 's'} · ${new Set(runs.map((x) => x.code?.sha)).size} code version${new Set(runs.map((x) => x.code?.sha)).size === 1 ? '' : 's'} tested` : 'No full test runs yet';
-  const lc = mon.status?.connection; const monStatus = mon.last ? `Last check ${esc(new Date(mon.last.at).toLocaleString())}<br>${mon.last.problems} problem${mon.last.problems === 1 ? '' : 's'} found` : lc ? `Connection ${lc.ok ? '<b class="hc-ok">OK</b>' : '<b class="hc-bad">failed</b>'} · ${esc(new Date(lc.at).toLocaleDateString())}<br>Checks: being built` : (mon.status && !mon.status.token ? 'No access token yet' : 'Not run yet');
+  if (!perf.data) perfLoad().then(() => { if (area === 'home') renderHome(); });
+  const pl = perf.data?.last; const perfStatus = !perf.data ? 'Loading…' : pl ? `Scanned ${esc(new Date(pl.at).toLocaleDateString())} for <code>${esc(pl.code?.short || '')}</code><br><b class="hc-bad">${pl.summary.high} high</b> · ${pl.summary.partial} partial reads · ${pl.summary.everything} full downloads` : '<span class="hc-warn">Not scanned for the loaded code</span>';
+  const lc = mon.status?.connection, lk = mon.status?.lastChecks; const monStatus = lk ? `Last checks ${esc(new Date(lk.at).toLocaleString())}<br><b class="hc-bad">${lk.summary.problems.toLocaleString()} problem records</b> in ${lk.summary.failing} of ${lk.summary.checks} checks` : mon.last ? `Last check ${esc(new Date(mon.last.at).toLocaleString())}<br>${mon.last.problems} problem${mon.last.problems === 1 ? '' : 's'} found` : lc ? `Connection ${lc.ok ? '<b class="hc-ok">OK</b>' : '<b class="hc-bad">failed</b>'} · ${esc(new Date(lc.at).toLocaleDateString())}<br>Checks: not run yet` : (mon.status && !mon.status.token ? 'No access token yet' : 'Not run yet');
   el.innerHTML = `
     <div class="home-intro"><h1>What do you want to do?</h1><p>The Test Lab runs the real Tri Coast code on fake data to find problems, and (read-only) checks the live system for real errors.</p></div>
     <div class="home-grid">
       ${card('test', '▶', 'Test new code', 'Load a version of the code from GitHub, test it, and see what got fixed or newly broke.', testStatus)}
       ${card('results', '📋', 'Test results', 'Every issue found, stage by stage, and how results changed between code versions.', resStatus)}
+      ${card('perf', '⚡', 'Performance', 'How the app code reads data: reads that only see part of it, or download everything. Measured against the live data sizes.', perfStatus)}
       ${card('monitor', '🩺', 'Live monitor', 'Look for real errors on the live system: backups, leads, payments, roles. Read-only.', monStatus, 'live')}
     </div>`;
 }
