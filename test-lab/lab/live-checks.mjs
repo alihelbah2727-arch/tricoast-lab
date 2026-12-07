@@ -37,6 +37,7 @@ function loaders(s, since, progress) {
     leads: () => load('leads', 'Lead', ['id', 'lead_number', 'created_date', 'status', 'customer_id'], from),
     quotes: () => load('quotes', 'Quote', ['id', 'quote_number', 'status', 'is_deleted', 'is_active', 'sold_date', 'created_date', 'total', 'manual_total_override', 'parent_quote_id', 'job_start_date', 'contract_value_lock_id']),
     reports: () => load('reports', 'QuoteReport', ['id', 'quote_id', 'created_date', 'payment_1_amount', 'payment_2_amount', 'payment_3_amount', 'payment_1_verified', 'payment_2_verified', 'payment_3_verified', 'commission_billed_1', 'commission_billed_2', 'commission_billed_3', 'commission_billed_1_date', 'commission_billed_2_date', 'commission_billed_3_date'], from),
+    allReports: () => load('allReports', 'QuoteReport', ['id', 'quote_id', 'payment_1_verified', 'payment_2_verified', 'payment_3_verified', 'commission_billed_1', 'commission_billed_2', 'commission_billed_3', 'commission_billed_1_date', 'commission_billed_2_date', 'commission_billed_3_date']),
     // email log is big (12,000+): the last 90 days unless a from date is given
     emails: () => load('emails', 'EmailLog', ['id', 'created_date', 'type', 'status', 'direction', 'sent_at', 'quote_id'], { created_date: { $gte: since || new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10) } }),
     aiLogs: () => load('aiLogs', 'AICallLog', ['id', 'created_date', 'lead_id', 'call_status', 'duration_seconds', 'qualification_outcome', 'start_time', 'end_time', 'webhook_event_id']),
@@ -54,7 +55,7 @@ function loaders(s, since, progress) {
     switches: () => load('switches', 'LeadTypeIntakeControl', ['id', 'lead_type', 'store_number', 'enabled', 'created_date', 'updated_date']),
     customers: () => load('customers', 'Customer', ['id', 'lead_id', 'region', 'created_date']), // links only: never name, email, phone or address
     payouts: () => load('payouts', 'SubcontractorPayout', ['id', 'created_date', 'quote_id', 'trade', 'payout_amount', 'payout_date']),
-    locks: () => load('locks', 'ContractValueLock', ['id', 'quote_id', 'locked_at', 'locked_trigger', 'reconciliation_status', 'mismatch_amount', 'revised_value', 'created_date']),
+    locks: () => load('locks', 'ContractValueLock', ['id', 'quote_id', 'locked_at', 'locked_trigger', 'reconciliation_status', 'mismatch_amount', 'revised_value', 'approved_changes_amount', 'credits_amount', 'created_date']),
     users: () => load('users', 'User', ['id', 'role', 'available_roles', 'last_active_at', 'created_date']),
   };
 }
@@ -65,7 +66,7 @@ export const CHECKS = [
     cols: [['started', 'Started'], ['status', 'Status'], ['verified', 'Verified'], ['problems', 'Failed / missing / count / size'], ['failed', 'Data that failed']],
     async run(d) {
       const { items } = await d.backups();
-      const good = items.filter((b) => b.status === 'completed' && b.verified !== false).map((b) => b.completed_at || b.started_at || b.created_date).filter(Boolean).sort().pop();
+      const good = items.filter((b) => b.status === 'completed' && b.verified === true).map((b) => b.completed_at || b.started_at || b.created_date).filter(Boolean).sort().pop();
       const rows = items.map((b) => {
         const started = b.started_at || b.run_date || b.created_date;
         const why = [];
@@ -135,7 +136,7 @@ export const CHECKS = [
         return { id: r.id, result, why, kind: 'Quote report (payments)', quote: q?.quote_number || (r.quote_id ? r.quote_id.slice(-6) : '—'), quote_status: q ? (q.is_deleted ? 'archived' : q.is_active === false ? `${q.status || '—'} (inactive)` : q.status || '—') : 'removed', created: day(r.created_date), link: quoteLink(q && r.quote_id) };
       });
       // Sold quotes with no schedule (only when quote reports were read in full).
-      if (!d.since) for (const q of quotes) if (isSold(q) && !perQuote[q.id]) rows.push({ id: q.id, result: 'fail', why: 'sold, but has no payment schedule', kind: 'Sold quote', quote: q.quote_number || '—', quote_status: q.status, created: day(q.sold_date || q.created_date), link: quoteLink(q.id) });
+      if (!d.since) for (const q of quotes) if (isSold(q) && !perQuote[q.id]) { const t = num(q.manual_total_override) ?? num(q.total); const credit = t !== null && t <= 0; rows.push({ id: q.id, result: credit ? 'info' : 'fail', why: credit ? `sold ${t < 0 ? 'credit' : '$0 quote'} (${money(t)}): the app makes no payment schedule when the total is $0 or less (autoPopulatePayments)` : 'sold, but has no payment schedule', kind: 'Sold quote', quote: q.quote_number || '—', quote_status: q.status, created: day(q.sold_date || q.created_date), link: quoteLink(q.id) }); }
       const dupQuotes = new Set(rows.filter((x) => x.result === 'fail' && /quote reports for the same/.test(x.why)).map((x) => x.quote)).size;
       return { rows, note: `${reps.length} quote reports for ${Object.keys(perQuote).length} quotes. A quote report is created for every quote; it holds the payment schedule once the quote is sold. ${dupQuotes} sold (or priced) quote(s) have more than one, which is a problem; extra copies on unsold quotes and records of archived quotes are notes.${d.since ? ' Sold quotes without a schedule are only counted without a from date.' : ''}` };
     },
@@ -148,28 +149,39 @@ export const CHECKS = [
       const qById = new Map(quotes.map((q) => [q.id, q]));
       const lockById = new Map(locks.map((l) => [l.id, l]));
       const rows = [];
+      // one schedule per quote: the one with amounts / verifications (like autoPopulatePayments' scoreData); extra copies are counted by the schedules check
+      const score = (r) => [1, 2, 3].reduce((a, n) => a + (num(r[`payment_${n}_amount`]) ? 1 : 0) + (r[`payment_${n}_verified`] ? 2 : 0), 0);
+      const best = {};
+      for (const r of reps) if (r.quote_id && (!best[r.quote_id] || score(r) > score(best[r.quote_id]))) best[r.quote_id] = r;
+      let copiesSkipped = 0;
       for (const r of reps) {
         const q = qById.get(r.quote_id);
         if (!isSold(q)) continue; // only sold, active quotes
+        if (best[r.quote_id] !== r) { copiesSkipped += 1; continue; }
         const total = num(q.manual_total_override) ?? num(q.total);
         // after the sale the agreed value is the lock: original total + approved changes - credits (ContractValueLock.revised_value)
         const lock = q.contract_value_lock_id && lockById.get(q.contract_value_lock_id);
         const locked = lock ? num(lock.revised_value) : null;
+        // the main quote's own value at the sale = revised − approved changes + credits (summarizeContractChanges)
+        const original = lock && locked !== null ? Math.round((locked - (num(lock.approved_changes_amount) || 0) + (num(lock.credits_amount) || 0)) * 100) / 100 : null;
+        const hasChanges = original !== null && Math.abs(original - locked) > 1;
         const parts = [r.payment_1_amount, r.payment_2_amount, r.payment_3_amount].map(num);
         const set = parts.filter((x) => x !== null);
         const sum = Math.round(set.reduce((a, b) => a + b, 0) * 100) / 100;
         const near = (x) => x !== null && Math.abs(sum - x) <= 1;
         const diff = total === null ? null : Math.round((sum - total) * 100) / 100;
         let why = '', result = 'pass';
-        if ((!set.length || sum === 0) && total <= 0) { why = `credit (${money(total)}): the app leaves payment amounts empty for credits (autoPopulatePayments)`; result = 'info'; }
-        else if ((!set.length || sum === 0) && total > 0) { why = 'no payment amounts entered (all $0)'; result = 'fail'; }
-        else if (total === null) { why = 'quote has no total'; result = 'fail'; }
+        if (total === null) { why = 'quote has no total'; result = 'fail'; }
+        else if ((!set.length || sum === 0) && total <= 0) { why = `${total < 0 ? 'credit' : '$0 quote'} (${money(total)}): the app leaves payment amounts empty when the total is $0 or less (autoPopulatePayments)`; result = 'info'; }
+        else if (!set.length || sum === 0) { why = 'no payment amounts entered (all $0)'; result = 'fail'; }
         else if (near(total)) { why = ''; }
+        else if (!q.parent_quote_id && near(original)) { why = `matches the main quote's value at the sale (${money(original)}); the quote total changed after the sale`; result = 'info'; }
+        else if (!q.parent_quote_id && hasChanges && near(locked)) { why = `matches the revised contract value ${money(locked)}, which includes add-ons and credits that have their own payments: they may be counted twice`; result = 'fail'; }
         else if (near(locked)) { why = `matches the locked contract value (${money(locked)}); the quote total changed after the sale`; result = 'info'; }
         else { why = `payments ${diff > 0 ? 'exceed' : 'fall short of'} the quote total by ${money(Math.abs(diff))}${locked !== null ? ` (and differ from the locked value ${money(locked)})` : ''}`; result = 'fail'; }
-        rows.push({ id: r.id, result, why, quote: q.quote_number || '—', type: q.parent_quote_id ? (total < 0 ? 'credit' : 'add-on') : 'main', total: money(total), locked: locked === null ? '—' : money(locked), sum: set.length ? money(sum) : '—', diff: diff === null || !set.length || sum === 0 ? '—' : money(diff), link: quoteLink(q.id) });
+        rows.push({ id: r.id, result, why, quote: q.quote_number || '—', type: q.parent_quote_id ? (total !== null && total < 0 ? 'credit' : 'add-on') : 'main', total: money(total), locked: locked === null ? '—' : money(locked), sum: set.length ? money(sum) : '—', diff: diff === null || !set.length || sum === 0 ? '—' : money(diff), link: quoteLink(q.id) });
       }
-      return { rows, note: 'Sold, active quotes only. A difference of up to $1 counts as rounding. The app writes the 40/40/20 split once (autoPopulatePayments) and does not update it when the quote changes, so a schedule that matches the locked contract value (original + approved changes - credits) is shown as a note.' };
+      return { rows, note: `Sold, active quotes only, one payment schedule per quote (${copiesSkipped} extra cop${copiesSkipped === 1 ? 'y' : 'ies'} left to the schedules check). A difference of up to $1 counts as rounding. Main quotes are compared with their own value at the sale (the lock's revised value minus add-ons plus credits), because add-ons get their own payments.` + ' The app writes the 40/40/20 split once (autoPopulatePayments) and does not update it when the quote changes, so a schedule that matches the value at the sale is shown as a note.' };
     },
   },
   {
@@ -266,7 +278,7 @@ export const CHECKS = [
       }
       const last = logs.map((c) => c.created_date).sort().pop();
       const lastBack = logs.filter((c) => c.webhook_event_id).map((c) => c.created_date).sort().pop();
-      return { rows, note: `Last AI call: ${day(last) || 'none'}. Last call whose result came back from the phone service: ${day(lastBack) || 'none'}. The code tells the phone service to send results to tricoast-os.base44.app (base44/shared/aiCalling.ts), which answered "App not found" on Dec 6; results came back until at least ${day(lastBack) || '—'}, so either that address broke after then or the live code differs from the copy reviewed.` };
+      return { rows, note: `Last AI call: ${day(last) || 'none'}. Last call whose result came back from the phone service: ${day(lastBack) || 'none'}. The code tells the phone service to send results to tricoast-os.base44.app (base44/shared/aiCalling.ts), which answered "App not found" when the lab tried it on Dec 6, 2026; results came back until at least ${day(lastBack) || '—'}, so either that address broke after then or the live code differs from the copy reviewed.` };
     },
   },
   {
@@ -297,14 +309,14 @@ export const CHECKS = [
     id: 'commission_early', title: 'Commission billed only after the payment is verified', finding: 'F-series', reads: 'QuoteReport + Quote',
     cols: [['quote', 'Quote'], ['payment', 'Payment'], ['billed', 'Billed on']],
     async run(d) {
-      const [{ items: reps }, { items: quotes }] = [await d.reports(), await d.quotes()];
+      const [{ items: reps }, { items: quotes }] = [await d.allReports(), await d.quotes()];
       const qById = new Map(quotes.map((q) => [q.id, q]));
       const rows = [];
       for (const r of reps) for (const n of [1, 2, 3]) {
         if (!r[`commission_billed_${n}`]) continue;
         const ok = Boolean(r[`payment_${n}_verified`]);
         const q = qById.get(r.quote_id);
-        rows.push({ id: r.id, result: ok ? 'pass' : 'fail', why: ok ? '' : `commission on P${n} billed, but P${n} is not verified${!q ? ' (its quote no longer exists: an old record)' : ''}`, quote: q?.quote_number || '—', payment: `P${n}`, billed: day(r[`commission_billed_${n}_date`]) || '—', link: quoteLink(q && r.quote_id) });
+        rows.push({ id: r.id, result: ok ? 'pass' : q ? 'fail' : 'info', why: ok ? '' : q ? `commission on P${n} billed, but P${n} is not verified now` : `commission on P${n} billed, P${n} not verified; its quote was permanently deleted (a leftover record)`, quote: q?.quote_number || '—', payment: `P${n}`, billed: day(r[`commission_billed_${n}_date`]) || '—', link: quoteLink(q && r.quote_id) });
       }
       return { rows, note: 'One row per billed commission (P1, P2, P3). The app refuses to bill before the payment is verified (sendConsultantInvoice), so a failure here means the payment was un-verified later or the record is old.' };
     },
@@ -313,7 +325,7 @@ export const CHECKS = [
     id: 'payout_early', title: 'Subcontractors paid only when the job is ready to pay', finding: 'F12 · Q11', reads: 'SubcontractorPayout + QuoteReport + Quote',
     cols: [['quote', 'Quote'], ['trade', 'Trade'], ['date', 'Paid'], ['amount', 'Amount'], ['p2', 'P2 verified'], ['start', 'Job start date']],
     async run(d) {
-      const [{ items: payouts }, { items: reps }, { items: quotes }] = [await d.payouts(), await d.reports(), await d.quotes()];
+      const [{ items: payouts }, { items: reps }, { items: quotes }] = [await d.payouts(), await d.allReports(), await d.quotes()];
       const qById = new Map(quotes.map((q) => [q.id, q]));
       const p2Verified = new Set(reps.filter((r) => r.payment_2_verified === true).map((r) => r.quote_id));
       const job = (q) => { const main = q?.parent_quote_id ? qById.get(q.parent_quote_id) || q : q; return main ? [main, ...quotes.filter((x) => x.parent_quote_id === main.id)] : []; };
@@ -327,7 +339,7 @@ export const CHECKS = [
         else if (!p2) { why = `paid before P2 was verified: the app allows it because the job has a start date (${start}); business rule question 11 is still open`; result = 'info'; }
         return { id: p.id, result, why, quote: q?.quote_number || '—', trade: p.trade || '—', date: day(p.payout_date || p.created_date), amount: money(num(p.payout_amount)), p2: p2 ? 'yes' : 'no', start: start || '—', link: quoteLink(q && p.quote_id) };
       });
-      return { rows, note: 'The app releases payouts once P2 is verified on any quote of the job, or once the job has a start date (getSubcontractorPayables). The brief says "at P2"; business rule question 11 (P2 or full payment) is still open with the owner.' };
+      return { rows, note: 'All payouts and all payment schedules are read (a from date is not used here). The app lists a job as payable once P2 is verified on any quote of the job, or once the job has a start date (getSubcontractorPayables). The brief says "at P2"; business rule question 11 (P2 or full payment) is still open with the owner.' };
     },
   },
   {

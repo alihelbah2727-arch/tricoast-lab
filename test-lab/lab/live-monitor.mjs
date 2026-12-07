@@ -101,7 +101,7 @@ export function startChecks({ since = '', ids = null } = {}) {
     } catch (err) { out.ok = false; out.error = err.message; out.checks = out.checks || []; }
     finally {
       out.stats = { requests: s.stats.requests, records_read: s.stats.records, kb: Math.round(s.stats.bytes / 1024), seconds: Math.round(s.stats.ms / 100) / 10, slowdowns: s.stats.waits };
-      out.summary = { checks: out.checks.length, failing: out.checks.filter((c) => c.status === 'fail').length, problems: out.checks.reduce((n, c) => n + (c.failed || 0), 0), notes: out.checks.reduce((n, c) => n + (c.info || 0), 0) };
+      out.summary = { checks: out.checks.length, failing: out.checks.filter((c) => c.status === 'fail').length, problems: out.checks.reduce((n, c) => n + (c.failed || 0), 0), notes: out.checks.reduce((n, c) => n + (c.info || 0), 0), errors: out.checks.filter((c) => c.status === 'error').length, passing: out.checks.filter((c) => c.status === 'pass').length };
       save('checks', out);
       job = { ...job, running: false, step: '', result: { ...out, checks: undefined }, finishedAt: new Date().toISOString() };
     }
@@ -148,12 +148,24 @@ export function startFlow(b) {
 // ------------------------------------------------------------------ 📦 inventory: how much data of each kind is on live
 const ENTITY_DIR = path.resolve(HERE, '..', '..', 'repo', 'base44', 'entities');
 function entityNames() { try { return fs.readdirSync(ENTITY_DIR).filter((f) => f.endsWith('.jsonc')).map((f) => f.slice(0, -6)).sort(); } catch { return []; } }
-/** Which checks / the job flow read each kind of data. */
+// Kinds a check reads only in part (so their records are not counted as "checked").
+const PARTIAL = { EmailLog: 'last 90 days only', MaterialLineItem: 'items of $0 orders only', User: 'not readable with the token' };
+/** Which checks / the job flow read each kind of data: real entity names from each check's "reads" text. */
 function coverage() {
-  const cov = {};
-  for (const c of CHECKS) for (const e of String(c.reads || '').match(/[A-Z][A-Za-z]+/g) || []) if (/^[A-Z][a-z]+[A-Z]|^(Lead|Quote|User)$/.test(e)) (cov[e] ||= { checks: [], flow: false }).checks.push(c.title);
+  const names = new Set(entityNames()), cov = {};
+  for (const c of CHECKS) for (const e of new Set(String(c.reads || '').match(/[A-Z][A-Za-z0-9]+/g) || [])) if (names.has(e)) (cov[e] ||= { checks: [], flow: false }).checks.push(c.title);
   for (const e of Object.keys(FLOW_READS)) (cov[e] ||= { checks: [], flow: false }).flow = true;
+  for (const [e, why] of Object.entries(PARTIAL)) if (cov[e]) cov[e].partial = why;
   return cov;
+}
+/** Coverage is worked out from the CURRENT checks each time the inventory is shown (not frozen at counting time). */
+function withCoverage(out) {
+  if (!out?.rows) return out;
+  const cov = coverage();
+  const rows = out.rows.map((r) => ({ ...r, checks: cov[r.entity]?.checks || [], flow: Boolean(cov[r.entity]?.flow), partial: cov[r.entity]?.partial || '' }));
+  const full = rows.filter((r) => r.checks.length && !r.partial);
+  const summary = { ...(out.summary || {}), kinds: rows.length, kinds_checked: rows.filter((r) => r.checks.length).length, kinds_partial: rows.filter((r) => r.checks.length && r.partial).length, records_checked: full.reduce((a, r) => a + (r.count || 0), 0), kinds_in_flow: rows.filter((r) => r.flow).length };
+  return { ...out, rows, summary };
 }
 /** Count the records of every kind of data on live (counts only, one request per kind). */
 export function startInventory() {
@@ -183,7 +195,7 @@ export function startInventory() {
   })();
   return liveJob();
 }
-export function lastInventory() { return lastOf('inventory'); }
+export function lastInventory() { return withCoverage(lastOf('inventory')); }
 
 /** The latest saved checks run (with every row), or null. */
 export function lastChecks() { return lastOf('checks'); }

@@ -1122,7 +1122,7 @@
   .fv-stage.s-done { border-color:var(--ok); } .fv-stage.s-done header { background:var(--ok-soft); } .fv-stage.s-done .fv-num { background:var(--ok); color:#fff; } .fv-stage.s-done .fv-st { color:var(--ok); }
   .fv-stage.s-active { border-color:var(--info); } .fv-stage.s-active .fv-num { background:var(--info); color:#fff; }
   .fv-stage.s-problem { border-color:var(--bad); border-width:2px; } .fv-stage.s-problem header { background:var(--bad-soft); } .fv-stage.s-problem .fv-num { background:var(--bad); color:#fff; } .fv-stage.s-problem .fv-st { color:var(--bad); }
-  .fv-stage.s-none { border-style:dashed; background:transparent; box-shadow:none; opacity:.7; } .fv-stage.s-none header { background:transparent; }
+  .fv-stage.s-none, .fv-stage.s-skip { border-style:dashed; background:transparent; box-shadow:none; opacity:.7; } .fv-stage.s-none header, .fv-stage.s-skip header { background:transparent; }
   .fv-stage.s-loading { border-color:var(--mon); } .fv-stage.s-loading .fv-st { animation:fvspin 1s linear infinite; }
   @keyframes fvspin { to { transform:rotate(360deg); } }
   .fv-steps { display:flex; flex-direction:column; gap:8px; padding:10px; position:relative; }
@@ -3058,8 +3058,8 @@ api('/api/code/test-all').then((r) => { if (r.job?.running) { rel.job = r.job; r
 let perf = { data: null, busy: false, err: null, type: 'all', where: 'all', cmp: null };
 async function perfLoad() { try { perf.data = await api('/api/perf'); } catch (e) { perf.err = e.message; } }
 const PERF_TYPES = [
-  ['partial', 'Sees only part', 'Reads the newest N records while live has more: the screen, email or report silently leaves the older ones out.'],
-  ['everything', 'Downloads everything', 'Gives no limit, so it reads every record (up to the SDK\'s 5,000) of a big kind of data, with every field, each time.'],
+  ['partial', 'Sees only part', 'Reads at most N records (usually the newest; the table says when it is sorted another way) while live has more: the screen, email or report silently leaves the rest out.'],
+  ['everything', 'Downloads everything', 'Reads every record of a big kind of data each time: either no limit is given (Base44\'s documented default is 5,000), or the app\'s paging helper fetches all pages (it stops at 20,000).'],
   ['refresh', 'Repeated automatically', 'A large read that a screen repeats on a timer while it is open.'],
   ['large', 'Very large read', 'Asks for 2,000 or more records in one go: slow screens and heavy browser memory.'],
 ];
@@ -3069,7 +3069,7 @@ function renderPerf() {
   const d = perf.data, last = d.last, cur = d.current;
   const prev = last && (d.scans || []).find((x) => x.at < last.at && x.code?.sha !== last.code?.sha);
   if (last && prev && (!perf.cmp || perf.cmp.b !== last.id || perf.cmp.a !== prev.id)) { perf.cmp = { a: prev.id, b: last.id, loading: true }; api(`/api/perf/compare?a=${prev.id}&b=${last.id}`).then((r) => { perf.cmp = { a: prev.id, b: last.id, ...r }; if (area === 'perf') renderPerf(); }).catch(() => {}); }
-  const about = '<b>What this checks</b><p>It reads the app code that is loaded now (the repo folder: the code from GitHub you are testing) and finds every place it asks Base44 for data. Each one is measured against the number of records on live, from the Live monitor\'s last “Data on live” count.</p>' + PERF_TYPES.map(([, l, t]) => `<p><b>${l}:</b> ${t}</p>`).join('') + '<p>Only reads of a whole kind of data are counted (list, or filter with no conditions). A read filtered to one job is left out. With no limit, the Base44 SDK reads up to 5,000 records.</p><p class="hint">Only the code on this PC and the saved counts are used: nothing is sent anywhere and live is not contacted.</p>';
+  const about = '<b>What this checks</b><p>It reads the app code that is loaded now (the repo folder: the code from GitHub you are testing) and finds every place it asks Base44 for data. Each one is measured against the number of records on live, from the Live monitor\'s last “Data on live” count.</p>' + PERF_TYPES.map(([, l, t]) => `<p><b>${l}:</b> ${t}</p>`).join('') + '<p>Only reads of a whole kind of data are counted (list, or filter with no conditions). A read filtered to one job is left out. With no limit, the documented Base44 default is 5,000 records; a limit above 5,000 may also be capped there. A read whose query is only empty when no filters are chosen is marked “when no filters are set”.</p><p class="hint">Only the code on this PC and the saved counts are used: nothing is sent anywhere and live is not contacted.</p>';
   let h = `<div class="card pad area-head perf-head"><div class="perf-top"><h1>⚡ Performance</h1>${info('perf-about', about, { label: 'About Performance' })}
       <div class="perf-go"><span class="hint">Code: <b>${esc(cur?.label || '?')}</b> · <code>${esc(cur?.short || '')}</code></span><button class="btn primary" data-perf="scan" ${perf.busy ? 'disabled' : ''}>${perf.busy ? 'Scanning…' : last ? '↻ Scan again' : '▶ Scan this code'}</button></div></div>
     <p>How the app code reads data, measured against the size of the live data. Scan again after loading a fix to see what changed.</p></div>`;
@@ -3084,13 +3084,13 @@ function renderPerf() {
   if (!last.sizesAt) h += '<div class="ai-msg ai-bad">No live data sizes yet: run “Count all data” in the Live monitor so the scan can measure against them.</div>';
   if (perf.cmp && !perf.cmp.loading && prev) h += `<div class="card pad perf-cmp"><b>Compared with ${esc(prev.code?.label || '?')} · <code>${esc(prev.code?.short || '')}</code></b>: <span class="hc-ok">${perf.cmp.fixed.length} fixed</span> · <span class="hc-bad">${perf.cmp.added.length} new</span> · ${perf.cmp.same} unchanged${perf.cmp.fixed.length ? `<div class="hint">Fixed: ${perf.cmp.fixed.slice(0, 6).map((f) => esc(f.entity + ' ' + f.file.split('/').pop() + ':' + f.line)).join(', ')}${perf.cmp.fixed.length > 6 ? ' …' : ''}</div>` : ''}</div>`;
   const rank = { high: 0, medium: 1, low: 2 };
-  const auto = (f) => f.area === 'automatic' || f.area === 'shared' || f.area === 'backend';
+  const auto = (f) => f.area === 'automatic' || f.area === 'both' || f.area === 'shared' || f.area === 'backend' || f.area === 'manual';
   const rows = last.findings.filter((f) => (perf.type === 'all' || f.type === perf.type) && (perf.where === 'all' || (perf.where === 'backend' ? auto(f) : !auto(f))))
     .sort((a, b) => rank[a.severity] - rank[b.severity] || (b.live || 0) - (a.live || 0));
   const n = (fn) => last.findings.filter(fn).length;
   const fb = (k, l, c, key) => `<button class="rf ${perf[key] === k ? 'on' : ''}" data-perf-${key}="${k}">${l} (${c})</button>`;
-  h += `<div class="card mon-card perf-card"><div class="mon-filters">${fb('all', 'All', last.findings.length, 'type')}${PERF_TYPES.map(([k, l]) => fb(k, l, n((f) => f.type === k), 'type')).join('')}<span class="perf-sep"></span>${fb('all', 'Everywhere', last.findings.length, 'where')}${fb('backend', 'Automatic (scheduled jobs, emails, exports)', n(auto), 'where')}${fb('screen', 'Started from a screen', n((f) => !auto(f)), 'where')}</div>
-    <div class="rel-tablewrap"><table class="rel-table mon-rows perf-table"><thead><tr><th>Priority</th><th>Problem</th><th>Data</th><th class="n">On live</th><th>What it means</th><th>Runs as</th><th>Where in the code</th></tr></thead><tbody>${rows.map((f) => `<tr><td><span class="perf-sev s-${f.severity}">${f.severity}</span></td><td>${esc((PERF_TYPES.find((t) => t[0] === f.type) || [, f.type])[1])}</td><td><code>${esc(f.entity)}</code></td><td class="n">${f.live === null ? '—' : f.live.toLocaleString()}</td><td>${esc(f.what)}${f.fields ? ' <span class="hint">(asks only for the fields it needs)</span>' : ''}</td><td>${{ screen: 'screen', 'backend-screen': 'backend, started from a screen', automatic: 'automatic', shared: 'shared backend code', backend: 'backend' }[f.area] || esc(f.area)}</td><td><code title="${esc(f.call)}">${esc(f.file)}:${f.line}</code></td></tr>`).join('')}</tbody></table></div></div>`;
+  h += `<div class="card mon-card perf-card"><div class="mon-filters">${fb('all', 'All', last.findings.length, 'type')}${PERF_TYPES.map(([k, l]) => fb(k, l, n((f) => f.type === k), 'type')).join('')}<span class="perf-sep"></span>${fb('all', 'Everywhere', last.findings.length, 'where')}${fb('backend', 'Backend not started from a screen (scheduled jobs, webhooks, run by hand)', n(auto), 'where')}${fb('screen', 'Started from a screen', n((f) => !auto(f)), 'where')}</div>
+    <div class="rel-tablewrap"><table class="rel-table mon-rows perf-table"><thead><tr><th>Priority</th><th>Problem</th><th>Data</th><th class="n">On live</th><th>What it means</th><th>Runs as</th><th>Where in the code</th></tr></thead><tbody>${rows.map((f) => `<tr><td><span class="perf-sev s-${f.severity}">${f.severity}</span></td><td>${esc((PERF_TYPES.find((t) => t[0] === f.type) || [, f.type])[1])}</td><td><code>${esc(f.entity)}</code></td><td class="n">${f.live === null ? '—' : f.live.toLocaleString()}</td><td>${esc(f.what)}${f.fields ? ' <span class="hint">(asks only for the fields it needs)</span>' : ''}</td><td>${{ screen: 'screen', 'backend-screen': 'backend, started from a screen', automatic: 'automatic (a scheduled or triggered workflow)', both: 'automatic and from a screen', shared: 'shared backend code', backend: 'backend, started by another function', manual: 'no caller found: run by hand or by an outside service' }[f.area] || esc(f.area)}</td><td><code title="${esc(f.call)}">${esc(f.file)}:${f.line}</code></td></tr>`).join('')}</tbody></table></div></div>`;
   el.innerHTML = h;
 }
 document.addEventListener('click', async (e) => {
@@ -3116,14 +3116,14 @@ function renderHome() {
   const resStatus = !rel.runs ? 'Loading…' : lastRun ? `Latest run: <b class="hc-bad">${problems(lastRun.counts)} problems</b> · <b class="hc-ok">${lastRun.counts?.['Not reproduced'] || 0} working</b><br>${runs.length} test run${runs.length === 1 ? '' : 's'} · ${new Set(runs.map((x) => x.code?.sha)).size} code version${new Set(runs.map((x) => x.code?.sha)).size === 1 ? '' : 's'} tested` : 'No full test runs yet';
   if (!perf.data) perfLoad().then(() => { if (area === 'home') renderHome(); });
   const pl = perf.data?.last; const perfStatus = !perf.data ? 'Loading…' : pl ? `Scanned ${esc(new Date(pl.at).toLocaleDateString())} for <code>${esc(pl.code?.short || '')}</code><br><b class="hc-bad">${pl.summary.high} high</b> · ${pl.summary.partial} partial reads · ${pl.summary.everything} full downloads` : '<span class="hc-warn">Not scanned for the loaded code</span>';
-  const lc = mon.status?.connection, lk = mon.status?.lastChecks; const monStatus = lk ? `Last checks ${esc(new Date(lk.at).toLocaleString())}<br><b class="hc-bad">${lk.summary.problems.toLocaleString()} problem records</b> in ${lk.summary.failing} of ${lk.summary.checks} checks` : mon.last ? `Last check ${esc(new Date(mon.last.at).toLocaleString())}<br>${mon.last.problems} problem${mon.last.problems === 1 ? '' : 's'} found` : lc ? `Connection ${lc.ok ? '<b class="hc-ok">OK</b>' : '<b class="hc-bad">failed</b>'} · ${esc(new Date(lc.at).toLocaleDateString())}<br>Checks: not run yet` : (mon.status && !mon.status.token ? 'No access token yet' : 'Not run yet');
+  const lc = mon.status?.connection, lk = mon.status?.lastChecks; const monStatus = lk ? `Last checks ${esc(new Date(lk.at).toLocaleString())}<br><b class="hc-bad">${lk.summary.problems.toLocaleString()} problems found</b> in ${lk.summary.failing} of ${lk.summary.checks} checks${lk.summary.errors ? ` · ${lk.summary.errors} could not run` : ''}` : mon.last ? `Last check ${esc(new Date(mon.last.at).toLocaleString())}<br>${mon.last.problems} problem${mon.last.problems === 1 ? '' : 's'} found` : lc ? `Connection ${lc.ok ? '<b class="hc-ok">OK</b>' : '<b class="hc-bad">failed</b>'} · ${esc(new Date(lc.at).toLocaleDateString())}<br>Checks: not run yet` : (mon.status && !mon.status.token ? 'No access token yet' : 'Not run yet');
   el.innerHTML = `
     <div class="home-intro"><h1>What do you want to do?</h1><p>The Test Lab runs the real Tri Coast code on fake data to find problems, and (read-only) checks the live system for real errors.</p></div>
     <div class="home-grid">
       ${card('test', '▶', 'Test new code', 'Load a version of the code from GitHub, test it, and see what got fixed or newly broke.', testStatus)}
       ${card('results', '📋', 'Test results', 'Every issue found, stage by stage, and how results changed between code versions.', resStatus)}
       ${card('perf', '⚡', 'Performance', 'How the app code reads data: reads that only see part of it, or download everything. Measured against the live data sizes.', perfStatus)}
-      ${card('monitor', '🩺', 'Live monitor', 'Look for real errors on the live system: backups, leads, payments, roles. Read-only.', monStatus, 'live')}
+      ${card('monitor', '🩺', 'Live monitor', 'Look for real errors on the live system: backups, leads, payments, locks, orders. Read-only.', monStatus, 'live')}
     </div>`;
 }
 document.addEventListener('click', (e) => { const g = e.target.closest('[data-go]'); if (g && g.closest('#homeView')) showArea(g.dataset.go); });
@@ -3131,7 +3131,7 @@ document.addEventListener('click', (e) => { const g = e.target.closest('[data-go
 // ---------------------------------------------------------------- 🩺 Live monitor (read-only checks on the live system)
 let mon = { last: null, status: null, poll: null, err: null };
 async function monLoad() { try { mon.status = await api('/api/live'); mon.err = null; } catch (e) { mon.err = e.message; } }
-function monStats(st) { return st ? `${st.requests} request${st.requests === 1 ? '' : 's'} · ${st.records_read ?? st.records ?? 0} ids read · ${st.kb ?? Math.round((st.bytes || 0) / 1024)} KB · ${st.seconds ?? Math.round((st.ms || 0) / 100) / 10} s${st.slowdowns || st.waits ? ` · Base44 asked to slow down ${st.slowdowns || st.waits}×` : ''}` : ''; }
+function monStats(st) { return st ? `${st.requests} request${st.requests === 1 ? '' : 's'} · ${st.records_read ?? st.records ?? 0} records read · ${st.kb ?? Math.round((st.bytes || 0) / 1024)} KB · ${st.seconds ?? Math.round((st.ms || 0) / 100) / 10} s${st.slowdowns || st.waits ? ` · Base44 asked to slow down ${st.slowdowns || st.waits}×` : ''}` : ''; }
 // ⓘ button: a small "i" that opens a pop-over with the details. `key` keeps it open across redraws.
 function info(key, html, { right = false, label = 'More information' } = {}) {
   return `<span class="iwrap${mon.info === key ? ' open' : ''}" data-info-key="${esc(key)}"><button type="button" class="ibtn" aria-label="${esc(label)}" aria-expanded="${mon.info === key}">i</button><span class="ipop${right ? ' ipop-r' : ''}" role="note">${html}</span></span>`;
@@ -3156,14 +3156,14 @@ function renderMonitor() {
     ${conn ? `<p class="hint">Last tested ${esc(new Date(conn.at || Date.now()).toLocaleString())} · ${monStats(conn.stats)}</p>${conn.error ? `<div class="ai-msg ai-bad">${esc(conn.error)}</div>` : ''}${steps(conn.steps || [])}` : ''}
     ${runningConn ? steps(j.steps || []) : `<button class="btn" data-mon="connect" ${!s.token || running ? 'disabled' : ''}>${conn ? 'Test the connection again' : 'Test the connection'}</button> <span class="hint">About 15 requests.</span>`}`;
 
-  const about = `<b>What this page does</b><p>Read-only checks on the real Tri Coast system, to find real errors: backups, lead numbers, payment schedules and totals, contract value locks, roles.</p><p>Only ids, dates, statuses, quote numbers and amounts are read: never names, emails, phones, addresses or notes. Results stay on this PC.</p><p class="hint">${(s.checksList || []).length} checks: ${(s.checksList || []).map((c) => esc(c.title)).join(' · ')}.</p>`;
-  const runInfo = `<b>Running the checks</b><p>Leave the date empty to check everything: about 70 requests, around a minute, one request at a time.</p><p>A date limits leads and payment schedules to records created from that date (quicker; sold quotes without a schedule are then not counted).</p>${run ? `<p class="hint">Last run ${esc(new Date(run.at).toLocaleString())}${run.since ? ` · records from ${esc(run.since)}` : ' · all records'} · ${monStats(run.stats)}${run.stopped ? ' · stopped early' : ''}</p>` : ''}`;
+  const about = `<b>What this page does</b><p>Read-only checks on the real Tri Coast system, to find real errors: backups, lead numbers, payment schedules and totals, contract value locks, emails, AI calls, material orders, commission and payouts (roles cannot be read with the token).</p><p>Only ids, dates, statuses, quote numbers and amounts are read: never names, emails, phones, addresses or notes. Results stay on this PC; only when you press Ask AI are a job's steps (dates, amounts, statuses, with ids replaced by placeholders) sent to Claude.</p><p class="hint">${(s.checksList || []).length} checks: ${(s.checksList || []).map((c) => esc(c.title)).join(' · ')}.</p>`;
+  const runInfo = `<b>Running the checks</b><p>Leave the date empty to check everything: about 170 requests, around 3 minutes, one request at a time. Emails are always the last 90 days only.</p><p>A date limits leads, payment schedules and emails to records created from that date (quicker; sold quotes without a schedule are then not counted). All other checks still read everything.</p>${run ? `<p class="hint">Last run ${esc(new Date(run.at).toLocaleString())}${run.since ? ` · records from ${esc(run.since)}` : ' · all records'} · ${monStats(run.stats)}${run.stopped ? ' · stopped early' : ''}</p>` : ''}`;
 
   let h = `<div class="card mon-bar">
     <div class="mon-title"><span class="live-badge">LIVE · read-only</span><h1>🩺 Live monitor</h1>${info('about', about)}</div>
     <div class="mon-find"><input id="flowFind" type="search" placeholder="Quote or lead number" autocomplete="off" spellcheck="false"><button class="btn" data-flow-find title="Show the whole job as a flow chart">📜 Find a job</button></div>
     <div class="mon-conn"><span class="mon-pill p-${pill[0]}"><i></i>${pill[1]}</span>${info('conn', connInfo, { right: true, label: 'Connection details' })}</div>
-    <div class="mon-ctl"><label>From <input type="date" id="monSince" value="${esc(mon.since || '')}" ${running ? 'disabled' : ''} title="Optional: only records created from this date"></label>
+    <div class="mon-ctl"><label>From <input type="date" id="monSince" value="${esc(mon.since || '')}" ${running ? 'disabled' : ''} title="Optional: limits leads, payment schedules and emails to records created from this date"></label>
       ${runningChecks ? '<button class="btn" data-mon="stop">■ Stop</button>' : `<button class="btn primary" data-mon="checks" ${!s.token || running ? 'disabled' : ''}>▶ Run all checks</button>`}${info('run', runInfo, { right: true, label: 'About running the checks' })}</div>
   </div>`;
   if (mon.err) h += `<div class="ai-msg ai-bad">${esc(mon.err)}</div>`;
@@ -3177,15 +3177,15 @@ function renderMonitor() {
   const problems = checks.reduce((n, c) => n + (c.failed || 0), 0), checked = checks.reduce((n, c) => n + (c.checked || 0), 0);
   h += `<div class="mon-tiles">
     <div class="mon-tile ${failing ? 't-bad' : 't-ok'}"><b>${failing}<small> of ${checks.length}</small></b><span>checks failing</span></div>
-    <div class="mon-tile ${problems ? 't-bad' : 't-ok'}"><b>${problems.toLocaleString()}</b><span>records with a problem</span></div>
-    <div class="mon-tile"><b>${checked.toLocaleString()}</b><span>records checked</span></div>
+    <div class="mon-tile ${problems ? 't-bad' : 't-ok'}"><b>${problems.toLocaleString()}</b><span>problems found (rows; one record can appear in two checks)</span></div>
+    <div class="mon-tile"><b>${checked.toLocaleString()}</b><span>rows checked (all checks together)</span></div>
     <div class="mon-tile ${unknown ? 't-warn' : ''}"><b>${unknown}</b><span>could not check</span></div>
     <div class="mon-tile"><b class="mon-date">${esc(new Date(run.at).toLocaleDateString())}</b><span>last run · ${esc(new Date(run.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}${run.since ? ` · from ${esc(run.since)}` : ''}</span></div>
   </div>`;
 
   // The checks table.
   const st = { pass: ['✓', 'Pass', 'ok'], fail: ['✕', 'Fail', 'bad'], error: ['?', 'Could not check', 'warn'] };
-  h += `<div class="card mon-card"><div class="rel-tablewrap"><table class="rel-table mon-table"><thead><tr><th>Check</th><th>Result</th><th class="n">Checked</th><th class="n">Passed</th><th class="n">Failed</th><th class="n" title="Worth knowing, but the app does this on purpose">Notes</th><th class="mon-barh">No problem</th><th></th></tr></thead><tbody>`;
+  h += `<div class="card mon-card"><div class="rel-tablewrap"><table class="rel-table mon-table"><thead><tr><th>Check</th><th>Result</th><th class="n">Checked</th><th class="n">Passed</th><th class="n">Failed</th><th class="n" title="Notes: worth knowing, not counted as problems (see Why on each row)">Notes</th><th class="mon-barh">No problem</th><th></th></tr></thead><tbody>`;
   for (const c of checks) {
     const [ic, label, cls] = st[c.status] || st.error;
     const open = mon.open === c.id;
@@ -3195,7 +3195,7 @@ function renderMonitor() {
       <td><div class="mon-cname"><b>${esc(c.title)}</b>${info('c-' + c.id, cInfo, { label: 'About this check' })}</div></td>
       <td><span class="mon-res r-${cls}">${ic} ${label}</span></td>
       <td class="n">${c.checked?.toLocaleString() ?? '—'}</td><td class="n ok">${c.passed?.toLocaleString() ?? '—'}</td><td class="n bad">${c.failed?.toLocaleString() ?? '—'}</td><td class="n">${c.info ? c.info.toLocaleString() : c.checked != null ? '0' : '—'}</td>
-      <td>${pct === null ? '<span class="hint">—</span>' : `<div class="mon-bar-pr" title="${pct}% with no problem"><i style="width:${pct}%"></i></div><span class="mon-pct">${pct}%</span>`}</td>
+      <td>${pct === null || (c.status === 'fail' && !c.failed) ? `<span class="hint" title="${c.status === 'fail' ? 'The check failed as a whole: see About this check' : ''}">—</span>` : `<div class="mon-bar-pr" title="${pct}% with no problem"><i style="width:${pct}%"></i></div><span class="mon-pct">${pct}%</span>`}</td>
       <td class="mon-act">${c.rows?.length ? `<button class="btn" data-mon-open="${esc(c.id)}">${open ? 'Hide records' : 'Show records'}</button>` : ''}</td></tr>`;
     if (open) h += `<tr class="mon-detail"><td colspan="8">${renderCheckRows(c)}</td></tr>`;
   }
@@ -3206,7 +3206,7 @@ function renderMonitor() {
 function renderInventory(s) {
   const inv = mon.inv, j = s.job, running = j?.running && j.kind === 'inventory';
   if (s.lastInventory && (!inv || inv.at !== s.lastInventory.at) && !mon.loadingInv) { mon.loadingInv = true; api('/api/live/inventory/last').then((r) => { mon.inv = r.inv; mon.loadingInv = false; if (area === 'monitor') renderMonitor(); }).catch(() => { mon.loadingInv = false; }); }
-  const help = '<b>Data on live</b><p>Counts the records of every kind of data in the app (126 kinds): one request per kind, numbers only, nothing else is read. About 2 minutes.</p><p>Each row says what covers it: a live check (all of its records are checked on every run), the job flow (read one job at a time), or nothing yet.</p>';
+  const help = '<b>Data on live</b><p>Counts the records of every kind of data in the app (126 kinds): one request per kind, numbers only, nothing else is read. About 2 minutes.</p><p>Each row says what covers it: a live check, the job flow (read one job at a time), or nothing yet. A check reads all records of its kinds on a run without a from date, except where a tag says “part only” (emails: last 90 days; order items: only those of $0 orders; users: not readable). With a from date, leads, payment schedules and emails are limited to that date.</p>';
   let h = `<div class="card mon-card mon-inv"><div class="mon-inv-h"><h2>📦 Data on live</h2>${info('inv', help, { label: 'About the data list' })}
     <span class="mon-inv-go">${running ? `<span class="hint">${esc(j.step)}…</span><button class="btn" data-mon="stop">■ Stop</button>` : `<button class="btn" data-mon="inventory" ${!s.token || j?.running ? 'disabled' : ''}>${inv ? '↻ Count again' : '▶ Count all data'}</button>`}</span></div>`;
   if (!inv) return h + `<p class="hint">${s.lastInventory ? 'Loading…' : 'Not counted yet. Press <b>▶ Count all data</b> (about 2 minutes, counts only).'}</p></div>`;
@@ -3214,8 +3214,8 @@ function renderInventory(s) {
   const pct = sm.records ? Math.round((sm.records_checked / sm.records) * 100) : 0;
   h += `<div class="mon-tiles mon-inv-tiles">
     <div class="mon-tile"><b>${(sm.records || 0).toLocaleString()}</b><span>records on live, in ${sm.kinds} kinds of data</span></div>
-    <div class="mon-tile t-ok"><b>${(sm.records_checked || 0).toLocaleString()}<small> (${pct}%)</small></b><span>records covered by the live checks</span></div>
-    <div class="mon-tile"><b>${sm.kinds_checked}<small> of ${sm.kinds}</small></b><span>kinds of data checked</span></div>
+    <div class="mon-tile t-ok"><b>${(sm.records_checked || 0).toLocaleString()}<small> (${pct}%)</small></b><span>records in kinds the live checks read in full</span></div>
+    <div class="mon-tile"><b>${sm.kinds_checked}<small> of ${sm.kinds}</small></b><span>kinds of data checked${sm.kinds_partial ? ` (${sm.kinds_partial} in part only)` : ''}</span></div>
     <div class="mon-tile"><b>${sm.kinds_in_flow}</b><span>kinds shown in the job flow</span></div>
     <div class="mon-tile ${sm.unreadable ? 't-warn' : ''}"><b>${sm.unreadable}</b><span>not readable with the token</span></div>
   </div><p class="hint">Counted ${esc(new Date(inv.at).toLocaleString())} · ${inv.stats?.requests || 0} requests</p>`;
@@ -3224,7 +3224,7 @@ function renderInventory(s) {
   const n = (fn) => (inv.rows || []).filter(fn).length;
   const btn = (k, l, c) => `<button class="rf ${f === k ? 'on' : ''}" data-inv-filter="${k}">${l} (${c})</button>`;
   h += `<div class="mon-filters">${btn('all', 'All', n(() => true))}${btn('checked', '✓ Checked', n((r) => r.checks.length))}${btn('flow', 'Job flow only', n((r) => r.flow && !r.checks.length))}${btn('none', 'Not covered', n((r) => !r.checks.length && !r.flow && (r.count || 0) > 0))}${btn('empty', 'Empty', n((r) => !r.count && !r.error))}${btn('err', 'Not readable', n((r) => r.error))}</div>`;
-  h += `<div class="rel-tablewrap"><table class="rel-table mon-rows"><thead><tr><th>Kind of data</th><th class="n">Records</th><th>Covered by</th></tr></thead><tbody>${rows.map((r) => `<tr><td><code>${esc(r.entity)}</code></td><td class="n">${r.error ? `<span class="hint" title="${esc(r.error)}">not readable</span>` : (r.count ?? 0).toLocaleString()}</td><td>${r.checks.length ? r.checks.map((c) => `<span class="inv-tag t-check">${esc(c)}</span>`).join(' ') : ''}${r.flow ? '<span class="inv-tag t-flow">📜 job flow</span>' : ''}${!r.checks.length && !r.flow ? '<span class="hint">not covered yet</span>' : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
+  h += `<div class="rel-tablewrap"><table class="rel-table mon-rows"><thead><tr><th>Kind of data</th><th class="n">Records</th><th>Covered by</th></tr></thead><tbody>${rows.map((r) => `<tr><td><code>${esc(r.entity)}</code></td><td class="n">${r.error ? `<span class="hint" title="${esc(r.error)}">not readable</span>` : (r.count ?? 0).toLocaleString()}</td><td>${r.checks.length ? r.checks.map((c) => `<span class="inv-tag t-check">${esc(c)}</span>`).join(' ') : ''}${r.partial ? ` <span class="inv-tag" title="This kind is read only in part">part only: ${esc(r.partial)}</span>` : ''}${r.flow ? '<span class="inv-tag t-flow">📜 job flow</span>' : ''}${!r.checks.length && !r.flow ? '<span class="hint">not covered yet</span>' : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
   return h;
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-inv-filter]'); if (b) { mon.invFilter = b.dataset.invFilter; renderMonitor(); } });
@@ -3274,18 +3274,20 @@ document.addEventListener('click', async (e) => {
 function flowWant(c, r) {
   if (c.id === 'lead_numbers') return { leadId: r.id };
   const m = String(r.link || '').match(/\/quote\/([a-f0-9]{24})/);
-  return m ? { quoteId: m[1] } : null;
+  if (m) return { quoteId: m[1] };
+  const l = String(r.link || '').match(/[?&]leadId=([a-f0-9]{24})/);
+  return l ? { leadId: l[1] } : null;
 }
 function renderCheckRows(c) {
   const f = mon.filter || 'fail';
   const rows = c.rows.filter((r) => f === 'all' || r.result === f);
   const shown = rows.slice(0, mon.limit || 100);
   const btn = (k, label, n) => `<button class="rf ${f === k ? 'on' : ''}" data-mon-filter="${k}">${label} (${n})</button>`;
-  let h = `<div class="mon-filters">${btn('fail', '✕ Failed', c.failed)}${c.info ? btn('info', 'ⓘ Notes', c.info) : ''}${btn('pass', '✓ Passed', c.passed)}${btn('all', 'All', c.checked)}${info('rows-' + c.id, '<b>The records</b><p>One row per record this check looked at. The ID is the record id in Base44 (not personal).</p><p><b>Open in live ↗</b> opens it in the real app: look only. Change nothing there from here: fixes go through GitHub.</p>', { label: 'About these records' })}</div>`;
+  let h = `<div class="mon-filters">${btn('fail', '✕ Failed', c.failed)}${c.info ? btn('info', 'ⓘ Notes', c.info) : ''}${btn('pass', '✓ Passed', c.passed)}${btn('all', 'All', c.checked)}${info('rows-' + c.id, '<b>The records</b><p>One row per record this check looked at. The ID is the record id in Base44 (not personal).</p><p><b>Open in live ↗</b> opens it in the real app (or the page it belongs to, e.g. its quote or lead): look only. Change nothing there from here: fixes go through GitHub.</p>', { label: 'About these records' })}</div>`;
   if (!rows.length) return h + `<p class="hint">${f === 'fail' ? 'Nothing failed.' : 'No records.'}</p>`;
   h += `<div class="rel-tablewrap"><table class="rel-table mon-rows"><thead><tr><th>Record ID</th><th>Result</th><th>Job flow</th><th>Why</th><th>Comments</th>${c.cols.map(([, l]) => `<th>${esc(l)}</th>`).join('')}<th></th></tr></thead><tbody>`;
   if (!inotes.sum) notesLoadSum().then(() => { if (area === 'monitor') renderMonitor(); });
-  h += shown.map((r) => `<tr class="${r.result}"><td><code title="${esc(r.id)}">…${esc(String(r.id).slice(-8))}</code></td><td><span class="mon-res r-${r.result === 'pass' ? 'ok' : r.result === 'info' ? 'warn' : 'bad'}" ${r.result === 'info' ? 'title="Worth knowing, but the app does this on purpose: not counted as a problem"' : ''}>${r.result === 'pass' ? '✓ Pass' : r.result === 'info' ? 'ⓘ Note' : '✕ Fail'}</span></td><td>${flowWant(c, r) ? `<button class="btn fv-open" data-flow-open='${esc(JSON.stringify(flowWant(c, r)))}' title="The whole job, start to finish, as a flow chart">📜 Flow</button>` : '<span class="hint" title="This record is not part of a job (no lead or quote)">not a job</span>'}</td><td>${esc(r.why || '')}</td><td class="note-col">${rowNoteCell(c, r)}</td>${c.cols.map(([k]) => `<td>${esc(String(r[k] ?? ''))}</td>`).join('')}<td class="mon-links">${r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">Open in live ↗</a>` : ''}</td></tr>${inotes.open === 'rec:' + r.id ? rowNoteEditor(c, r) : ''}`).join('');
+  h += shown.map((r) => `<tr class="${r.result}"><td><code title="${esc(r.id)}">…${esc(String(r.id).slice(-8))}</code></td><td><span class="mon-res r-${r.result === 'pass' ? 'ok' : r.result === 'info' ? 'warn' : 'bad'}" ${r.result === 'info' ? 'title="A note: worth knowing (e.g. done on purpose by the app, old leftovers, or work the app still has to do). Not counted as a problem; see Why."' : ''}>${r.result === 'pass' ? '✓ Pass' : r.result === 'info' ? 'ⓘ Note' : '✕ Fail'}</span></td><td>${flowWant(c, r) ? `<button class="btn fv-open" data-flow-open='${esc(JSON.stringify(flowWant(c, r)))}' title="The whole job, start to finish, as a flow chart">📜 Flow</button>` : '<span class="hint" title="This record is not part of a job (no lead or quote)">not a job</span>'}</td><td>${esc(r.why || '')}</td><td class="note-col">${rowNoteCell(c, r)}</td>${c.cols.map(([k]) => `<td>${esc(String(r[k] ?? ''))}</td>`).join('')}<td class="mon-links">${r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">Open in live ↗</a>` : ''}</td></tr>${inotes.open === 'rec:' + r.id ? rowNoteEditor(c, r) : ''}`).join('');
   h += '</tbody></table></div>';
   if (rows.length > shown.length) h += `<div class="mon-more"><button class="btn" data-mon-more>Show 100 more</button><span class="hint">${shown.length} of ${rows.length} shown</span></div>`;
   return h;
@@ -3303,7 +3305,7 @@ function rowNoteEditor(c, r) {
   return `<tr class="note-row"><td colspan="${c.cols.length + 6}"><div class="note-box">
     <div class="note-list">${noteEntries(key, { aiOpen: false })}</div>
     <textarea id="noteText" class="ntxt" rows="2" placeholder="Write a comment about this record (saved on this PC)…"></textarea>
-    <div class="note-go"><button class="btn primary" data-note-save="${esc(key)}" data-note-meta='${esc(JSON.stringify(rowNoteMeta(c, r)))}' ${inotes.saving ? 'disabled' : ''}>Save comment</button>${fw ? `<button class="btn" data-flow-open='${esc(JSON.stringify(fw))}'>📜 Open the job flow to ask AI</button>` : ''}<button class="btn" data-note-row="${esc(key)}">Close</button><span class="hint">The same comments and AI answers show on this record's step in the job flow.</span></div>
+    <div class="note-go"><button class="btn primary" data-note-save="${esc(key)}" data-note-meta='${esc(JSON.stringify(rowNoteMeta(c, r)))}' ${inotes.saving ? 'disabled' : ''}>Save comment</button>${fw ? `<button class="btn" data-flow-open='${esc(JSON.stringify(fw))}'>📜 Open the job flow to ask AI</button>` : ''}<button class="btn" data-note-row="${esc(key)}">Close</button><span class="hint">${fw ? 'The same comments and AI answers show on this record\'s step in the job flow.' : 'This record has no job flow (it is not part of one job).'}</span></div>
     ${inotes.err ? `<div class="ai-msg ai-bad">${esc(inotes.err)}</div>` : ''}</div></td></tr>`;
 }
 document.addEventListener('click', async (e) => {
@@ -3317,7 +3319,7 @@ document.addEventListener('click', async (e) => {
 async function monLoadRun() { try { mon.run = (await api('/api/live/checks/last')).run; } catch (e) { mon.err = e.message; } }
 // ---------------------------------------------------------------- 📜 Job flow: one live job, start to finish, as a flow chart
 const FLOW_STAGES = [['leads', 'Lead'], ['quotes', 'Site visit & Quote'], ['contract', 'Sold & Contract'], ['payments', 'Payments'], ['scheduling', 'Scheduling'], ['materials', 'Materials & Purchasing'], ['jobs', 'Installation & Jobs'], ['finance', 'Commission & Finance'], ['after', 'Warranty & Support']];
-const FLOW_CHECK = { lead_numbers: 'Lead numbers are present and unique', schedules: 'One payment schedule per sold quote', schedule_totals: 'Payment schedule adds up to the quote total', locks: 'Sold jobs have a contract value lock', ai_calls: 'AI calls' };
+const FLOW_CHECK = new Proxy({}, { get: (_, id) => (mon.status?.checksList || []).find((c) => c.id === id)?.title });
 let flow = { want: null, data: null, sel: null, err: null, poll: null, step: '', stage: '' };
 const LIVE_URL = 'https://tricoast-os.com';
 const fdate = (d) => { if (!d) return ''; const s = String(d); const x = new Date(s.length <= 10 ? s + 'T12:00:00' : s); if (Number.isNaN(+x)) return s; return s.length <= 10 ? x.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : x.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
@@ -3363,7 +3365,7 @@ function flowVerdict(p) {
   const tests = (p.tests || []).map((t) => ({ ...t, ...labTestInfo(t.key) }));
   const same = tests.filter((t) => t.link === 'same');
   if (same.some((t) => t.result === 'Reproduced')) return ['bug', 'Known code bug: the Test Lab reproduces it on fake data (' + same.filter((t) => t.result === 'Reproduced').map((t) => t.key).join(', ') + ').'];
-  if (same.some((t) => t.result === 'Not reproduced')) return ['passes', 'The Test Lab test for this passes on the current code: probably old data, a manual action, or a different cause.'];
+  if (same.some((t) => t.result === 'Not reproduced')) return ['passes', 'The Test Lab test for this passed when it was last run: probably old data, a manual action, or a different cause.'];
   if (tests.length) return ['related', 'Only related Test Lab tests: none reproduces this exact problem yet.'];
   return ['none', 'No Test Lab test covers this yet: a candidate for a new test.'];
 }
@@ -3411,7 +3413,7 @@ function flowAskBox() {
     <div class="ask-chips">${chips.map((c) => `<button class="ask-chip" data-flow-ask-chip="${esc(c)}">${esc(c)}</button>`).join('')}</div>
     <textarea id="flowAskQ" class="ntxt" rows="2" placeholder="Ask the AI, or write a comment, about this ${n ? 'step' : 'job'}…" ${flow.asking ? 'disabled' : ''}></textarea>
     <div class="fv-ask-go"><button class="btn primary" data-flow-ask ${flow.asking ? 'disabled' : ''}>💬 Ask AI</button><button class="btn" data-flow-note ${flow.asking ? 'disabled' : ''}>📝 Save as comment</button></div>
-    <div class="hint">Saved on this PC with this ${n ? 'step' : 'job'}${n && isId(n.id) ? ' (and its row in the Live monitor)' : ''}. Ids and numbers are replaced by placeholders before anything is sent to the AI.</div>
+    <div class="hint">Saved on this PC with this ${n ? 'step' : 'job'}${n && isId(n.id) ? ' (and its row in the Live monitor)' : ''}. Record ids and quote / lead / order numbers are replaced by placeholders before anything is sent to the AI; dates, amounts and statuses are sent as they are.</div>
     ${flow.askErr ? `<div class="ai-msg ai-bad">${esc(flow.askErr)}</div>` : ''}</div>`;
 }
 async function flowAsk(question) {
@@ -3483,7 +3485,7 @@ function renderFlow() {
   if (loading) h += `<div class="mon-progress fv-msg"><b>${esc(flow.step || 'Reading the job from live')}…</b><span>${flow.req ? flow.req + ' requests so far · one at a time' : ''}</span></div>`;
   if (d) {
     const hd = d.header || {};
-    h += `<div class="fv-sum"><b>${esc(d.summary)}</b><span>${esc([hd.renovation, hd.type === 'add-on' ? 'add-on quote' : '', hd.total !== undefined && hd.total !== null ? 'total ' + fmoney(hd.total) : '', hd.deleted ? 'DELETED' : ''].filter(Boolean).join(' · '))}</span><span class="hint">Read ${esc(fdate(d.at))} · ${d.stats ? `${d.stats.requests} requests` : ''}</span></div>`;
+    h += `<div class="fv-sum"><b>${esc(d.summary)}</b><span>${esc([hd.renovation, hd.type === 'add-on' ? 'add-on quote' : '', hd.total !== undefined && hd.total !== null ? 'total ' + fmoney(hd.total) : '', hd.deleted ? 'ARCHIVED (can be restored)' : ''].filter(Boolean).join(' · '))}</span><span class="hint">Read ${esc(fdate(d.at))} · ${d.stats ? `${d.stats.requests} requests` : ''}</span></div>`;
     if (d.problems?.length) h += `<div class="fv-probs">${d.problems.map((p) => `<button class="fv-prob" data-jump="${esc(p.stage)}" title="${esc(flowVerdict(p)[1])}">${flowVerdict(p)[0] === 'bug' ? '🐞' : '⚠'} <b>${esc(p.stageName)}:</b> ${esc(p.text)}</button>`).join('')}</div>`;
     if (d.addons?.length) h += `<div class="fv-addons"><span class="hint">Add-on quotes:</span>${d.addons.map((a) => `<button class="fv-addon" data-addon="${esc(a.id)}">${esc(a.number || '…' + a.id.slice(-6))} · ${esc(a.status || '')} · ${fmoney(a.total)}</button>`).join('')}</div>`;
   }
@@ -3502,11 +3504,11 @@ function renderFlow() {
       });
     }
     if (!steps) steps = `<div class="fv-empty">${loading ? '…' : 'Not reached'}</div>`;
-    h += `${si ? `<div class="fv-arrow ${s && s.state !== 'none' ? 'on' : ''}">→</div>` : ''}<section class="fv-stage s-${state}" data-stage-k="${k}"><header><span class="fv-num">${si + 1}</span><b>${esc(name)}</b>${icon ? `<span class="fv-st">${icon}</span>` : ''}${s?.from ? `<div class="fv-range">${esc(fdate(s.from))}${s.to && s.to !== s.from ? ' → ' + esc(fdate(s.to)) : ''}</div>` : ''}${s?.problems ? `<div class="fv-pcount">${s.problems} problem${s.problems === 1 ? '' : 's'}</div>` : ''}</header><div class="fv-steps">${steps}</div></section>`;
+    h += `${si ? `<div class="fv-arrow ${s && s.state !== 'none' && s.state !== 'skip' ? 'on' : ''}">→</div>` : ''}<section class="fv-stage s-${state}" data-stage-k="${k}"><header><span class="fv-num">${si + 1}</span><b>${esc(name)}</b>${icon ? `<span class="fv-st">${icon}</span>` : ''}${s?.from ? `<div class="fv-range">${esc(fdate(s.from))}${s.to && s.to !== s.from ? ' → ' + esc(fdate(s.to)) : ''}</div>` : ''}${s?.problems ? `<div class="fv-pcount">${s.problems} problem${s.problems === 1 ? '' : 's'}</div>` : ''}</header><div class="fv-steps">${steps}</div></section>`;
   });
   h += '</div></div>';
   // side panel: the selected step
-  let side = '<div class="fv-help"><b>Click any step</b><p>to see its record id, dates, amounts, what is wrong, the check and the Test Lab test it relates to, and a link to open it in the live app.</p><p class="hint">Green = done · amber = waiting · red = problem · dashed red = expected but missing · dark ✕ = cancelled · grey = not reached.</p></div>';
+  let side = '<div class="fv-help"><b>Click any step</b><p>to see its record id, dates, amounts, what is wrong, the check and the Test Lab test it relates to, and a link to open it in the live app.</p><p class="hint">Green = done · blue … = under way (something still open, e.g. a payment not yet received) · amber = waiting · red = problem · dashed red = expected but missing · dark ✕ = cancelled · grey = not reached or not applicable · “Info” steps are notes, not problems.</p></div>';
   if (d && flow.sel) {
     const [si, ni] = flow.sel.split(':').map(Number);
     const n = d.stages?.find((x) => x.key === FLOW_STAGES[si][0])?.steps?.[ni];

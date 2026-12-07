@@ -5,8 +5,9 @@
 // Finds (only for reads of a whole kind of data: list(), or filter({}) with no conditions;
 // a filter with conditions reads one job's records and is left out):
 //   partial    - "newest N" reads where live holds more than N (the code silently sees part)
-//   everything - no limit given: the SDK then reads up to 5,000 records (every field);
-//                past 5,000 on live it silently becomes a partial read
+//   everything - no limit given: the server's documented default is 5,000 records (every field);
+//                past 5,000 on live it silently becomes a partial read. Also whole downloads
+//                through the app's paging helpers (fetchCompleteRecords / fetchAllRecords, up to 20,000)
 //   large      - one read asking for 2,000+ records at once (slow screens, heavy memory)
 //   refresh    - a large read that a screen repeats automatically (refetchInterval)
 // Checked against the code in the Dec 6 accuracy review (SDK 0.8.63: list/filter default limit 5,000;
@@ -42,71 +43,164 @@ function files(dir) {
   return out;
 }
 
-/** Every entities.X.list / filter call: entity, limit, sort, place, and whether it is refreshed automatically. */
+/** Split a call's argument text into its top-level arguments (commas outside brackets and strings). */
+function splitArgs(args) {
+  const out = []; let d = 0, q = null, cur = '';
+  for (let i = 0; i < args.length; i++) {
+    const c = args[i];
+    if (q) { cur += c; if (c === '\\') { cur += args[++i] || ''; continue; } if (c === q) q = null; continue; }
+    if (c === '"' || c === "'" || c === '`') { q = c; cur += c; continue; }
+    if ('{[('.includes(c)) d++; else if ('}])'.includes(c)) d--;
+    if (c === ',' && d === 0) { out.push(cur); cur = ''; } else cur += c;
+  }
+  if (cur.trim()) out.push(cur);
+  return out.map((x) => x.trim());
+}
+/** A limit held in a name: the last `name = <number>` before the call (const, let, or a default parameter). */
+function resolveNumber(text, idx, name) {
+  const re = new RegExp(`(?:^|[^\\w$.])${name.replace(/\$/g, '\\$')}\\s*=\\s*(\\d[\\d_]*)\\b`, 'g');
+  let m, n = null; const before = text.slice(0, idx);
+  while ((m = re.exec(before))) n = Number(m[1].replace(/_/g, ''));
+  return n;
+}
+/** Is the query argument "everything"? yes = {}; maybe = {} unless filters are set; no = has conditions. */
+function wholeQuery(text, idx, arg) {
+  if (/^\{\s*\}$/.test(arg)) return 'yes';
+  if (/\?[\s\S]*:\s*\{\s*\}$/.test(arg)) return 'maybe'; // cond ? { ... } : {}
+  if (/^[A-Za-z_$][\w$]*$/.test(arg)) {
+    const re = new RegExp(`\\b(?:const|let|var)\\s+${arg.replace(/\$/g, '\\$')}\\s*=\\s*\\{\\s*\\}`, 'g');
+    if (re.test(text.slice(Math.max(0, idx - 6000), idx))) return 'maybe'; // const q = {}; then keys added only when filters are set
+    // const query = useMemo(() => { const q = {}; ...; return q; }, [...])
+    const mm = text.slice(Math.max(0, idx - 6000), idx).match(new RegExp(`\\bconst\\s+${arg.replace(/\$/g, '\\$')}\\s*=\\s*useMemo\\(\\s*\\(\\)\\s*=>\\s*\\{\\s*(?:const|let)\\s+(\\w+)\\s*=\\s*\\{\\s*\\}([\\s\\S]{0,1500}?)return\\s+(\\w+)\\s*;`));
+    if (mm && mm[1] === mm[3]) return 'maybe';
+  }
+  return 'no';
+}
+/** The refetchInterval of the useQuery({ ... }) block a read sits in. */
+function refreshOf(text, idx) {
+  const uq = text.lastIndexOf('useQuery(', idx);
+  if (uq < 0 || idx - uq > 4000) return null;
+  let dd = 0, k = uq + 'useQuery'.length;
+  for (; k < text.length; k++) { if (text[k] === '(') dd++; else if (text[k] === ')') { dd--; if (!dd) break; } }
+  if (k <= idx) return null;
+  const r = (text.slice(uq, k).match(/refetchInterval:\s*([\d_]+(?:\s*\*\s*[\d_]+)*)/) || [])[1];
+  return r ? r.split('*').reduce((a, x) => a * Number(x.replace(/[_\s]/g, '')), 1) : null;
+}
+const isComment = (text, idx) => { const ls = text.lastIndexOf('\n', idx) + 1; const b = text.slice(ls, idx).trim(); return b.startsWith('//') || b.startsWith('*') || b.startsWith('/*'); };
+const argsAt = (text, open) => { let depth = 1, j = open; while (j < text.length && depth) { if (text[j] === '(') depth++; else if (text[j] === ')') depth--; j++; } return text.slice(open, j - 1); };
+
+/**
+ * Who starts each backend function:
+ *   automatic   - named in a workflow (base44/workflows), or started by an automatic function
+ *   backend-screen - started from a screen (functions.invoke('name') or functions.name(...)), directly or through another function
+ *   both        - both of the above
+ *   backend     - only started by other functions that are neither
+ *   manual      - no caller found in the code: run by hand, or called from outside (a webhook / API)
+ */
+function functionAreas(srcFiles) {
+  const callsIn = (text) => { const out = new Set(); for (const m of text.matchAll(/invoke\(\s*['"`]([\w-]+)['"`]/g)) out.add(m[1]); for (const m of text.matchAll(/functions\.(\w+)\(/g)) if (m[1] !== 'invoke') out.add(m[1]); return out; };
+  const screen = new Set();
+  for (const f of srcFiles) for (const n of callsIn(fs.readFileSync(f, 'utf8'))) screen.add(n);
+  const wf = new Set();
+  const wfDir = path.join(REPO, 'base44', 'workflows');
+  if (fs.existsSync(wfDir)) for (const f of fs.readdirSync(wfDir)) { const t = fs.readFileSync(path.join(wfDir, f), 'utf8'); for (const m of t.matchAll(/"(?:function_name|legacy_payload_function)"\s*:\s*"([\w-]+)"/g)) wf.add(m[1]); }
+  // edges: function -> functions it starts (shared modules count for every function that imports them)
+  const fnDir = path.join(REPO, 'base44', 'functions'), shDir = path.join(REPO, 'base44', 'shared');
+  const fnText = {};
+  if (fs.existsSync(fnDir)) for (const fn of fs.readdirSync(fnDir)) { const p = path.join(fnDir, fn); if (fs.statSync(p).isDirectory()) fnText[fn] = files(p).map((f) => fs.readFileSync(f, 'utf8')).join('\n'); }
+  const sharedCalls = {};
+  for (const f of files(shDir)) { const c = callsIn(fs.readFileSync(f, 'utf8')); if (c.size) sharedCalls[path.basename(f).replace(/\.[jt]sx?$/, '')] = c; }
+  const edges = {};
+  for (const [fn, t] of Object.entries(fnText)) {
+    const e = callsIn(t);
+    for (const [mod, c] of Object.entries(sharedCalls)) if (new RegExp(`shared/${mod}(\\.[jt]sx?)?['"]`).test(t)) for (const n of c) e.add(n);
+    e.delete(fn); edges[fn] = e;
+  }
+  const closure = (roots) => { const set = new Set(roots), todo = [...roots]; while (todo.length) for (const n of edges[todo.pop()] || []) if (!set.has(n)) { set.add(n); todo.push(n); } return set; };
+  const auto = closure(wf), fromScreen = closure(screen);
+  const calledByFn = new Set(Object.values(edges).flatMap((e) => [...e]));
+  return (fn) => auto.has(fn) && fromScreen.has(fn) ? 'both' : auto.has(fn) ? 'automatic' : fromScreen.has(fn) ? 'backend-screen' : calledByFn.has(fn) ? 'backend' : 'manual';
+}
+
+/** The app's paging helpers that download a whole query, and where they stop. */
+function pagingHelpers() {
+  let kpiMax = 20000, kpiPage = 500;
+  try { const t = fs.readFileSync(path.join(REPO, 'src', 'lib', 'kpiPaging.js'), 'utf8'); kpiMax = Number((t.match(/KPI_MAX_RECORDS\s*=\s*([\d_]+)/) || [, '20000'])[1].replace(/_/g, '')); kpiPage = Number((t.match(/KPI_PAGE_SIZE\s*=\s*([\d_]+)/) || [, '500'])[1].replace(/_/g, '')); } catch { /* defaults */ }
+  return { fetchCompleteRecords: { cap: kpiMax, page: kpiPage, refuses: true }, fetchAllRecords: { cap: kpiMax, page: kpiPage }, fetchAllQuotes: { cap: kpiMax, page: kpiPage, entity: 'Quote' } };
+}
+
+/** Every whole-collection read: entities.X.list / filter calls, and the app's paging helpers. */
 function readsInCode() {
   const calls = [];
   const srcFiles = files(path.join(REPO, 'src'));
-  // backend functions a screen starts (functions.invoke('name')): not "automatic"
-  const fromScreens = new Set();
-  for (const f of srcFiles) for (const m of fs.readFileSync(f, 'utf8').matchAll(/invoke\(\s*['"`]([\w-]+)['"`]/g)) fromScreens.add(m[1]);
+  const areaOf = functionAreas(srcFiles);
+  const HELPERS = pagingHelpers();
   for (const f of [...srcFiles, ...files(path.join(REPO, 'base44'))]) {
     const text = fs.readFileSync(f, 'utf8');
     const rel = path.relative(REPO, f).split(path.sep).join('/');
     const fn = rel.startsWith('base44/functions/') ? rel.split('/')[2] : null;
-    const area = fn ? (fromScreens.has(fn) ? 'backend-screen' : 'automatic') : rel.startsWith('base44/') ? 'shared' : 'screen';
+    const area = fn ? areaOf(fn) : rel.startsWith('base44/') ? 'shared' : 'screen';
+    const lineOf = (i) => text.slice(0, i).split('\n').length;
+    // 1) entities.X.list(...) / entities.X.filter(...)
     const re = /entities\.([A-Za-z]+)\.(list|filter)\(/g;
     let m;
     while ((m = re.exec(text))) {
-      // skip code comments (e.g. a comment describing an old bug)
-      const lineStart = text.lastIndexOf('\n', m.index) + 1;
-      const before = text.slice(lineStart, m.index).trim();
-      if (before.startsWith('//') || before.startsWith('*') || before.startsWith('/*')) continue;
-      let depth = 1, j = m.index + m[0].length;
-      while (j < text.length && depth) { if (text[j] === '(') depth++; else if (text[j] === ')') depth--; j++; }
-      const args = text.slice(m.index + m[0].length, j - 1);
-      // arguments after the filter object (for filter) / from the start (for list)
-      let rest = args, whole = true;
-      if (m[2] === 'filter') {
-        let d = 0, k = 0; for (; k < args.length; k++) { const c = args[k]; if ('{[('.includes(c)) d++; else if ('}])'.includes(c)) d--; else if (c === ',' && d === 0) break; }
-        whole = /^\s*\{\s*\}\s*$/.test(args.slice(0, k)); // filter({}) reads the whole collection, like list()
-        rest = args.slice(k + 1);
-      }
-      let sort, limit = null, kindOfLimit, fields = false, paged = false;
-      if (/^\s*\{/.test(rest)) {
+      if (isComment(text, m.index)) continue;
+      const args = splitArgs(argsAt(text, m.index + m[0].length));
+      let whole = 'yes', rest = args;
+      if (m[2] === 'filter') { whole = wholeQuery(text, m.index, args[0] || ''); rest = args.slice(1); }
+      let sort = null, limit = null, kindOfLimit, fields = false, paged = false, limitName = null;
+      if (/^\{/.test(rest[0] || '')) {
         // newer style: list({ sort, limit, fields }) / filter(q, { ... }) returns ONE page (100 records by default)
         paged = true;
-        sort = (rest.match(/sort:\s*(['"`])([^'"`]*)\1/) || [])[2] || null;
-        const n = rest.match(/limit:\s*(\d[\d_]*)/);
-        limit = n ? Number(n[1].replace(/_/g, '')) : /limit:\s*[A-Za-z_$]/.test(rest) ? null : 100;
+        const o = rest[0];
+        sort = (o.match(/sort:\s*(['"`])([^'"`]*)\1/) || [])[2] || null;
+        const n = o.match(/limit:\s*(\d[\d_]*)/), v = o.match(/limit:\s*([A-Za-z_$][\w$]*)/) || (/[{,]\s*limit\s*[,}]/.test(o) ? [, 'limit'] : null);
+        if (n) limit = Number(n[1].replace(/_/g, ''));
+        else if (v) { limitName = v[1]; limit = resolveNumber(text, m.index, v[1]); }
+        else limit = 100;
         kindOfLimit = limit !== null ? 'number' : 'variable';
-        fields = /fields:/.test(rest);
+        fields = /fields/.test(o);
       } else {
-        sort = (rest.match(/^\s*(['"`])([^'"`]*)\1/) || [])[2] || null;
-        const num = rest.match(/,\s*(\d[\d_]*)\b/);
-        const hasVar = /,\s*[A-Za-z_$][\w.$]*\s*(,|$)/.test(rest);
-        limit = num ? Number(num[1].replace(/_/g, '')) : null;
-        kindOfLimit = limit !== null ? 'number' : hasVar ? 'variable' : 'none';
-        fields = (rest.match(/,/g) || []).length >= 3; // list(sort, limit, skip, fields)
+        sort = ((rest[0] || '').match(/^(['"`])([^'"`]*)\1$/) || [])[2] || null;
+        const l = rest[1];
+        if (l && /^\d[\d_]*$/.test(l)) { limit = Number(l.replace(/_/g, '')); kindOfLimit = 'number'; }
+        else if (l && /^[A-Za-z_$][\w$]*$/.test(l) && l !== 'undefined' && l !== 'null') { limitName = l; limit = resolveNumber(text, m.index, l); kindOfLimit = limit !== null ? 'number' : 'variable'; }
+        else kindOfLimit = 'none';
+        fields = rest.length >= 4; // list(sort, limit, skip, fields)
       }
-      const line = text.slice(0, m.index).split('\n').length;
-      // auto-refresh: the refetchInterval of the useQuery({ ... }) block this read sits in
-      let near = '';
-      const uq = text.lastIndexOf('useQuery(', m.index);
-      if (uq >= 0 && m.index - uq < 4000) {
-        let dd = 0, k = uq + 'useQuery'.length;
-        for (; k < text.length; k++) { if (text[k] === '(') dd++; else if (text[k] === ')') { dd--; if (!dd) break; } }
-        if (k > m.index) near = text.slice(uq, k);
+      const defaultPage = paged && limit === 100 && !/limit/.test(rest[0] || '');
+      calls.push({ entity: m[1], kind: m[2], whole, limit, limitKind: kindOfLimit, limitName, sort, file: rel, line: lineOf(m.index), area, refreshMs: refreshOf(text, m.index), fields, paged, defaultPage });
+    }
+    // 2) paging helpers that download a whole query: fetchCompleteRecords('X', {}), fetchAllRecords('X', {}), fetchAllQuotes({})
+    const hre = /\b(fetchCompleteRecords|fetchAllRecords|fetchAllQuotes)\(/g;
+    while ((m = hre.exec(text))) {
+      if (isComment(text, m.index) || /function\s*$/.test(text.slice(Math.max(0, m.index - 20), m.index))) continue;
+      const h = HELPERS[m[1]];
+      const args = splitArgs(argsAt(text, m.index + m[0].length));
+      let entity = h.entity, qi = 0;
+      if (!entity) { entity = ((args[0] || '').match(/^(['"`])(\w+)\1$/) || [])[2]; qi = 1; }
+      if (!entity) continue;
+      const whole = args[qi] === undefined ? 'yes' : wholeQuery(text, m.index, args[qi]);
+      calls.push({ entity, kind: m[1], helper: true, whole, limit: h.cap, page: h.page, refuses: !!h.refuses, limitKind: 'helper', sort: ((args[qi + 1] || '').match(/sort:\s*(['"`])([^'"`]*)\1/) || [])[2] || null, file: rel, line: lineOf(m.index), area, refreshMs: refreshOf(text, m.index), fields: /fields/.test(args[qi + 1] || '') });
+    }
+    // 3) a paging loop defined in the same file: async function fetchAll(entity, query, sort) { for (i < N) ... filter(query, { limit: P, cursor }) }
+    for (const d of text.matchAll(/(?:async\s+)?function\s+(fetchAll\w*)\s*\(\s*entity\b[^)]*\)\s*\{([\s\S]{0,800}?)\n\}/g)) {
+      if (!/base44\.entities\[entity\]\.filter\(/.test(d[2])) continue;
+      const pages = Number((d[2].match(/i\s*<\s*(\d+)/) || [])[1] || 0), size = Number((d[2].match(/limit:\s*(\d+)/) || [])[1] || 0);
+      if (!pages || !size) continue;
+      for (const c of text.matchAll(new RegExp(`\\b${d[1]}\\(\\s*(['"\`])(\\w+)\\1\\s*,`, 'g'))) {
+        const args = splitArgs(argsAt(text, c.index + d[1].length + 1));
+        calls.push({ entity: c[2], kind: d[1], helper: true, whole: wholeQuery(text, c.index, args[1] || ''), limit: pages * size, page: size, refuses: false, limitKind: 'helper', sort: ((args[2] || '').match(/^(['"`])([^'"`]*)\1$/) || [])[2] || null, file: rel, line: lineOf(c.index), area, refreshMs: refreshOf(text, c.index), fields: false });
       }
-      const refresh = (near.match(/refetchInterval:\s*([\d_]+(?:\s*\*\s*[\d_]+)*)/) || [])[1];
-      const refreshMs = refresh ? refresh.split('*').reduce((a, x) => a * Number(x.replace(/[_\s]/g, '')), 1) : null;
-      const defaultPage = paged && !/limit:/.test(rest);
-      calls.push({ entity: m[1], kind: m[2], whole, limit, limitKind: kindOfLimit, sort, file: rel, line, area, refreshMs, fields, paged, defaultPage });
     }
   }
   return calls;
 }
 
 const dayOfNth = (arr, n) => (arr?.length > n ? arr[n - 1] : null);
+const DATE_SORT = /^-?(created_date|updated_date|\w*_date|\w*_at)$/;
+const AUTO_AREAS = new Set(['automatic', 'both', 'shared']);
 
 /** Scan the code in repo/ and return the findings, measured against live data. */
 export function scanCode(code) {
@@ -114,22 +208,32 @@ export function scanCode(code) {
   const calls = readsInCode();
   const findings = [];
   for (const c of calls) {
-    if (!c.whole) continue; // a filter with conditions reads one job's records: the collection size says nothing
+    if (c.whole === 'no') continue; // a filter with conditions reads one job's records: the collection size says nothing
     const live = sizes[c.entity];
+    const maybe = c.whole === 'maybe' ? ' (when no filters are set)' : '';
     // "back to <date>" only when the read really keeps the newest by creation (no sort = -created_date)
     const byCreated = !c.sort || c.sort === '-created_date';
-    const automatic = c.area === 'automatic' || c.area === 'shared';
-    const base = { fields: c.fields, entity: c.entity, call: `${c.kind}(${c.kind === 'filter' ? '{}, ' : ''}${c.sort ? `'${c.sort}'` : ''}${c.limit !== null ? `, ${c.limit}` : c.limitKind === 'variable' ? ', (variable)' : ''})`, file: c.file, line: c.line, area: c.area, limit: c.limit, live: live ?? null, refreshMs: c.refreshMs };
+    const automatic = AUTO_AREAS.has(c.area);
+    const callText = c.helper ? `${c.kind}('${c.entity}', ${c.whole === 'yes' ? '{}' : 'query'})` : `${c.kind}(${c.kind === 'filter' ? (c.whole === 'yes' ? '{}, ' : 'query, ') : ''}${c.sort ? `'${c.sort}'` : c.limit !== null || c.limitName ? 'null' : ''}${c.limitName ? `, ${c.limitName}${c.limit !== null ? ` = ${c.limit}` : ''}` : c.limit !== null && !c.defaultPage ? `, ${c.limit}` : ''})`;
+    const base = { fields: c.fields, entity: c.entity, call: callText, file: c.file, line: c.line, area: c.area, limit: c.limit, live: live ?? null, refreshMs: c.refreshMs, maybe: c.whole === 'maybe' };
+    const sortWords = (s) => `sorted by ${s.replace(/^-/, '').replace(/_/g, ' ')}${s.startsWith('-') ? (DATE_SORT.test(s) ? ' (newest first)' : ' (descending)') : ''}`;
+    if (c.helper) {
+      // reads every page: complete up to the helper's cap
+      if (live && live > c.limit) findings.push({ ...base, type: 'partial', severity: 'high', what: `stops at ${c.limit.toLocaleString()} of ${live.toLocaleString()}${c.refuses ? ': the helper then refuses and the screen shows an error' : ''}${maybe}` });
+      else if (live >= 300) findings.push({ ...base, type: 'everything', severity: live >= 1000 || automatic ? 'high' : 'medium', what: `downloads all ${live.toLocaleString()} records in pages of ${c.page}${c.fields ? '' : ', every field'} (the helper stops at ${c.limit.toLocaleString()})${maybe}` });
+      if (c.refreshMs && live >= 300) findings.push({ ...base, type: 'refresh', severity: 'medium', what: `repeated every ${Math.round(c.refreshMs / 1000)} s while the screen is open${maybe}` });
+      continue;
+    }
     const sees = c.limitKind === 'number' ? c.limit : c.limitKind === 'none' ? SDK_DEFAULT : null;
     if (sees !== null && (c.limitKind === 'none' || c.limit >= 100) && live && live > sees) { // under 100 = a deliberate "latest few"
       const reach = byCreated ? dayOfNth(dates[c.entity], sees) : null;
       const share = Math.round((sees / live) * 100);
       const sev = automatic ? 'high' : share < 25 ? 'high' : 'medium';
-      findings.push({ ...base, type: 'partial', severity: sev, what: `sees ${sees.toLocaleString()} of ${live.toLocaleString()} (${share < 1 ? 'under 1' : share}%)${reach ? `, back to ${reach}` : !byCreated ? (/^-updated_date$/.test(c.sort) ? `: the ${sees.toLocaleString()} most recently changed` : `: the first ${sees.toLocaleString()} sorted by ${c.sort.replace(/^-/, '').replace(/_/g, ' ')}${c.sort.startsWith('-') ? ' (newest first)' : ''}`) : ''}${c.defaultPage ? ' (one page of 100: no limit given)' : c.limitKind === 'none' ? ' (no limit given: the SDK stops at 5,000)' : ''}`, reach });
+      findings.push({ ...base, type: 'partial', severity: sev, what: `sees ${sees.toLocaleString()} of ${live.toLocaleString()} (${share < 1 ? 'under 1' : share}%)${reach ? `, back to ${reach}` : !byCreated ? (/^-updated_date$/.test(c.sort) ? `: the ${sees.toLocaleString()} most recently changed` : `: the first ${sees.toLocaleString()} ${sortWords(c.sort)}`) : ''}${c.defaultPage ? ' (one page of 100: no limit given)' : c.limitKind === 'none' ? ' (no limit given: the documented default is 5,000)' : ''}${c.limitName ? ` (the limit comes from ${c.limitName} = ${sees.toLocaleString()} in the code)` : ''}${maybe}`, reach });
     }
-    if (c.limitKind === 'none' && live >= 300 && live <= SDK_DEFAULT) findings.push({ ...base, type: 'everything', severity: live >= 1000 ? 'high' : 'medium', what: `downloads all ${live.toLocaleString()} records, every field${live > SDK_DEFAULT * 0.8 ? ` (past ${SDK_DEFAULT.toLocaleString()} it will silently miss records)` : ''}` });
-    if (c.limitKind === 'number' && c.limit >= 2000 && (live ?? 0) >= 1000) findings.push({ ...base, type: 'large', severity: 'low', what: `asks for up to ${c.limit.toLocaleString()} records at once (live has ${live.toLocaleString()})` });
-    if (c.refreshMs && ((c.limitKind === 'none' && live >= 300) || (c.limit ?? 0) >= 1000)) findings.push({ ...base, type: 'refresh', severity: 'medium', what: `repeated every ${Math.round(c.refreshMs / 1000)} s while the screen is open` });
+    if (c.limitKind === 'none' && live >= 300 && live <= SDK_DEFAULT) findings.push({ ...base, type: 'everything', severity: live >= 1000 ? 'high' : 'medium', what: `downloads all ${live.toLocaleString()} records, every field${live > SDK_DEFAULT * 0.8 ? ` (past the documented default of ${SDK_DEFAULT.toLocaleString()} it will silently miss records)` : ''}${maybe}` });
+    if (c.limitKind === 'number' && c.limit >= 2000 && (live ?? 0) >= 1000) findings.push({ ...base, type: 'large', severity: 'low', what: `asks for up to ${c.limit.toLocaleString()} records at once (live has ${live.toLocaleString()})${c.limit > SDK_DEFAULT ? `; may be capped at ${SDK_DEFAULT.toLocaleString()} by the server` : ''}${maybe}` });
+    if (c.refreshMs && ((c.limitKind === 'none' && live >= 300) || (c.limit ?? 0) >= 1000)) findings.push({ ...base, type: 'refresh', severity: 'medium', what: `repeated every ${Math.round(c.refreshMs / 1000)} s while the screen is open${maybe}` });
   }
   const count = (t) => findings.filter((f) => f.type === t).length;
   return {
