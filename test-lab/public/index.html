@@ -1089,6 +1089,76 @@
   .mon-pct { margin-left:8px; font-size:12.5px; color:var(--ink-2); font-variant-numeric:tabular-nums; }
   .mon-act { text-align:right; white-space:nowrap; }
   .mon-table .mon-detail > td { padding:14px 16px 18px !important; }
+  /* ---- 📜 Job flow (full screen) ---- */
+  #flowView { position:fixed; inset:0; z-index:90; background:var(--bg); color:var(--ink); display:flex; flex-direction:column; overflow:hidden; }
+  #flowView[hidden] { display:none; }
+  body.flow-open { overflow:hidden; }
+  .fv-top { display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:calc(12px + env(safe-area-inset-top, 0px)) 20px 12px; background:var(--surface); border-bottom:3px solid var(--mon); }
+  .fv-title { display:flex; align-items:center; gap:10px; } .fv-title h2 { margin:0; font-size:19px; } .fv-title .live-badge { margin:0; }
+  .fv-ids { display:flex; gap:8px; flex-wrap:wrap; margin-right:auto; }
+  .fv-id { display:inline-flex; align-items:center; gap:6px; padding:3px 4px 3px 10px; border-radius:999px; background:var(--surface-2); border:1px solid var(--line); font-size:12.5px; }
+  .fv-id span { color:var(--muted); font-weight:700; } .fv-id code { font-size:12.5px; background:none; padding:0; }
+  .fv-copy { border:0; background:var(--sunken); color:var(--ink-2); border-radius:999px; width:24px; height:24px; cursor:pointer; font-size:13px; line-height:1; }
+  .fv-copy:hover { background:var(--mon-soft); color:var(--mon); }
+  .fv-msg { margin:12px 20px 0; }
+  .fv-sum { display:flex; align-items:baseline; gap:16px; flex-wrap:wrap; padding:12px 20px 4px; }
+  .fv-sum b { font-size:16px; }
+  .fv-probs, .fv-addons { display:flex; gap:8px; flex-wrap:wrap; padding:8px 20px 0; align-items:center; }
+  .fv-prob { all:unset; cursor:pointer; font-size:13px; padding:5px 12px; border-radius:999px; background:var(--bad-soft); color:var(--bad); border:1px solid var(--bad); }
+  .fv-prob:hover { filter:brightness(1.08); }
+  .fv-addon { font:inherit; font-size:12.5px; padding:4px 10px; border-radius:999px; border:1px solid var(--line-2); background:var(--surface); color:var(--ink); cursor:pointer; }
+  .fv-body { flex:1; min-height:0; display:flex; gap:0; margin-top:12px; border-top:1px solid var(--line); }
+  .fv-scroll { flex:1; min-width:0; overflow:auto; padding:18px 20px 24px; }
+  .fv-flow { display:flex; align-items:stretch; gap:0; width:max-content; min-height:100%; }
+  .fv-arrow { align-self:center; padding:0 6px; font-size:22px; color:var(--line-2); }
+  .fv-arrow.on { color:var(--ok); }
+  .fv-stage { width:250px; flex:none; display:flex; flex-direction:column; border-radius:14px; background:var(--surface); border:1px solid var(--line); box-shadow:var(--shadow); overflow:hidden; }
+  .fv-stage header { padding:10px 12px; border-bottom:1px solid var(--line); background:var(--surface-2); position:relative; }
+  .fv-stage header b { font-size:14px; }
+  .fv-num { display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:var(--sunken); font-size:12px; font-weight:800; margin-right:8px; }
+  .fv-st { position:absolute; right:12px; top:10px; font-weight:800; }
+  .fv-range, .fv-pcount { font-size:12px; color:var(--muted); margin-top:3px; }
+  .fv-pcount { color:var(--bad); font-weight:700; }
+  .fv-stage.s-done { border-color:var(--ok); } .fv-stage.s-done header { background:var(--ok-soft); } .fv-stage.s-done .fv-num { background:var(--ok); color:#fff; } .fv-stage.s-done .fv-st { color:var(--ok); }
+  .fv-stage.s-active { border-color:var(--info); } .fv-stage.s-active .fv-num { background:var(--info); color:#fff; }
+  .fv-stage.s-problem { border-color:var(--bad); border-width:2px; } .fv-stage.s-problem header { background:var(--bad-soft); } .fv-stage.s-problem .fv-num { background:var(--bad); color:#fff; } .fv-stage.s-problem .fv-st { color:var(--bad); }
+  .fv-stage.s-none { border-style:dashed; background:transparent; box-shadow:none; opacity:.7; } .fv-stage.s-none header { background:transparent; }
+  .fv-stage.s-loading { border-color:var(--mon); } .fv-stage.s-loading .fv-st { animation:fvspin 1s linear infinite; }
+  @keyframes fvspin { to { transform:rotate(360deg); } }
+  .fv-steps { display:flex; flex-direction:column; gap:8px; padding:10px; position:relative; }
+  .fv-empty { color:var(--muted); font-size:13px; text-align:center; padding:18px 6px; }
+  .fv-node { all:unset; box-sizing:border-box; cursor:pointer; display:flex; flex-direction:column; gap:2px; padding:8px 10px; border-radius:10px; background:var(--surface-2); border:1px solid var(--line); border-left:4px solid var(--ok); position:relative; }
+  .fv-node:hover { border-color:var(--mon); }
+  .fv-node.sel { outline:2px solid var(--mon); outline-offset:1px; }
+  .fv-steps > .fv-node + .fv-node::before, .fv-steps > .fv-pays + .fv-node::before, .fv-steps > .fv-node + .fv-pays::before { content:''; position:absolute; left:18px; top:-9px; height:8px; border-left:2px solid var(--line-2); }
+  .fv-pays { position:relative; }
+  .fv-nt { font-size:13px; font-weight:700; line-height:1.35; color:var(--ink); }
+  .fv-nd { font-size:11.5px; color:var(--muted); }
+  .fv-nx { font-size:12px; color:var(--ink-2); line-height:1.4; }
+  .fv-np { font-size:12px; color:var(--bad); font-weight:600; line-height:1.4; }
+  .fv-ni { font-size:10.5px; color:var(--muted); font-family:ui-monospace, Consolas, monospace; }
+  .fv-node.n-bad { background:var(--bad-soft); border-color:var(--bad); border-left-color:var(--bad); }
+  .fv-node.n-missing { background:transparent; border:2px dashed var(--bad); }
+  .fv-node.n-wait { border-left-color:var(--warn); }
+  .fv-node.n-none { border-left-color:var(--line-2); opacity:.8; }
+  .fv-node.n-info { border-left-color:var(--info); }
+  .fv-node.n-skip { border-left-color:var(--muted); }
+  .fv-pays { display:flex; align-items:stretch; gap:4px; padding:8px; border-radius:12px; border:1px solid var(--line); background:var(--surface); }
+  .fv-pays .fv-node { flex:1; min-width:0; padding:6px 7px; }
+  .fv-pays .fv-nt { font-size:12px; }
+  .fv-parrow { align-self:center; color:var(--muted); font-size:13px; }
+  .fv-stage[data-stage-k="payments"] { width:380px; }
+  .fv-side { width:340px; flex:none; overflow:auto; padding:18px 20px; border-left:1px solid var(--line); background:var(--surface); }
+  .fv-help b { display:block; font-size:15px; margin-bottom:6px; }
+  .fv-det h3 { margin:4px 0 8px; font-size:17px; }
+  .fv-det dl { display:grid; grid-template-columns:90px 1fr; gap:6px 10px; font-size:13px; margin:14px 0; }
+  .fv-det dt { color:var(--muted); font-weight:700; } .fv-det dd { margin:0; overflow-wrap:anywhere; }
+  .fv-pbox { padding:10px 12px; border-radius:10px; background:var(--bad-soft); border:1px solid var(--bad); font-size:13px; margin-bottom:14px; }
+  .fv-pbox b { color:var(--bad); } .fv-pbox p { margin:6px 0; }
+  .mon-find { display:flex; align-items:center; gap:6px; }
+  .mon-find input { width:190px; }
+  .mon-links { white-space:nowrap; } .mon-links .fv-open { padding:3px 10px; margin-right:10px; font-size:12.5px; }
+  @media (max-width: 1100px) { .fv-side { position:fixed; right:0; bottom:0; top:auto; width:100%; max-height:45vh; border-left:0; border-top:2px solid var(--mon); z-index:95; } }
 </style>
 </head>
 <body>
@@ -1371,6 +1441,7 @@
 
 <div id="pullAsk" hidden role="dialog" aria-label="Test the new code"><div class="tdlg"><div class="tdlg-h"><h2>📦 New app code loaded</h2><button class="btn" data-rel="later" title="Close">✕</button></div><div id="pullAskBody"></div><div class="pa-foot"><button class="btn primary" data-rel="test-now">▶ Test this code now</button><button class="btn" data-rel="later">Later</button><span class="hint">You can always start it from 📦 Releases.</span></div></div></div>
 <div id="relToast" hidden role="status"></div>
+<div id="flowView" hidden role="dialog" aria-label="Job flow"></div>
 <div id="aiDlg" hidden role="dialog" aria-label="AI account"><div class="tdlg"><div class="tdlg-h"><h2>🤖 AI account</h2><span class="hint">Which Claude account the Test Lab’s AI buttons use</span><button id="aiClose" class="btn" title="Close (Esc)">✕</button></div><div id="aiBody"></div></div></div>
 <div id="termsDlg" hidden role="dialog" aria-label="Terms"><div class="tdlg"><div class="tdlg-h"><h2 id="termsTitle">Terms</h2><input id="termsQ" type="search" placeholder="Search a word, e.g. switched off"><button id="termsClose" class="btn" title="Close (Esc)">✕</button></div><div id="termsList"></div></div></div>
 <div id="present" hidden role="dialog" aria-label="Walkthrough">
@@ -2978,6 +3049,7 @@ function renderMonitor() {
 
   let h = `<div class="card mon-bar">
     <div class="mon-title"><span class="live-badge">LIVE · read-only</span><h1>🩺 Live monitor</h1>${info('about', about)}</div>
+    <div class="mon-find"><input id="flowFind" type="search" placeholder="Quote or lead number" autocomplete="off" spellcheck="false"><button class="btn" data-flow-find title="Show the whole job as a flow chart">📜 Find a job</button></div>
     <div class="mon-conn"><span class="mon-pill p-${pill[0]}"><i></i>${pill[1]}</span>${info('conn', connInfo, { right: true, label: 'Connection details' })}</div>
     <div class="mon-ctl"><label>From <input type="date" id="monSince" value="${esc(mon.since || '')}" ${running ? 'disabled' : ''} title="Optional: only records created from this date"></label>
       ${runningChecks ? '<button class="btn" data-mon="stop">■ Stop</button>' : `<button class="btn primary" data-mon="checks" ${!s.token || running ? 'disabled' : ''}>▶ Run all checks</button>`}${info('run', runInfo, { right: true, label: 'About running the checks' })}</div>
@@ -3017,6 +3089,12 @@ function renderMonitor() {
   }
   el.innerHTML = h + '</tbody></table></div></div>';
 }
+// Which job a record row belongs to (for 📜 Flow): leads by lead id, everything else by its quote.
+function flowWant(c, r) {
+  if (c.id === 'lead_numbers') return { leadId: r.id };
+  const m = String(r.link || '').match(/\/quote\/([a-f0-9]{24})/);
+  return m ? { quoteId: m[1] } : null;
+}
 function renderCheckRows(c) {
   const f = mon.filter || 'fail';
   const rows = c.rows.filter((r) => f === 'all' || r.result === f);
@@ -3025,12 +3103,132 @@ function renderCheckRows(c) {
   let h = `<div class="mon-filters">${btn('fail', '✕ Failed', c.failed)}${btn('pass', '✓ Passed', c.passed)}${btn('all', 'All', c.checked)}${info('rows-' + c.id, '<b>The records</b><p>One row per record this check looked at. The ID is the record id in Base44 (not personal).</p><p><b>Open in live ↗</b> opens it in the real app: look only. Change nothing there from here: fixes go through GitHub.</p>', { label: 'About these records' })}</div>`;
   if (!rows.length) return h + `<p class="hint">${f === 'fail' ? 'Nothing failed.' : 'No records.'}</p>`;
   h += `<div class="rel-tablewrap"><table class="rel-table mon-rows"><thead><tr><th>Record ID</th><th>Result</th><th>Why it failed</th>${c.cols.map(([, l]) => `<th>${esc(l)}</th>`).join('')}<th></th></tr></thead><tbody>`;
-  h += shown.map((r) => `<tr class="${r.result}"><td><code title="${esc(r.id)}">…${esc(String(r.id).slice(-8))}</code></td><td><span class="mon-res r-${r.result === 'pass' ? 'ok' : 'bad'}">${r.result === 'pass' ? '✓ Pass' : '✕ Fail'}</span></td><td>${esc(r.why || '')}</td>${c.cols.map(([k]) => `<td>${esc(String(r[k] ?? ''))}</td>`).join('')}<td>${r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">Open in live ↗</a>` : ''}</td></tr>`).join('');
+  h += shown.map((r) => `<tr class="${r.result}"><td><code title="${esc(r.id)}">…${esc(String(r.id).slice(-8))}</code></td><td><span class="mon-res r-${r.result === 'pass' ? 'ok' : 'bad'}">${r.result === 'pass' ? '✓ Pass' : '✕ Fail'}</span></td><td>${esc(r.why || '')}</td>${c.cols.map(([k]) => `<td>${esc(String(r[k] ?? ''))}</td>`).join('')}<td class="mon-links">${flowWant(c, r) ? `<button class="btn fv-open" data-flow-open='${esc(JSON.stringify(flowWant(c, r)))}' title="The whole job, start to finish, as a flow chart">📜 Flow</button>` : ''}${r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">Open in live ↗</a>` : ''}</td></tr>`).join('');
   h += '</tbody></table></div>';
   if (rows.length > shown.length) h += `<div class="mon-more"><button class="btn" data-mon-more>Show 100 more</button><span class="hint">${shown.length} of ${rows.length} shown</span></div>`;
   return h;
 }
 async function monLoadRun() { try { mon.run = (await api('/api/live/checks/last')).run; } catch (e) { mon.err = e.message; } }
+// ---------------------------------------------------------------- 📜 Job flow: one live job, start to finish, as a flow chart
+const FLOW_STAGES = [['leads', 'Lead'], ['quotes', 'Site visit & Quote'], ['contract', 'Sold & Contract'], ['payments', 'Payments'], ['scheduling', 'Scheduling'], ['materials', 'Materials & Purchasing'], ['jobs', 'Installation & Jobs'], ['finance', 'Commission & Finance'], ['after', 'Warranty & Support']];
+const FLOW_CHECK = { lead_numbers: 'Lead numbers are present and unique', schedules: 'One payment schedule per sold quote', schedule_totals: 'Payment schedule adds up to the quote total', locks: 'Sold jobs have a contract value lock', ai_calls: 'AI calls' };
+let flow = { want: null, data: null, sel: null, err: null, poll: null, step: '', stage: '' };
+const LIVE_URL = 'https://tricoast-os.com';
+const fdate = (d) => { if (!d) return ''; const s = String(d); const x = new Date(s.length <= 10 ? s + 'T12:00:00' : s); if (Number.isNaN(+x)) return s; return s.length <= 10 ? x.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : x.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+const fmoney = (n) => (n === null || n === undefined ? '—' : '$' + Number(n).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+const wantQS = (w) => new URLSearchParams(Object.fromEntries(Object.entries(w).filter(([, v]) => v))).toString();
+function liveLinkFor(node, ids) {
+  if (/^(Lead|AI call|Lead activity)/.test(node.kind || '') && ids.lead_id) return `${LIVE_URL}/leads?leadId=${ids.lead_id}`;
+  if (node.kind === 'Material order' && node.id) return `${LIVE_URL}/material-order/${node.id}`;
+  return ids.quote_id ? `${LIVE_URL}/quote/${ids.quote_id}` : ids.lead_id ? `${LIVE_URL}/leads?leadId=${ids.lead_id}` : null;
+}
+async function openFlow(want, { rebuild = false } = {}) {
+  flow = { ...flow, want, data: null, sel: null, err: null, step: '', stage: '' };
+  $('#flowView').hidden = false; document.body.classList.add('flow-open');
+  renderFlow();
+  if (!rebuild) {
+    try { const r = await api('/api/live/flow?' + wantQS(want.number ? { number: want.number } : want)); if (r.flow) { flow.data = r.flow; renderFlow(); return; } } catch (e) { /* not saved yet */ }
+  }
+  try { await api('/api/live/flow', want); } catch (e) { flow.err = e.message; renderFlow(); return; }
+  flowTrack();
+}
+function flowTrack() {
+  clearInterval(flow.poll);
+  flow.poll = setInterval(async () => {
+    let s; try { s = await api('/api/live'); } catch { return; }
+    const j = s.job;
+    if (j?.running && j.kind === 'flow') { flow.step = j.step; flow.stage = j.stage; flow.req = j.stats?.requests; renderFlow(); return; }
+    clearInterval(flow.poll); flow.poll = null;
+    if (j?.kind === 'flow' && j.result) { flow.data = j.result.flow; flow.err = j.result.error; }
+    renderFlow();
+  }, 1200);
+}
+function closeFlow() { $('#flowView').hidden = true; document.body.classList.remove('flow-open'); clearInterval(flow.poll); flow.poll = null; }
+function flowNode(n, si, ni) {
+  const sel = flow.sel === `${si}:${ni}` ? ' sel' : '';
+  const miss = n.state === 'missing';
+  return `<button class="fv-node n-${esc(n.state || 'ok')}${sel}" data-node="${si}:${ni}">
+    <span class="fv-nt">${n.state === 'bad' || miss ? '⚠ ' : n.state === 'ok' ? '' : ''}${miss ? 'Expected: ' : ''}${esc(n.title)}</span>
+    ${n.date ? `<span class="fv-nd">${esc(fdate(n.date))}</span>` : ''}
+    ${n.detail ? `<span class="fv-nx">${esc(n.detail)}</span>` : ''}
+    ${n.problem ? `<span class="fv-np">${esc(n.problem.text)}</span>` : ''}
+    ${n.id ? `<span class="fv-ni">${esc(n.kind || 'Record')} …${esc(String(n.id).slice(-6))}</span>` : ''}
+  </button>`;
+}
+function renderFlow() {
+  const el = $('#flowView'); if (!el || el.hidden) return;
+  const d = flow.data, loading = !d && !flow.err;
+  const ids = d?.ids || {};
+  const chip = (label, v, full) => (v ? `<span class="fv-id"><span>${label}</span><code>${esc(v)}</code><button class="fv-copy" data-copy="${esc(full || v)}" title="Copy">⧉</button></span>` : '');
+  let h = `<div class="fv-top">
+    <button class="btn" data-flow="close">← Back</button>
+    <div class="fv-title"><span class="live-badge">LIVE · read-only</span><h2>📜 Job flow</h2></div>
+    <div class="fv-ids">${chip('Quote', ids.quote_number)}${chip('Quote ID', ids.quote_id && '…' + ids.quote_id.slice(-8), ids.quote_id)}${chip('Lead #', ids.lead_number)}${chip('Lead ID', ids.lead_id && '…' + ids.lead_id.slice(-8), ids.lead_id)}${!d ? `<span class="hint">${esc(flow.want?.number || flow.want?.quoteId || flow.want?.leadId || '')}</span>` : ''}</div>
+    ${d ? `<button class="btn" data-flow="rebuild" title="Read this job from live again">↻ Refresh</button>` : ''}
+  </div>`;
+  if (flow.err) h += `<div class="ai-msg ai-bad fv-msg">${esc(flow.err)}</div>`;
+  if (loading) h += `<div class="mon-progress fv-msg"><b>${esc(flow.step || 'Reading the job from live')}…</b><span>${flow.req ? flow.req + ' requests so far · one at a time' : ''}</span></div>`;
+  if (d) {
+    const hd = d.header || {};
+    h += `<div class="fv-sum"><b>${esc(d.summary)}</b><span>${esc([hd.renovation, hd.type === 'add-on' ? 'add-on quote' : '', hd.total !== undefined && hd.total !== null ? 'total ' + fmoney(hd.total) : '', hd.deleted ? 'DELETED' : ''].filter(Boolean).join(' · '))}</span><span class="hint">Read ${esc(fdate(d.at))} · ${d.stats ? `${d.stats.requests} requests` : ''}</span></div>`;
+    if (d.problems?.length) h += `<div class="fv-probs">${d.problems.map((p) => `<button class="fv-prob" data-jump="${esc(p.stage)}">⚠ <b>${esc(p.stageName)}:</b> ${esc(p.text)}</button>`).join('')}</div>`;
+    if (d.addons?.length) h += `<div class="fv-addons"><span class="hint">Add-on quotes:</span>${d.addons.map((a) => `<button class="fv-addon" data-addon="${esc(a.id)}">${esc(a.number || '…' + a.id.slice(-6))} · ${esc(a.status || '')} · ${fmoney(a.total)}</button>`).join('')}</div>`;
+  }
+  // the flow: 9 stages, left to right
+  h += '<div class="fv-body"><div class="fv-scroll"><div class="fv-flow">';
+  FLOW_STAGES.forEach(([k, name], si) => {
+    const s = d?.stages?.find((x) => x.key === k);
+    const state = s ? s.state : loading ? (flow.stage === k ? 'loading' : 'wait') : 'none';
+    const icon = { done: '✓', active: '…', problem: '⚠', none: '', loading: '⟳', wait: '' }[state] || '';
+    let steps = '';
+    if (s) {
+      const pays = s.steps.map((n, i) => [n, i]).filter(([n]) => /^Payment \d/.test(n.kind || ''));
+      s.steps.forEach((n, ni) => {
+        if (/^Payment \d/.test(n.kind || '')) { if (n === pays[0][0]) steps += `<div class="fv-pays">${pays.map(([p, pi], x) => (x ? '<span class="fv-parrow">→</span>' : '') + flowNode(p, si, pi)).join('')}</div>`; return; }
+        steps += flowNode(n, si, ni);
+      });
+    }
+    if (!steps) steps = `<div class="fv-empty">${loading ? '…' : 'Not reached'}</div>`;
+    h += `${si ? `<div class="fv-arrow ${s && s.state !== 'none' ? 'on' : ''}">→</div>` : ''}<section class="fv-stage s-${state}" data-stage-k="${k}"><header><span class="fv-num">${si + 1}</span><b>${esc(name)}</b>${icon ? `<span class="fv-st">${icon}</span>` : ''}${s?.from ? `<div class="fv-range">${esc(fdate(s.from))}${s.to && s.to !== s.from ? ' → ' + esc(fdate(s.to)) : ''}</div>` : ''}${s?.problems ? `<div class="fv-pcount">${s.problems} problem${s.problems === 1 ? '' : 's'}</div>` : ''}</header><div class="fv-steps">${steps}</div></section>`;
+  });
+  h += '</div></div>';
+  // side panel: the selected step
+  let side = '<div class="fv-help"><b>Click any step</b><p>to see its record id, dates, amounts, what is wrong, the check and the Test Lab test it relates to, and a link to open it in the live app.</p><p class="hint">Green = done · amber = waiting · red = problem · dashed red = expected but missing · grey = not reached.</p></div>';
+  if (d && flow.sel) {
+    const [si, ni] = flow.sel.split(':').map(Number);
+    const n = d.stages?.find((x) => x.key === FLOW_STAGES[si][0])?.steps?.[ni];
+    if (n) {
+      const link = liveLinkFor(n, ids);
+      side = `<div class="fv-det"><div class="hint">${esc(FLOW_STAGES[si][1])} · ${esc(n.kind || 'Step')}</div><h3>${n.state === 'missing' ? 'Expected: ' : ''}${esc(n.title)}</h3>
+        <span class="mon-res r-${n.state === 'bad' || n.state === 'missing' ? 'bad' : n.state === 'ok' ? 'ok' : 'warn'}">${{ ok: '✓ Done', bad: '⚠ Problem', missing: '⚠ Missing', wait: '… Waiting', none: '○ Not yet', skip: 'Skipped', info: 'Info' }[n.state] || n.state}</span>
+        <dl>${n.date ? `<dt>When</dt><dd>${esc(fdate(n.date))}</dd>` : ''}${n.detail ? `<dt>Details</dt><dd>${esc(n.detail)}</dd>` : ''}
+        ${n.id ? `<dt>Record id</dt><dd><code>${esc(n.id)}</code> <button class="fv-copy" data-copy="${esc(n.id)}" title="Copy">⧉</button></dd>` : ''}
+        ${n.ids?.quote ? `<dt>Quote</dt><dd>${esc(n.ids.quote)}</dd>` : ''}${n.ids?.lead ? `<dt>Lead #</dt><dd>${esc(n.ids.lead)}</dd>` : ''}${n.ids?.order ? `<dt>Order #</dt><dd>${esc(n.ids.order)}</dd>` : ''}</dl>
+        ${n.problem ? `<div class="fv-pbox"><b>What is wrong</b><p>${esc(n.problem.text)}</p>${n.problem.check ? `<p>Live monitor check: <a href="#" data-flow-check="${esc(n.problem.check)}">${esc(FLOW_CHECK[n.problem.check] || n.problem.check)}</a></p>` : ''}${n.problem.test ? `<p>Test Lab: <a href="#" data-flow-test="${esc(n.problem.test)}">${esc(n.problem.test)}</a> reproduces this on fake data</p>` : ''}</div>` : ''}
+        ${link ? `<a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Open in live ↗</a>` : ''}</div>`;
+    }
+  }
+  h += `<aside class="fv-side">${side}</aside></div>`;
+  el.innerHTML = h;
+}
+document.addEventListener('click', async (e) => {
+  const fv = e.target.closest('#flowView');
+  const open = e.target.closest('[data-flow-open]');
+  if (open) { e.preventDefault(); openFlow(JSON.parse(open.dataset.flowOpen)); return; }
+  if (e.target.closest('[data-flow-find]')) { const v = ($('#flowFind')?.value || '').trim(); if (v) openFlow({ number: v }); return; }
+  if (!fv) return;
+  const c = e.target.closest('[data-copy]'); if (c) { try { await navigator.clipboard.writeText(c.dataset.copy); c.textContent = '✓'; setTimeout(() => { c.textContent = '⧉'; }, 1200); } catch { /* no clipboard */ } return; }
+  const n = e.target.closest('[data-node]'); if (n) { flow.sel = n.dataset.node; renderFlow(); return; }
+  const j = e.target.closest('[data-jump]'); if (j) { const col = fv.querySelector(`[data-stage-k="${j.dataset.jump}"]`); col?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); const bad = col?.querySelector('.n-bad, .n-missing'); if (bad) { flow.sel = bad.dataset.node; renderFlow(); fv.querySelector(`[data-stage-k="${j.dataset.jump}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest' }); } return; }
+  const a = e.target.closest('[data-addon]'); if (a) { openFlow({ quoteId: a.dataset.addon }); return; }
+  const f = e.target.closest('[data-flow]');
+  if (f?.dataset.flow === 'close') { closeFlow(); return; }
+  if (f?.dataset.flow === 'rebuild') { openFlow(flow.want, { rebuild: true }); return; }
+  const ck = e.target.closest('[data-flow-check]'); if (ck) { e.preventDefault(); closeFlow(); if (area !== 'monitor') showArea('monitor'); mon.open = ck.dataset.flowCheck; mon.filter = 'fail'; renderMonitor(); setTimeout(() => document.querySelector('.mon-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150); return; }
+  const tt = e.target.closest('[data-flow-test]'); if (tt) { e.preventDefault(); const key = tt.dataset.flowTest.split(' ')[0]; if (/^[a-z]+:[A-Z]+\d+$/.test(key) || /^H\d+$/.test(key)) { closeFlow(); openTest(key); } return; }
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#flowView')?.hidden) { if (mon.info) return; closeFlow(); } if (e.key === 'Enter' && e.target.id === 'flowFind') { const v = e.target.value.trim(); if (v) openFlow({ number: v }); } });
+
 function monTrack() {
   if (mon.poll) return;
   mon.poll = setInterval(async () => {

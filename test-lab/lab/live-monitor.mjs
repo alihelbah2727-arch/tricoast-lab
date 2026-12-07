@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { liveSession, tokenPresent, APP_ID } from './live.mjs';
 import { runChecks, CHECKS } from './live-checks.mjs';
+import { buildJobFlow, liveSource } from './job-story.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const LIVE_DIR = path.resolve(HERE, '..', 'results', 'live');
@@ -107,6 +108,43 @@ export function startChecks({ since = '', ids = null } = {}) {
   })();
   return liveJob();
 }
+// ------------------------------------------------------------------ 📜 job flow (one job, start to finish)
+const FLOW_DIR = path.join(LIVE_DIR, 'flows');
+const flowKey = (w) => (w.quoteId ? `q-${w.quoteId}` : w.leadId ? `l-${w.leadId}` : w.quoteNumber ? `qn-${w.quoteNumber}` : `ln-${w.leadNumber}`).replace(/[^\w-]/g, '_');
+function cleanWant(b) {
+  const w = {};
+  if (/^[a-f0-9]{24}$/i.test(b.quoteId || '')) w.quoteId = b.quoteId;
+  else if (/^[a-f0-9]{24}$/i.test(b.leadId || '')) w.leadId = b.leadId;
+  else if (/^[\w.-]{2,40}$/.test(b.number || '')) { if (/^\d+$/.test(b.number)) w.leadNumber = b.number; else w.quoteNumber = b.number; }
+  if (!Object.keys(w).length) throw Object.assign(new Error('Give a quote number (e.g. TC-701836392-2), a lead number, or a record id.'), { status: 400 });
+  return w;
+}
+/** A saved flow for this job, if it was built before. */
+export function savedFlow(b) {
+  try { return JSON.parse(fs.readFileSync(path.join(FLOW_DIR, flowKey(cleanWant(b)) + '.json'), 'utf8')); } catch { return null; }
+}
+/** Build (or rebuild) the flow of one job from live, in the background. */
+export function startFlow(b) {
+  if (job?.running) throw Object.assign(new Error('A live check is already running. Wait for it, or stop it.'), { status: 409 });
+  const want = cleanWant(b);
+  const s = liveSession();
+  session = s;
+  job = { running: true, kind: 'flow', want, startedAt: new Date().toISOString(), step: 'Finding the job', steps: [], stats: s.stats };
+  (async () => {
+    let flow = null, error = null;
+    try {
+      flow = await buildJobFlow(liveSource(s), want, (stage, x) => { job.step = x?.entity ? `Reading ${x.entity}` : 'Reading the lead'; job.stage = stage; });
+      flow.at = new Date().toISOString();
+      flow.stats = { requests: s.stats.requests, records_read: s.stats.records, kb: Math.round(s.stats.bytes / 1024), seconds: Math.round(s.stats.ms / 100) / 10 };
+      fs.mkdirSync(FLOW_DIR, { recursive: true });
+      fs.writeFileSync(path.join(FLOW_DIR, flowKey(want) + '.json'), JSON.stringify(flow));
+      if (flow.ids.quote_id) fs.writeFileSync(path.join(FLOW_DIR, flowKey({ quoteId: flow.ids.quote_id }) + '.json'), JSON.stringify(flow)); // same job, found by quote too
+    } catch (err) { error = err.message; }
+    job = { ...job, running: false, step: '', result: { flow, error }, finishedAt: new Date().toISOString() };
+  })();
+  return liveJob();
+}
+
 /** The latest saved checks run (with every row), or null. */
 export function lastChecks() { return lastOf('checks'); }
 
