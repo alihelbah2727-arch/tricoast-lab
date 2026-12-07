@@ -20,7 +20,7 @@ export const READS = {
   LeadActivity: C(['type', 'old_status', 'new_status', 'follow_up_date']),
   AICallQueue: C(['status', 'attempts', 'max_attempts', 'last_outcome', 'scheduled_call_at', 'last_contacted_at', 'source']),
   AICallLog: C(['call_status', 'attempt_number', 'qualification_outcome', 'duration_seconds', 'transfer_attempted']),
-  Quote: C(['quote_number', 'status', 'is_deleted', 'deleted_at', 'sold_date', 'total', 'manual_total_override', 'parent_quote_id', 'lead_id', 'renovation_type', 'approval_status', 'cancelled_at', 'cancellation_reason_category', 'documentation_status', 'signed_contract_uploaded_date', 'manually_archived', 'lifecycle_archived_at', 'rep_signature_date', 'customer_signature_date', 'contract_value_lock_id', 'contract_value_locked_at']),
+  Quote: C(['quote_number', 'status', 'is_deleted', 'deleted_at', 'sold_date', 'total', 'manual_total_override', 'parent_quote_id', 'lead_id', 'renovation_type', 'approval_status', 'cancelled_at', 'cancellation_reason_category', 'documentation_status', 'signed_contract_uploaded_date', 'manually_archived', 'lifecycle_archived_at', 'rep_signature_date', 'customer_signature_date', 'contract_value_lock_id', 'contract_value_locked_at', 'job_start_date']),
   QuoteVersion: C(['version_number', 'total']),
   QuoteSendSnapshot: C(['version_number', 'total', 'sent_at']),
   QuoteView: C(['view_type']),
@@ -146,6 +146,23 @@ function assemble({ quote: q, lead: l, R, addons, otherQuotes }) {
   const reps = list('QuoteReport');
   const total = num(q.manual_total_override) ?? num(q.total);
   if (!reps.length) { if (sold) step('payments', { title: 'a payment schedule', state: 'missing', problem: { text: 'Sold, but there is no payment schedule.', check: 'schedules' } }); }
+  // When each payment is due (the app's rule: P1 deposit at signing, P2 when work starts, P3 when the work is finished).
+  // payment_N_date in the app is the date the payment was RECEIVED, not a due date.
+  const tasks = list('ScheduleTask').filter((k) => k.start_date);
+  const firstStart = (f) => tasks.filter(f).map((k) => day(k.start_date)).sort()[0] || null;
+  const workStart = day(q.job_start_date) || firstStart((k) => /labou?r/i.test(k.trade || '')) || firstStart(() => true);
+  const firstBooking = firstStart(() => true);
+  const workStartFrom = q.job_start_date ? `confirmed job start${firstBooking && firstBooking !== day(q.job_start_date) ? `; bookings start ${firstBooking}` : ''}` : workStart ? 'first booking' : null;
+  const finished = tasks.length && tasks.every((k) => k.status === 'Completed') ? tasks.map((k) => day(k.end_date || k.start_date)).sort().pop() : null;
+  const signedAt = day(q.customer_signature_date) || day(soldDate);
+  const todayDay = new Date().toISOString().slice(0, 10);
+  const daysLate = (d) => Math.round((Date.parse(todayDay) - Date.parse(d)) / 86400000);
+  const dueOf = (n) => {
+    const [d, why, until, note] = n === 1 ? [signedAt, 'at signing', 'at signing', ''] : n === 2 ? [workStart, 'when work starts', 'when work starts: no start date yet', ` (${workStartFrom})`] : [finished, 'when the work is finished', 'when the work is finished', ''];
+    if (!d) return { text: `due ${until}`, late: false };
+    const late = daysLate(d);
+    return late > 0 ? { text: `overdue ${late} day${late === 1 ? '' : 's'}: due ${why}, ${d}${note}`, late: true } : { text: `due ${why}: ${d}${note}`, late: false };
+  };
   reps.forEach((r, i) => {
     if (i > 0) { step('payments', { id: r.id, kind: 'Payment schedule', title: `Extra payment schedule #${i + 1}`, date: r.created_date, state: 'bad', problem: { text: `${reps.length} payment schedules for the same quote.`, check: 'schedules', test: 'D22' } }); return; }
     const parts = [1, 2, 3].map((n) => num(r[`payment_${n}_amount`]));
@@ -158,8 +175,8 @@ function assemble({ quote: q, lead: l, R, addons, otherQuotes }) {
       const declinedOpen = stat === 'Declined' && !ver;
       const out = ver && n > 1 && !r[`payment_${n - 1}_verified`];
       step('payments', { id: r.id, kind: `Payment ${n}`, payment: n, title: `P${n} ${money(amt)}`, date: date || null,
-        detail: ver ? 'verified' : stat === 'Declined' ? `declined${re ? ` · retry ${day(re)}` : ' · no retry set'}` : stat === 'Processed' ? 'processed, not verified' : cancelled ? 'job cancelled' : date ? 'due' : 'not due yet',
-        state: declinedOpen || out ? 'bad' : ver ? 'ok' : cancelled ? 'skip' : date ? 'wait' : 'none',
+        detail: ver ? `verified${date ? ` · received ${day(date)}` : ''}` : stat === 'Declined' ? `declined${re ? ` · retry ${day(re)}` : ' · no retry set'}` : stat === 'Processed' ? 'processed, not verified' : cancelled ? 'job cancelled' : date ? `received ${day(date)}, not verified yet` : !sold ? 'not sold' : !amt ? 'no amount entered' : dueOf(n).text,
+        state: declinedOpen || out ? 'bad' : ver ? 'ok' : cancelled ? 'skip' : date || (sold && amt && dueOf(n).late) ? 'wait' : 'none',
         problem: declinedOpen ? { text: `P${n} was declined${re ? '' : ' and no retry date is set'}.` } : out ? { text: `P${n} is verified but P${n - 1} is not.` } : undefined });
       if (r[`commission_billed_${n}`] || num(r[`commission_paid_${n}`])) step('finance', { id: r.id, kind: `Commission ${n}`, title: `Commission on P${n}: ${num(r[`commission_paid_${n}`]) ? `paid ${money(num(r[`commission_paid_${n}`]))}` : 'billed'}`, date: r[`commission_billed_${n}_date`] || null, state: !ver ? 'bad' : 'ok', problem: !ver ? { text: `Commission on P${n} was billed before P${n} was verified.` } : undefined });
     }
