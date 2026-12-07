@@ -90,7 +90,8 @@ function assemble({ quote: q, lead: l, R, addons, otherQuotes }) {
   const step = (k, s) => { st[k].steps.push(s); if (s.state === 'bad' || s.state === 'missing') st[k].problems += 1; return s; };
   const at = (rows) => rows.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
   const list = (e) => R[e] || [];
-  const sold = q && SOLD.has(q.status);
+  const cancelled = q?.status === 'Cancelled';
+  const sold = q && (SOLD.has(q.status) || (cancelled && Boolean(q.sold_date)));
   const soldDate = q?.sold_date || null;
 
   // Lead
@@ -124,7 +125,8 @@ function assemble({ quote: q, lead: l, R, addons, otherQuotes }) {
 
   // Sold & Contract
   if (sold || soldDate) {
-    step('contract', { id: q.id, kind: 'Quote', title: `Sold (${q.status})`, date: soldDate || q.created_date, detail: money(num(q.manual_total_override) ?? num(q.total)), state: 'ok' });
+    step('contract', { id: q.id, kind: 'Quote', title: 'Sold', date: soldDate || q.created_date, detail: money(num(q.manual_total_override) ?? num(q.total)), state: 'ok' });
+    if (q.status === 'Cancelled') step('contract', { id: q.id, kind: 'Quote', title: 'Cancelled after the sale', date: q.cancelled_at || null, detail: [q.cancellation_reason_category && `reason: ${q.cancellation_reason_category}`, q.cancelled_at ? null : 'date not recorded'].filter(Boolean).join(' · '), state: 'stop' });
     const sigs = list('CustomerSignatureLog'), uploads = list('SignedContractUploadLog');
     if (q.rep_signature_date) step('contract', { id: q.id, kind: 'Quote', title: 'Rep signed', date: q.rep_signature_date, state: 'ok' });
     if (q.customer_signature_date) step('contract', { id: q.id, kind: 'Quote', title: 'Customer signed', date: q.customer_signature_date, state: 'ok' });
@@ -156,8 +158,8 @@ function assemble({ quote: q, lead: l, R, addons, otherQuotes }) {
       const declinedOpen = stat === 'Declined' && !ver;
       const out = ver && n > 1 && !r[`payment_${n - 1}_verified`];
       step('payments', { id: r.id, kind: `Payment ${n}`, payment: n, title: `P${n} ${money(amt)}`, date: date || null,
-        detail: ver ? 'verified' : stat === 'Declined' ? `declined${re ? ` · retry ${day(re)}` : ' · no retry set'}` : stat === 'Processed' ? 'processed, not verified' : date ? 'due' : 'not due yet',
-        state: declinedOpen || out ? 'bad' : ver ? 'ok' : date ? 'wait' : 'none',
+        detail: ver ? 'verified' : stat === 'Declined' ? `declined${re ? ` · retry ${day(re)}` : ' · no retry set'}` : stat === 'Processed' ? 'processed, not verified' : cancelled ? 'job cancelled' : date ? 'due' : 'not due yet',
+        state: declinedOpen || out ? 'bad' : ver ? 'ok' : cancelled ? 'skip' : date ? 'wait' : 'none',
         problem: declinedOpen ? { text: `P${n} was declined${re ? '' : ' and no retry date is set'}.` } : out ? { text: `P${n} is verified but P${n - 1} is not.` } : undefined });
       if (r[`commission_billed_${n}`] || num(r[`commission_paid_${n}`])) step('finance', { id: r.id, kind: `Commission ${n}`, title: `Commission on P${n}: ${num(r[`commission_paid_${n}`]) ? `paid ${money(num(r[`commission_paid_${n}`]))}` : 'billed'}`, date: r[`commission_billed_${n}_date`] || null, state: !ver ? 'bad' : 'ok', problem: !ver ? { text: `Commission on P${n} was billed before P${n} was verified.` } : undefined });
     }
@@ -203,6 +205,7 @@ function assemble({ quote: q, lead: l, R, addons, otherQuotes }) {
     step(mailStage(ty), { id: es[0].id, kind: 'Email', title: `${es.length} ${ty.replace(/_/g, ' ')} email${es.length === 1 ? '' : 's'}`, date: first(es, (x) => x.sent_at || x.created_date), detail: [...new Set(es.map((x) => x.status))].join(', '), state: failed.length ? 'bad' : 'ok', problem: failed.length ? { text: `${failed.length} email(s) failed to send.` } : undefined });
   }
 
+  if (cancelled) for (const a of addons || []) if (SOLD.has(a.status) && !a.is_deleted) step('contract', { id: a.id, kind: 'Add-on quote', title: `Add-on ${a.quote_number || ''} still ${a.status}`.trim(), date: a.sold_date || a.created_date, detail: money(num(a.manual_total_override) ?? num(a.total)), ids: { quote: a.quote_number || null }, state: 'bad', problem: { text: `The main job is cancelled, but add-on ${a.quote_number || ''} is still "${a.status}" (${money(num(a.manual_total_override) ?? num(a.total))}). Check whether it should be cancelled or refunded.` } });
   if (q.is_deleted) step('after', { id: q.id, kind: 'Quote', title: 'Quote deleted', date: q.deleted_at, state: 'bad', problem: { text: 'This quote is deleted, but its records are still there.' } });
   return finish(st, { lead: l, quote: q, addons });
 }
@@ -212,7 +215,7 @@ function finish(st, { lead, quote, addons }) {
     const s = st[k];
     s.steps.sort((a, b) => String(a.date || '9999').localeCompare(String(b.date || '9999')));
     const real = s.steps.filter((x) => x.state !== 'missing' && x.state !== 'none' && x.state !== 'info');
-    s.state = s.problems ? 'problem' : !real.length ? 'none' : s.steps.some((x) => x.state === 'wait') ? 'active' : 'done';
+    s.state = s.problems ? 'problem' : !real.length ? 'none' : s.steps.some((x) => x.state === 'stop') ? 'stopped' : s.steps.some((x) => x.state === 'wait') ? 'active' : 'done';
     s.from = first(real, (x) => x.date && day(x.date)); s.to = real.map((x) => x.date && day(x.date)).filter(Boolean).sort().pop() || null;
     return s;
   });
@@ -222,10 +225,10 @@ function finish(st, { lead, quote, addons }) {
   const q = quote;
   return {
     ids: { lead_id: lead?.id || null, lead_number: lead?.lead_number || null, quote_id: q?.id || null, quote_number: q?.quote_number || null },
-    header: q ? { status: q.status, deleted: Boolean(q.is_deleted), total: num(q.manual_total_override) ?? num(q.total), sold_date: q.sold_date || null, type: q.parent_quote_id ? 'add-on' : 'main', renovation: q.renovation_type || lead?.renovation_type || '' } : { status: lead?.status || '?', renovation: lead?.renovation_type || '' },
+    header: q ? { status: q.status, cancelled_at: q.cancelled_at || null, deleted: Boolean(q.is_deleted), total: num(q.manual_total_override) ?? num(q.total), sold_date: q.sold_date || null, type: q.parent_quote_id ? 'add-on' : 'main', renovation: q.renovation_type || lead?.renovation_type || '' } : { status: lead?.status || '?', renovation: lead?.renovation_type || '' },
     addons: (addons || []).map((a) => ({ id: a.id, number: a.quote_number, status: a.status, total: num(a.manual_total_override) ?? num(a.total), date: day(a.created_date) })),
     stages, problems, reached,
-    summary: [q ? `${q.status || '?'}${q.sold_date ? ` ${day(q.sold_date)}` : ''}` : `Lead ${lead?.status || ''}`, `${reached.length} of 9 stages reached`, problems.length ? `${problems.length} problem${problems.length === 1 ? '' : 's'}` : 'no problems found'].join(' · '),
+    summary: [q ? (q.status === 'Cancelled' ? `Cancelled${q.cancelled_at ? ` ${day(q.cancelled_at)}` : ''}${q.sold_date ? ` (sold ${day(q.sold_date)})` : ''}` : `${q.status || '?'}${q.sold_date ? ` ${day(q.sold_date)}` : ''}`) : `Lead ${lead?.status || ''}`, `${reached.length} of 9 stages reached`, problems.length ? `${problems.length} problem${problems.length === 1 ? '' : 's'}` : 'no problems found'].join(' · '),
   };
 }
 

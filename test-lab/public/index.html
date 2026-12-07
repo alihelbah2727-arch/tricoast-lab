@@ -1142,7 +1142,10 @@
   .fv-node.n-wait { border-left-color:var(--warn); }
   .fv-node.n-none { border-left-color:var(--line-2); opacity:.8; }
   .fv-node.n-info { border-left-color:var(--info); }
-  .fv-node.n-skip { border-left-color:var(--muted); }
+  .fv-node.n-skip { border-left-color:var(--muted); opacity:.75; }
+  .fv-node.n-stop { border-left-color:var(--ink-2); background:var(--sunken); }
+  .fv-node.n-stop .fv-nt { color:var(--ink-2); }
+  .fv-stage.s-stopped { border-color:var(--ink-2); } .fv-stage.s-stopped header { background:var(--sunken); } .fv-stage.s-stopped .fv-num { background:var(--ink-2); color:var(--surface); }
   .fv-pays { display:flex; align-items:stretch; gap:4px; padding:8px; border-radius:12px; border:1px solid var(--line); background:var(--surface); }
   .fv-pays .fv-node { flex:1; min-width:0; padding:6px 7px; }
   .fv-pays .fv-nt { font-size:12px; }
@@ -3150,7 +3153,7 @@ function flowNode(n, si, ni) {
   const sel = flow.sel === `${si}:${ni}` ? ' sel' : '';
   const miss = n.state === 'missing';
   return `<button class="fv-node n-${esc(n.state || 'ok')}${sel}" data-node="${si}:${ni}">
-    <span class="fv-nt">${n.state === 'bad' || miss ? '⚠ ' : n.state === 'ok' ? '' : ''}${miss ? 'Expected: ' : ''}${esc(n.title)}</span>
+    <span class="fv-nt">${n.state === 'bad' || miss ? '⚠ ' : n.state === 'stop' ? '✕ ' : ''}${miss ? 'Expected: ' : ''}${esc(n.title)}</span>
     ${n.date ? `<span class="fv-nd">${esc(fdate(n.date))}</span>` : ''}
     ${n.detail ? `<span class="fv-nx">${esc(n.detail)}</span>` : ''}
     ${n.problem ? `<span class="fv-np">${esc(n.problem.text)}</span>` : ''}
@@ -3181,7 +3184,7 @@ function renderFlow() {
   FLOW_STAGES.forEach(([k, name], si) => {
     const s = d?.stages?.find((x) => x.key === k);
     const state = s ? s.state : loading ? (flow.stage === k ? 'loading' : 'wait') : 'none';
-    const icon = { done: '✓', active: '…', problem: '⚠', none: '', loading: '⟳', wait: '' }[state] || '';
+    const icon = { done: '✓', active: '…', problem: '⚠', stopped: '✕', none: '', loading: '⟳', wait: '' }[state] || '';
     let steps = '';
     if (s) {
       const pays = s.steps.map((n, i) => [n, i]).filter(([n]) => /^Payment \d/.test(n.kind || ''));
@@ -3195,14 +3198,14 @@ function renderFlow() {
   });
   h += '</div></div>';
   // side panel: the selected step
-  let side = '<div class="fv-help"><b>Click any step</b><p>to see its record id, dates, amounts, what is wrong, the check and the Test Lab test it relates to, and a link to open it in the live app.</p><p class="hint">Green = done · amber = waiting · red = problem · dashed red = expected but missing · grey = not reached.</p></div>';
+  let side = '<div class="fv-help"><b>Click any step</b><p>to see its record id, dates, amounts, what is wrong, the check and the Test Lab test it relates to, and a link to open it in the live app.</p><p class="hint">Green = done · amber = waiting · red = problem · dashed red = expected but missing · dark ✕ = cancelled · grey = not reached.</p></div>';
   if (d && flow.sel) {
     const [si, ni] = flow.sel.split(':').map(Number);
     const n = d.stages?.find((x) => x.key === FLOW_STAGES[si][0])?.steps?.[ni];
     if (n) {
       const link = liveLinkFor(n, ids);
       side = `<div class="fv-det"><div class="hint">${esc(FLOW_STAGES[si][1])} · ${esc(n.kind || 'Step')}</div><h3>${n.state === 'missing' ? 'Expected: ' : ''}${esc(n.title)}</h3>
-        <span class="mon-res r-${n.state === 'bad' || n.state === 'missing' ? 'bad' : n.state === 'ok' ? 'ok' : 'warn'}">${{ ok: '✓ Done', bad: '⚠ Problem', missing: '⚠ Missing', wait: '… Waiting', none: '○ Not yet', skip: 'Skipped', info: 'Info' }[n.state] || n.state}</span>
+        <span class="mon-res r-${n.state === 'bad' || n.state === 'missing' ? 'bad' : n.state === 'ok' ? 'ok' : 'warn'}">${{ ok: '✓ Done', bad: '⚠ Problem', missing: '⚠ Missing', wait: '… Waiting', none: '○ Not yet', skip: 'Not applicable', info: 'Info', stop: '✕ Cancelled' }[n.state] || n.state}</span>
         <dl>${n.date ? `<dt>When</dt><dd>${esc(fdate(n.date))}</dd>` : ''}${n.detail ? `<dt>Details</dt><dd>${esc(n.detail)}</dd>` : ''}
         ${n.id ? `<dt>Record id</dt><dd><code>${esc(n.id)}</code> <button class="fv-copy" data-copy="${esc(n.id)}" title="Copy">⧉</button></dd>` : ''}
         ${n.ids?.quote ? `<dt>Quote</dt><dd>${esc(n.ids.quote)}</dd>` : ''}${n.ids?.lead ? `<dt>Lead #</dt><dd>${esc(n.ids.lead)}</dd>` : ''}${n.ids?.order ? `<dt>Order #</dt><dd>${esc(n.ids.order)}</dd>` : ''}</dl>
