@@ -1192,6 +1192,21 @@
   .perf-table code { font-size:12px; }
   tr.flow-from > td { background:var(--accent-soft) !important; } tr.flow-from > td:first-child { box-shadow:inset 4px 0 0 var(--accent); }
   .flow-from:not(tr) { outline:2px solid var(--accent); outline-offset:2px; border-radius:6px; }
+  .note-col { max-width:260px; }
+  .note-cell { all:unset; cursor:pointer; display:flex; align-items:center; gap:6px; max-width:260px; padding:3px 8px; border-radius:8px; color:var(--muted); font-size:12.5px; border:1px dashed transparent; }
+  .note-cell:hover, .note-cell.on { border-color:var(--accent); color:var(--accent); }
+  .note-last { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink); }
+  .note-badge { display:inline-flex; gap:2px; font-size:11.5px; font-weight:700; padding:1px 7px; border-radius:999px; background:var(--accent-soft); color:var(--accent); white-space:nowrap; }
+  .fv-node .note-badge { margin-top:4px; align-self:flex-start; }
+  tr.note-row > td { background:var(--sunken) !important; }
+  .note-box { display:grid; gap:10px; padding:6px 4px; max-width:1100px; }
+  .note-list { display:grid; gap:8px; }
+  .note-e { border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:10px; padding:8px 12px; margin-bottom:8px; }
+  .note-h { display:flex; align-items:center; gap:8px; font-size:12.5px; } .note-h .nrm { margin-left:auto; }
+  .note-t { white-space:pre-wrap; margin-top:4px; }
+  details.note-ai { border:1px solid var(--line); border-radius:10px; padding:8px 12px; } details.note-ai summary { cursor:pointer; }
+  .note-go, .fv-ask-go { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .fv-notes-list { display:grid; gap:6px; margin:12px 0; } .note-jump { all:unset; cursor:pointer; display:grid; gap:2px; padding:8px 10px; border:1px solid var(--line); border-radius:10px; font-size:13px; } .note-jump:hover { border-color:var(--accent); }
   .mon-find { display:flex; align-items:center; gap:6px; }
   .mon-find input { width:190px; }
   .mon-links { white-space:nowrap; }
@@ -3213,6 +3228,47 @@ function renderInventory(s) {
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-inv-filter]'); if (b) { mon.invFilter = b.dataset.invFilter; renderMonitor(); } });
 
+
+// ---------------------------------------------------------------- 📝 Comments and saved AI conversations, one thread per issue
+// Saved on this PC (results/live/notes.json, never pushed). A record's thread is shared by its check row and its job-flow step.
+let inotes = { sum: null, open: null, threads: {}, err: null, saving: false };
+const isId = (v) => /^[a-f0-9]{24}$/.test(String(v || ''));
+const slugKey = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'step';
+async function notesLoadSum() { try { inotes.sum = (await api('/api/issue-notes')).summary || {}; } catch { inotes.sum = {}; } }
+async function noteThread(key) { try { inotes.threads[key] = (await api('/api/issue-notes?key=' + encodeURIComponent(key))).thread; } catch (e) { inotes.threads[key] = { key, entries: [], err: e.message }; } return inotes.threads[key]; }
+async function noteAdd(key, meta, entry) { const r = await api('/api/issue-notes/add', { key, meta, entry }); inotes.threads[key] = r.thread; await notesLoadSum(); return r.thread; }
+async function noteDel(key, id) { const r = await api('/api/issue-notes/delete', { key, id }); inotes.threads[key] = r.thread; await notesLoadSum(); }
+const noteWhen = (at) => new Date(at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+/** One thread: comments and AI conversations, oldest first. */
+function noteEntries(key, { aiOpen = true } = {}) {
+  const t = inotes.threads[key];
+  if (!t) return '<p class="hint">Loading…</p>';
+  if (!t.entries.length) return '<p class="hint">No comments or AI conversations yet.</p>';
+  return t.entries.map((e) => e.kind === 'note'
+    ? `<div class="note-e"><div class="note-h">📝 <b>Comment</b> <span class="hint">${esc(noteWhen(e.at))}</span><button class="nrm" data-note-del="${esc(e.id)}" data-note-key="${esc(key)}" title="Delete this comment">✕</button></div><div class="note-t">${esc(e.text)}</div></div>`
+    : aiOpen
+      ? `<div class="note-ai"><div class="ask-q">${esc(e.q)}</div><div class="ask-a">${askFormat(e.a)}<div class="hint">💬 AI · ${esc(noteWhen(e.at))}${e.ms ? ' · ' + Math.round(e.ms / 1000) + ' s' : ''}${e.about ? ' · about: ' + esc(e.about) : ''} <button class="nrm" data-note-del="${esc(e.id)}" data-note-key="${esc(key)}" title="Delete this AI answer">✕</button></div></div></div>`
+      : `<details class="note-ai"><summary>💬 <b>AI:</b> ${esc(e.q)} <span class="hint">${esc(noteWhen(e.at))}</span></summary><div class="ask-a">${askFormat(e.a)}</div></details>`).join('');
+}
+function noteBadge(key) {
+  const n = key && inotes.sum?.[key]; if (!n) return '';
+  return `<span class="note-badge" title="${esc(n.last)}">${n.notes ? '📝' + n.notes : ''}${n.notes && n.ai ? ' ' : ''}${n.ai ? '💬' + n.ai : ''}</span>`;
+}
+// The thread of a job-flow step (or of the whole job when no step is selected)
+const flowJobId = () => { const i = flow.data?.ids || {}; return isId(i.quote_id) ? i.quote_id : isId(i.lead_id) ? i.lead_id : null; };
+function flowNodeKey(n) {
+  const job = flowJobId();
+  if (!n) return job ? 'job:' + job : null;
+  if (isId(n.id)) return 'rec:' + n.id + (n.payment ? ':p' + n.payment : '');
+  return job ? 'job:' + job + ':' + slugKey((n.kind || '') + ' ' + n.title) : null;
+}
+document.addEventListener('click', async (e) => {
+  const d = e.target.closest('[data-note-del]'); if (!d) return;
+  if (!confirm('Delete this from the saved comments?')) return;
+  try { await noteDel(d.dataset.noteKey, d.dataset.noteDel); } catch (err) { inotes.err = err.message; }
+  if (!$('#flowView')?.hidden) renderFlow(); else renderMonitor();
+});
+
 // Which job a record row belongs to (for 📜 Flow): leads by lead id, everything else by its quote.
 function flowWant(c, r) {
   if (c.id === 'lead_numbers') return { leadId: r.id };
@@ -3226,12 +3282,37 @@ function renderCheckRows(c) {
   const btn = (k, label, n) => `<button class="rf ${f === k ? 'on' : ''}" data-mon-filter="${k}">${label} (${n})</button>`;
   let h = `<div class="mon-filters">${btn('fail', '✕ Failed', c.failed)}${btn('pass', '✓ Passed', c.passed)}${btn('all', 'All', c.checked)}${info('rows-' + c.id, '<b>The records</b><p>One row per record this check looked at. The ID is the record id in Base44 (not personal).</p><p><b>Open in live ↗</b> opens it in the real app: look only. Change nothing there from here: fixes go through GitHub.</p>', { label: 'About these records' })}</div>`;
   if (!rows.length) return h + `<p class="hint">${f === 'fail' ? 'Nothing failed.' : 'No records.'}</p>`;
-  h += `<div class="rel-tablewrap"><table class="rel-table mon-rows"><thead><tr><th>Record ID</th><th>Result</th><th>Job flow</th><th>Why it failed</th>${c.cols.map(([, l]) => `<th>${esc(l)}</th>`).join('')}<th></th></tr></thead><tbody>`;
-  h += shown.map((r) => `<tr class="${r.result}"><td><code title="${esc(r.id)}">…${esc(String(r.id).slice(-8))}</code></td><td><span class="mon-res r-${r.result === 'pass' ? 'ok' : 'bad'}">${r.result === 'pass' ? '✓ Pass' : '✕ Fail'}</span></td><td>${flowWant(c, r) ? `<button class="btn fv-open" data-flow-open='${esc(JSON.stringify(flowWant(c, r)))}' title="The whole job, start to finish, as a flow chart">📜 Flow</button>` : '<span class="hint" title="This record is not part of a job (no lead or quote)">not a job</span>'}</td><td>${esc(r.why || '')}</td>${c.cols.map(([k]) => `<td>${esc(String(r[k] ?? ''))}</td>`).join('')}<td class="mon-links">${r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">Open in live ↗</a>` : ''}</td></tr>`).join('');
+  h += `<div class="rel-tablewrap"><table class="rel-table mon-rows"><thead><tr><th>Record ID</th><th>Result</th><th>Job flow</th><th>Why it failed</th><th>Comments</th>${c.cols.map(([, l]) => `<th>${esc(l)}</th>`).join('')}<th></th></tr></thead><tbody>`;
+  if (!inotes.sum) notesLoadSum().then(() => { if (area === 'monitor') renderMonitor(); });
+  h += shown.map((r) => `<tr class="${r.result}"><td><code title="${esc(r.id)}">…${esc(String(r.id).slice(-8))}</code></td><td><span class="mon-res r-${r.result === 'pass' ? 'ok' : 'bad'}">${r.result === 'pass' ? '✓ Pass' : '✕ Fail'}</span></td><td>${flowWant(c, r) ? `<button class="btn fv-open" data-flow-open='${esc(JSON.stringify(flowWant(c, r)))}' title="The whole job, start to finish, as a flow chart">📜 Flow</button>` : '<span class="hint" title="This record is not part of a job (no lead or quote)">not a job</span>'}</td><td>${esc(r.why || '')}</td><td class="note-col">${rowNoteCell(c, r)}</td>${c.cols.map(([k]) => `<td>${esc(String(r[k] ?? ''))}</td>`).join('')}<td class="mon-links">${r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">Open in live ↗</a>` : ''}</td></tr>${inotes.open === 'rec:' + r.id ? rowNoteEditor(c, r) : ''}`).join('');
   h += '</tbody></table></div>';
   if (rows.length > shown.length) h += `<div class="mon-more"><button class="btn" data-mon-more>Show 100 more</button><span class="hint">${shown.length} of ${rows.length} shown</span></div>`;
   return h;
 }
+function rowNoteMeta(c, r) { const w = flowWant(c, r) || {}; return { jobId: w.quoteId || w.leadId || null, check: c.id, title: (c.title || c.id) + (r.why ? ': ' + r.why : '') }; }
+function rowNoteCell(c, r) {
+  if (!isId(r.id)) return '';
+  const key = 'rec:' + r.id, n = inotes.sum?.[key];
+  return `<button class="note-cell ${inotes.open === key ? 'on' : ''}" data-note-row="${esc(key)}" title="${n ? esc(n.last) : 'Add a comment about this record'}">${n ? noteBadge(key) + ' <span class="note-last">' + esc(n.last) + '</span>' : '＋ Comment'}</button>`;
+}
+function rowNoteEditor(c, r) {
+  const key = 'rec:' + r.id;
+  if (!(key in inotes.threads)) (inotes.threads[key] = null, noteThread(key)).then(() => { if (area === 'monitor') renderMonitor(); });
+  const fw = flowWant(c, r);
+  return `<tr class="note-row"><td colspan="${c.cols.length + 6}"><div class="note-box">
+    <div class="note-list">${noteEntries(key, { aiOpen: false })}</div>
+    <textarea id="noteText" class="ntxt" rows="2" placeholder="Write a comment about this record (saved on this PC)…"></textarea>
+    <div class="note-go"><button class="btn primary" data-note-save="${esc(key)}" data-note-meta='${esc(JSON.stringify(rowNoteMeta(c, r)))}' ${inotes.saving ? 'disabled' : ''}>Save comment</button>${fw ? `<button class="btn" data-flow-open='${esc(JSON.stringify(fw))}'>📜 Open the job flow to ask AI</button>` : ''}<button class="btn" data-note-row="${esc(key)}">Close</button><span class="hint">The same comments and AI answers show on this record's step in the job flow.</span></div>
+    ${inotes.err ? `<div class="ai-msg ai-bad">${esc(inotes.err)}</div>` : ''}</div></td></tr>`;
+}
+document.addEventListener('click', async (e) => {
+  const o = e.target.closest('[data-note-row]'); if (o) { inotes.open = inotes.open === o.dataset.noteRow ? null : o.dataset.noteRow; inotes.err = null; renderMonitor(); if (inotes.open) setTimeout(() => $('#noteText')?.focus(), 30); return; }
+  const sv = e.target.closest('[data-note-save]'); if (!sv || inotes.saving) return;
+  const text = ($('#noteText')?.value || '').trim(); if (!text) return;
+  inotes.saving = true; inotes.err = null;
+  try { await noteAdd(sv.dataset.noteSave, JSON.parse(sv.dataset.noteMeta || '{}'), { kind: 'note', text }); } catch (err) { inotes.err = err.message; }
+  inotes.saving = false; renderMonitor();
+});
 async function monLoadRun() { try { mon.run = (await api('/api/live/checks/last')).run; } catch (e) { mon.err = e.message; } }
 // ---------------------------------------------------------------- 📜 Job flow: one live job, start to finish, as a flow chart
 const FLOW_STAGES = [['leads', 'Lead'], ['quotes', 'Site visit & Quote'], ['contract', 'Sold & Contract'], ['payments', 'Payments'], ['scheduling', 'Scheduling'], ['materials', 'Materials & Purchasing'], ['jobs', 'Installation & Jobs'], ['finance', 'Commission & Finance'], ['after', 'Warranty & Support']];
@@ -3293,45 +3374,77 @@ function flowProblemBox(p) {
     ${tests.length ? `<ul class="fv-tests">${tests.map((t) => `<li><a href="#" data-flow-test="${esc(t.key)}">${esc(t.key)}</a> <span class="fv-link l-${t.link}">${t.link === 'same' ? 'same bug' : 'related'}</span> ${badge(t.result)}<div>${esc(t.title)}</div></li>`).join('')}</ul>` : ''}
     ${p.check ? `<p>Live monitor check: <a href="#" data-flow-check="${esc(p.check)}">${esc(FLOW_CHECK[p.check] || p.check)}</a></p>` : ''}</div>`;
 }
-// Ask AI about this job (or the selected step). Conversations are kept in this browser, per job.
-const flowAskKey = () => 'lab-flow-ask:' + (flow.data?.ids?.quote_id || flow.data?.ids?.lead_id || 'job');
-function flowConv() { try { return JSON.parse(localStorage.getItem(flowAskKey()) || '[]'); } catch { return []; } }
+// 📝 Comments and 💬 Ask AI about this job or the selected step: both are saved in the step's thread (on this PC).
+function flowSelNode() { if (!flow.sel) return null; const [si, ni] = flow.sel.split(':').map(Number); return flow.data?.stages?.find((x) => x.key === FLOW_STAGES[si][0])?.steps?.[ni] || null; }
+function flowNoteMeta(n) { const [si] = flow.sel ? flow.sel.split(':').map(Number) : []; return { jobId: flowJobId(), check: n?.problem?.check || null, title: n ? FLOW_STAGES[si][1] + ': ' + n.title : 'The whole job' }; }
+// conversations saved before threads existed (in this browser, per job) move to the job's thread once
+let flowMigrating = false;
+async function flowMigrateOld() {
+  const job = flowJobId(); if (!job || flowMigrating) return;
+  const k = 'lab-flow-ask:' + job; let old = [];
+  try { old = JSON.parse(localStorage.getItem(k) || '[]'); } catch { /* */ }
+  if (!old.length) return;
+  flowMigrating = true;
+  for (const m of old) { try { await api('/api/issue-notes/add', { key: 'job:' + job, meta: { jobId: job, title: 'The whole job' }, entry: { kind: 'ai', q: m.q, a: m.a, ms: m.ms } }); } catch { flowMigrating = false; return; } }
+  try { localStorage.removeItem(k); } catch { /* */ }
+  flowMigrating = false;
+  await noteThread('job:' + job); await notesLoadSum(); renderFlow();
+}
+function flowJobNotes() {
+  const job = flowJobId(); if (!job || !inotes.sum) return '';
+  const keys = new Map([['job:' + job, ['The whole job', null]]]);
+  (flow.data?.stages || []).forEach((st) => st.steps.forEach((n, ni) => { const k = flowNodeKey(n); if (k && !keys.has(k)) { const si = FLOW_STAGES.findIndex((x) => x[0] === st.key); keys.set(k, [(FLOW_STAGES[si] || [, st.key])[1] + ': ' + n.title, si + ':' + ni]); } }));
+  const have = [...keys].filter(([k]) => inotes.sum[k]);
+  if (!have.length) return '';
+  return `<div class="fv-notes-list"><b>📝 Comments and AI on this job</b>${have.map(([k, [t, sel]]) => `<button class="note-jump" ${sel ? `data-node="${sel}"` : 'data-node-none'}><span>${noteBadge(k)} ${esc(t)}</span><span class="hint">${esc(inotes.sum[k].last)}</span></button>`).join('')}</div>`;
+}
 function flowAskBox() {
-  const conv = flowConv();
-  const sel = flow.sel ? flow.sel.split(':').map(Number) : null;
-  const stepTitle = sel ? flow.data?.stages?.find((x) => x.key === FLOW_STAGES[sel[0]][0])?.steps?.[sel[1]]?.title : null;
-  const chips = sel ? ['What is this about?', 'Is this a code bug?', 'What should we do about it?'] : ['Explain this job from start to finish', 'Which problems are code bugs?', 'What should we fix first?'];
-  return `<div class="fv-ask"><div class="fv-ask-h">💬 Ask AI <span class="hint">${stepTitle ? 'about: ' + esc(stepTitle) : 'about this job'}</span>${conv.length ? '<button class="nrm" data-flow-ask-clear title="Clear this conversation">clear</button>' : ''}</div>
-    <div class="ask-log">${conv.map((m) => `<div class="ask-q">${esc(m.q)}</div><div class="ask-a">${askFormat(m.a)}${m.ms ? `<div class="hint">${Math.round(m.ms / 1000)} s</div>` : ''}</div>`).join('')}${flow.asking ? '<div class="ask-a"><span class="hint">Thinking… reading the job and the code (up to a few minutes).</span></div>' : ''}</div>
+  const n = flowSelNode(), key = flowNodeKey(n);
+  if (!key) return '';
+  if (!inotes.sum) { inotes.sum = {}; notesLoadSum().then(renderFlow); }
+  if (!(key in inotes.threads)) { inotes.threads[key] = null; noteThread(key).then(renderFlow); }
+  if (!n) flowMigrateOld();
+  const chips = n ? ['What is this about?', 'Is this a code bug?', 'What should we do about it?'] : ['Explain this job from start to finish', 'Which problems are code bugs?', 'What should we fix first?'];
+  return `<div class="fv-ask"><div class="fv-ask-h">📝 Comments & 💬 AI <span class="hint">${n ? 'about: ' + esc(n.title) : 'about the whole job'}</span></div>
+    <div class="ask-log">${noteEntries(key)}${flow.asking ? '<div class="ask-a"><span class="hint">Thinking… reading the job and the code (up to a few minutes).</span></div>' : ''}</div>
     <div class="ask-chips">${chips.map((c) => `<button class="ask-chip" data-flow-ask-chip="${esc(c)}">${esc(c)}</button>`).join('')}</div>
-    <textarea id="flowAskQ" class="ntxt" rows="2" placeholder="Ask about this ${stepTitle ? 'step' : 'job'}…" ${flow.asking ? 'disabled' : ''}></textarea>
-    <div class="fv-ask-go"><button class="btn primary" data-flow-ask ${flow.asking ? 'disabled' : ''}>Ask</button><span class="hint">Ids and numbers are replaced by placeholders before anything is sent.</span></div>
+    <textarea id="flowAskQ" class="ntxt" rows="2" placeholder="Ask the AI, or write a comment, about this ${n ? 'step' : 'job'}…" ${flow.asking ? 'disabled' : ''}></textarea>
+    <div class="fv-ask-go"><button class="btn primary" data-flow-ask ${flow.asking ? 'disabled' : ''}>💬 Ask AI</button><button class="btn" data-flow-note ${flow.asking ? 'disabled' : ''}>📝 Save as comment</button></div>
+    <div class="hint">Saved on this PC with this ${n ? 'step' : 'job'}${n && isId(n.id) ? ' (and its row in the Live monitor)' : ''}. Ids and numbers are replaced by placeholders before anything is sent to the AI.</div>
     ${flow.askErr ? `<div class="ai-msg ai-bad">${esc(flow.askErr)}</div>` : ''}</div>`;
 }
 async function flowAsk(question) {
   const q = String(question || '').trim(); if (!q || flow.asking) return;
   const sel = flow.sel ? flow.sel.split(':').map(Number) : null;
   const node = sel ? { stage: FLOW_STAGES[sel[0]][0], index: sel[1] } : null;
-  const conv = flowConv();
+  const n = flowSelNode(), key = flowNodeKey(n), meta = flowNoteMeta(n);
+  const conv = (inotes.threads[key]?.entries || []).filter((x) => x.kind === 'ai');
   flow.asking = true; flow.askErr = null; renderFlow();
   try {
     const want = flow.data?.ids?.quote_id ? { quoteId: flow.data.ids.quote_id } : flow.want;
     const r = await api('/api/live/flow/ask', { want, node, question: q, history: conv.slice(-4).map((m) => ({ q: m.q, a: m.a })) });
-    conv.push({ q, a: r.answer, ms: r.meta?.ms, at: new Date().toISOString() });
-    try { localStorage.setItem(flowAskKey(), JSON.stringify(conv.slice(-20))); } catch { /* storage full */ }
+    await noteAdd(key, meta, { kind: 'ai', q, a: r.answer, ms: r.meta?.ms, about: n ? n.title : 'the whole job' });
   } catch (e) { flow.askErr = e.message; }
   flow.asking = false; renderFlow();
   document.querySelector('.fv-ask .ask-log')?.lastElementChild?.scrollIntoView({ block: 'nearest' });
+}
+async function flowNote() {
+  const text = ($('#flowAskQ')?.value || '').trim(); if (!text || flow.asking) return;
+  const n = flowSelNode();
+  try { await noteAdd(flowNodeKey(n), flowNoteMeta(n), { kind: 'note', text }); flow.askErr = null; } catch (e) { flow.askErr = e.message; }
+  renderFlow();
 }
 document.addEventListener('click', (e) => {
   if (!e.target.closest('#flowView')) return;
   const chip = e.target.closest('[data-flow-ask-chip]'); if (chip) { flowAsk(chip.dataset.flowAskChip); return; }
   if (e.target.closest('[data-flow-ask]')) { flowAsk($('#flowAskQ')?.value); return; }
-  if (e.target.closest('[data-flow-ask-clear]')) { try { localStorage.removeItem(flowAskKey()); } catch { /* */ } renderFlow(); }
+  if (e.target.closest('[data-flow-note]')) { flowNote(); return; }
+  if (e.target.closest('[data-node-none]')) { flow.sel = null; renderFlow(); }
 });
 document.addEventListener('keydown', (e) => { if (e.target.id === 'flowAskQ' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); flowAsk(e.target.value); } });
 /** After Back: scroll to the link the flow was opened from and keep its row highlighted. */
 function flowReturn() {
+  if (area === 'monitor') renderMonitor(); // show comments / AI answers added in the flow
   const from = store.get('lab-flow-from'); if (!from) return;
   const mark = () => {
     const link = [...document.querySelectorAll('[data-flow-open]')].find((x) => x.dataset.flowOpen === from.key && !x.closest('#flowView'));
@@ -3351,7 +3464,7 @@ function flowNode(n, si, ni) {
     ${n.date ? `<span class="fv-nd">${esc(fdate(n.date))}</span>` : ''}
     ${n.detail ? `<span class="fv-nx">${esc(n.detail)}</span>` : ''}
     ${n.problem ? `<span class="fv-np">${esc(n.problem.text)}</span>` : ''}
-    ${n.id ? `<span class="fv-ni">${esc(n.kind || 'Record')} …${esc(String(n.id).slice(-6))}</span>` : ''}
+    ${n.id ? `<span class="fv-ni">${esc(n.kind || 'Record')} …${esc(String(n.id).slice(-6))}</span>` : ''}${noteBadge(flowNodeKey(n))}
   </button>`;
 }
 function renderFlow() {
@@ -3407,6 +3520,7 @@ function renderFlow() {
         ${link ? `<a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Open in live ↗</a>` : ''}</div>`;
     }
   }
+  if (d && !flow.sel) side += flowJobNotes();
   if (d) side += flowAskBox();
   h += `<aside class="fv-side">${side}</aside></div>`;
   el.innerHTML = h;

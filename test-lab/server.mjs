@@ -27,6 +27,7 @@ import { snapper, SNAP_DIR } from './lab/snapshots.mjs';
 import { codeStatus, setUrl, listBranches, switchCode, stopApp, startApp, queueAfterRestart, lastSwitch, RESTART_CODE } from './lab/code-source.mjs';
 import { startTestAll, testJob, listRuns, getRun, compareRuns } from './lab/releases.mjs';
 import { scanCode, saveScan, listScans, getScan, compareScans } from './lab/perf-scan.mjs';
+import { notesSummary, getThread, jobThreads, addEntry, deleteEntry } from './lab/notes.mjs';
 import { liveStatus, startConnectionTest, startChecks, lastChecks, stopLive, startFlow, savedFlow, startInventory, lastInventory } from './lab/live-monitor.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -223,6 +224,23 @@ const server = http.createServer(async (req, res) => {
       try { const r = await fetch('http://127.0.0.1:5173/', { signal: AbortSignal.timeout(1500) }); out.app = { ok: r.ok }; } catch { out.app = { ok: false }; }
       out.code = CODE ? { label: CODE.label, short: CODE.short, subject: CODE.subject, connected: CODE.connected } : null;
       return send(res, 200, out);
+    }
+    // ---- 📝 Comments and saved AI conversations per issue (this PC only: results/live/notes.json)
+    if (url.pathname.startsWith('/api/issue-notes')) {
+      try {
+        if (req.method === 'GET' && url.pathname === '/api/issue-notes') {
+          const key = url.searchParams.get('key'), job = url.searchParams.get('job');
+          if (key) return send(res, 200, { thread: getThread(key) });
+          if (job) return send(res, 200, { threads: jobThreads(job, String(url.searchParams.get('ids') || '').split(',').slice(0, 400)) });
+          return send(res, 200, { summary: notesSummary() });
+        }
+        const origin = req.headers.origin;
+        if (req.method !== 'POST' || !/application\/json/i.test(req.headers['content-type'] || '') || (origin && origin !== `http://${HOST}:${PORT}` && origin !== `http://localhost:${PORT}`)) return send(res, 403, { error: 'Not allowed.' });
+        const nb = await readJson(req);
+        if (url.pathname === '/api/issue-notes/add') return send(res, 200, { thread: addEntry(nb.key, nb.meta, nb.entry) });
+        if (url.pathname === '/api/issue-notes/delete') return send(res, 200, { thread: deleteEntry(nb.key, String(nb.id || '')) });
+        return send(res, 404, { error: 'Unknown.' });
+      } catch (e) { return send(res, e.status || 500, { error: e.message }); }
     }
     // ---- ⚡ Performance: how the app code reads data, measured against live data sizes (code on this PC only)
     if (url.pathname.startsWith('/api/perf')) {
