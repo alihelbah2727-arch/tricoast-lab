@@ -1190,6 +1190,8 @@
   .perf-sev { font-size:11.5px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; padding:2px 8px; border-radius:999px; }
   .perf-sev.s-high { color:var(--bad); background:var(--bad-soft); } .perf-sev.s-medium { color:var(--warn); background:var(--warn-soft); } .perf-sev.s-low { color:var(--muted); background:var(--sunken); }
   .perf-table code { font-size:12px; }
+  tr.flow-from > td { background:var(--accent-soft) !important; } tr.flow-from > td:first-child { box-shadow:inset 4px 0 0 var(--accent); }
+  .flow-from:not(tr) { outline:2px solid var(--accent); outline-offset:2px; border-radius:6px; }
   .mon-find { display:flex; align-items:center; gap:6px; }
   .mon-find input { width:190px; }
   .mon-links { white-space:nowrap; }
@@ -3119,6 +3121,7 @@ function info(key, html, { right = false, label = 'More information' } = {}) {
   return `<span class="iwrap${mon.info === key ? ' open' : ''}" data-info-key="${esc(key)}"><button type="button" class="ibtn" aria-label="${esc(label)}" aria-expanded="${mon.info === key}">i</button><span class="ipop${right ? ' ipop-r' : ''}" role="note">${html}</span></span>`;
 }
 function renderMonitor() {
+  queueMicrotask(() => { const from = store.get('lab-flow-from'); if (!from || !$('#flowView')?.hidden) return; const link = [...document.querySelectorAll('[data-flow-open]')].find((x) => x.dataset.flowOpen === from.key && !x.closest('#flowView')); if (link) (link.closest('tr') || link).classList.add('flow-from'); });
   const el = $('#monView'); if (!el) return;
   if (!mon.status) { el.innerHTML = '<div class="card pad">Loading…</div>'; monLoad().then(async () => { if (mon.status?.lastChecks) await monLoadRun(); if (mon.status?.job?.running) monTrack(); if (area === 'monitor') renderMonitor(); }); return; }
   const s = mon.status, j = s.job;
@@ -3327,6 +3330,18 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('[data-flow-ask-clear]')) { try { localStorage.removeItem(flowAskKey()); } catch { /* */ } renderFlow(); }
 });
 document.addEventListener('keydown', (e) => { if (e.target.id === 'flowAskQ' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); flowAsk(e.target.value); } });
+/** After Back: scroll to the link the flow was opened from and keep its row highlighted. */
+function flowReturn() {
+  const from = store.get('lab-flow-from'); if (!from) return;
+  const mark = () => {
+    const link = [...document.querySelectorAll('[data-flow-open]')].find((x) => x.dataset.flowOpen === from.key && !x.closest('#flowView'));
+    if (!link) { window.scrollTo({ top: from.y || 0 }); return false; }
+    document.querySelectorAll('.flow-from').forEach((x) => x.classList.remove('flow-from'));
+    const row = link.closest('tr') || link; row.classList.add('flow-from');
+    row.scrollIntoView({ block: 'center' }); return true;
+  };
+  requestAnimationFrame(() => { if (!mark()) setTimeout(mark, 600); }); // the page may still be drawing its table
+}
 function closeFlow() { store.set('lab-flow-open', null); $('#flowView').hidden = true; document.body.classList.remove('flow-open'); clearInterval(flow.poll); flow.poll = null; }
 function flowNode(n, si, ni) {
   const sel = flow.sel === `${si}:${ni}` ? ' sel' : '';
@@ -3399,7 +3414,7 @@ function renderFlow() {
 document.addEventListener('click', async (e) => {
   const fv = e.target.closest('#flowView');
   const open = e.target.closest('[data-flow-open]');
-  if (open) { e.preventDefault(); openFlow(JSON.parse(open.dataset.flowOpen)); return; }
+  if (open) { e.preventDefault(); if (!fv) { store.set('lab-flow-from', { key: open.dataset.flowOpen, y: window.scrollY }); document.querySelectorAll('.flow-from').forEach((x) => x.classList.remove('flow-from')); } openFlow(JSON.parse(open.dataset.flowOpen)); return; }
   if (e.target.closest('[data-flow-find]')) { const v = ($('#flowFind')?.value || '').trim(); if (v) openFlow({ number: v }); return; }
   if (!fv) return;
   const c = e.target.closest('[data-copy]'); if (c) { try { await navigator.clipboard.writeText(c.dataset.copy); c.textContent = '✓'; setTimeout(() => { c.textContent = '⧉'; }, 1200); } catch { /* no clipboard */ } return; }
@@ -3407,12 +3422,12 @@ document.addEventListener('click', async (e) => {
   const j = e.target.closest('[data-jump]'); if (j) { const col = fv.querySelector(`[data-stage-k="${j.dataset.jump}"]`); col?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); const bad = col?.querySelector('.n-bad, .n-missing'); if (bad) { flow.sel = bad.dataset.node; renderFlow(); fv.querySelector(`[data-stage-k="${j.dataset.jump}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest' }); } return; }
   const a = e.target.closest('[data-addon]'); if (a) { openFlow({ quoteId: a.dataset.addon }); return; }
   const f = e.target.closest('[data-flow]');
-  if (f?.dataset.flow === 'close') { closeFlow(); return; }
+  if (f?.dataset.flow === 'close') { closeFlow(); flowReturn(); return; }
   if (f?.dataset.flow === 'rebuild') { openFlow(flow.want, { rebuild: true }); return; }
   const ck = e.target.closest('[data-flow-check]'); if (ck) { e.preventDefault(); closeFlow(); if (area !== 'monitor') showArea('monitor'); mon.open = ck.dataset.flowCheck; mon.filter = 'fail'; renderMonitor(); setTimeout(() => document.querySelector('.mon-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150); return; }
   const tt = e.target.closest('[data-flow-test]'); if (tt) { e.preventDefault(); const key = tt.dataset.flowTest.split(' ')[0]; if (/^[a-z]+:[A-Z]+\d+$/.test(key) || /^H\d+$/.test(key)) { closeFlow(); showArea('results'); openTest(key); } return; }
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#flowView')?.hidden) { if (mon.info) return; closeFlow(); } if (e.key === 'Enter' && e.target.id === 'flowFind') { const v = e.target.value.trim(); if (v) openFlow({ number: v }); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#flowView')?.hidden) { if (mon.info) return; closeFlow(); flowReturn(); } if (e.key === 'Enter' && e.target.id === 'flowFind') { const v = e.target.value.trim(); if (v) openFlow({ number: v }); } });
 
 function monTrack() {
   if (mon.poll) return;
