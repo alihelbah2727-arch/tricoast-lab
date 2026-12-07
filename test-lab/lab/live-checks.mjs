@@ -32,6 +32,8 @@ function loaders(s, since, progress) {
     aiLogs: () => load('aiLogs', 'AICallLog', ['id', 'created_date', 'lead_id', 'call_status', 'duration_seconds', 'qualification_outcome', 'start_time', 'end_time']),
     aiQueue: () => load('aiQueue', 'AICallQueue', ['id', 'created_date', 'lead_id', 'status', 'locked_at', 'last_contacted_at', 'attempts']),
     orders: () => load('orders', 'MaterialOrder', ['id', 'created_date', 'quote_id', 'order_number', 'status', 'po_status', 'approval_status', 'total_amount', 'order_date']),
+    switches: () => load('switches', 'LeadTypeIntakeControl', ['id', 'lead_type', 'store_number', 'enabled', 'created_date', 'updated_date']),
+    customers: () => load('customers', 'Customer', ['id', 'lead_id', 'region', 'created_date']), // links only: never name, email, phone or address
     payouts: () => load('payouts', 'SubcontractorPayout', ['id', 'created_date', 'quote_id', 'trade', 'payout_amount', 'payout_date']),
     locks: () => load('locks', 'ContractValueLock', ['id', 'quote_id', 'locked_at', 'locked_trigger', 'reconciliation_status', 'mismatch_amount', 'created_date']),
     users: () => load('users', 'User', ['id', 'role', 'last_active_at', 'created_date']),
@@ -250,6 +252,47 @@ export const CHECKS = [
         rows.push({ id: a.id, result: live ? 'fail' : 'pass', why: live ? `main job cancelled, add-on still "${a.status}"` : '', addon: a.quote_number || '—', main: parent.quote_number || '—', status: a.status || '—', total: money(num(a.manual_total_override) ?? num(a.total)), link: quoteLink(a.id) });
       }
       return { rows, note: 'One row per add-on of a cancelled main job. Test Lab Q38 reproduces this: cancelling a sold job leaves its add-ons sold.' };
+    },
+  },
+
+  {
+    id: 'lead_type_switches', title: 'One lead-type switch per type and store', finding: 'H31', reads: 'LeadTypeIntakeControl',
+    cols: [['type', 'Lead type'], ['where', 'Applies to'], ['enabled', 'This copy'], ['changed', 'Last changed'], ['copies', 'Copies']],
+    async run(d) {
+      const { items } = await d.switches();
+      const groups = {};
+      for (const c of items) (groups[`${c.lead_type}|${c.store_number || ''}`] ||= []).push(c);
+      const rows = [];
+      let ignored = 0;
+      for (const list of Object.values(groups)) {
+        // The app reads the switches newest first and lets each later one overwrite the earlier one: the OLDEST copy wins.
+        list.sort((a, b) => String(b.updated_date || b.created_date).localeCompare(String(a.updated_date || a.created_date)));
+        const newest = list[0], wins = list[list.length - 1];
+        const conflict = list.length > 1 && Boolean(newest.enabled) !== Boolean(wins.enabled);
+        if (conflict) ignored += 1;
+        list.forEach((c, i) => {
+          const why = list.length === 1 ? '' : i === 0 && conflict ? `latest change (${c.enabled ? 'on' : 'off'}) is ignored: the oldest copy (${wins.enabled ? 'on' : 'off'}) wins` : c === wins ? `${list.length} copies: the app follows this oldest one` : `${list.length} copies of the same switch`;
+          rows.push({ id: c.id, result: why ? 'fail' : 'pass', why, type: c.lead_type || '—', where: c.store_number ? `store ${c.store_number}` : 'all stores (global)', enabled: c.enabled ? 'on' : 'off', changed: day(c.updated_date || c.created_date), copies: String(list.length), link: `${LIVE_APP}/lead-automation` });
+        });
+      }
+      const dupGroups = Object.values(groups).filter((l) => l.length > 1).length;
+      return { rows, note: `${items.length} switches for ${Object.keys(groups).length} type/store pairs; ${dupGroups} pair(s) have more than one copy; in ${ignored} the latest change is being ignored. The app reads at most 2,000 switches (base44/shared/leadTypeIntake.ts): ${items.length} now.` };
+    },
+  },
+  {
+    id: 'customers', title: 'Customer records are linked to one lead', finding: 'L17 · D10', reads: 'Customer + Lead',
+    cols: [['region', 'Region'], ['created', 'Created'], ['lead', 'Lead']],
+    async run(d) {
+      const [{ items: custs }, { items: leads }] = [await d.customers(), await d.leads()];
+      const leadIds = new Set(leads.map((l) => l.id));
+      const perLead = {};
+      for (const c of custs) if (c.lead_id) (perLead[c.lead_id] ||= []).push(c.id);
+      const rows = custs.map((c) => {
+        const why = !c.lead_id ? '' : d.since ? (perLead[c.lead_id].length > 1 ? `${perLead[c.lead_id].length} customer records for the same lead` : '') : !leadIds.has(c.lead_id) ? 'its lead does not exist' : perLead[c.lead_id].length > 1 ? `${perLead[c.lead_id].length} customer records for the same lead` : '';
+        return { id: c.id, result: why ? 'fail' : 'pass', why, region: c.region || '—', created: day(c.created_date), lead: c.lead_id ? (leadIds.has(c.lead_id) ? 'linked' : 'missing') : 'none', link: c.lead_id && leadIds.has(c.lead_id) ? `${LIVE_APP}/leads?leadId=${c.lead_id}` : `${LIVE_APP}/customers` };
+      });
+      const noLead = custs.filter((c) => !c.lead_id).length;
+      return { rows, note: `${custs.length} customer records; ${noLead} have no lead (allowed). Only the links are checked: finding the same person entered twice would need names, emails or phones, which the monitor never reads.` };
     },
   },
 
