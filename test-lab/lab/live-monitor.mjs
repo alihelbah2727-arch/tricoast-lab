@@ -101,7 +101,7 @@ export function startConnectionTest() {
   return liveJob();
 }
 /** Run the live checks (all, or `ids`), optionally only records from `since` (YYYY-MM-DD). */
-export function startChecks({ since = '', ids = null } = {}) {
+export function startChecks({ since = '', ids = null, full = false } = {}) {
   if (job?.running) throw Object.assign(new Error('A live check is already running.'), { status: 409 });
   if (since && !/^\d{4}-\d{2}-\d{2}$/.test(since)) throw Object.assign(new Error('The from date must look like 2026-01-31.'), { status: 400 });
   const s = liveSession();
@@ -110,7 +110,8 @@ export function startChecks({ since = '', ids = null } = {}) {
   (async () => {
     const out = { since };
     try {
-      out.checks = await runChecks(s, { since, ids, onStep: (t) => { job.step = t; } });
+      out.checks = await runChecks(s, { since, ids, full, onStep: (t) => { job.step = t; } });
+      out.reads = out.checks.reads || [];
       for (const c of out.checks) c.rules = ruleVersion(c.id);
       out.rules = ruleVersion('*');
       out.ok = out.checks.every((c) => c.status !== 'error');
@@ -119,7 +120,7 @@ export function startChecks({ since = '', ids = null } = {}) {
     finally {
       out.stats = { requests: s.stats.requests, records_read: s.stats.records, kb: Math.round(s.stats.bytes / 1024), seconds: Math.round(s.stats.ms / 100) / 10, slowdowns: s.stats.waits };
       out.summary = { checks: out.checks.length, failing: out.checks.filter((c) => c.status === 'fail').length, problems: out.checks.reduce((n, c) => n + (c.failed || 0), 0), notes: out.checks.reduce((n, c) => n + (c.info || 0), 0), errors: out.checks.filter((c) => c.status === 'error').length, passing: out.checks.filter((c) => c.status === 'pass').length };
-      save('checks', out);
+      save(ids ? 'checkpart' : 'checks', out);
       job = { ...job, running: false, step: '', result: { ...out, checks: undefined }, finishedAt: new Date().toISOString() };
     }
   })();

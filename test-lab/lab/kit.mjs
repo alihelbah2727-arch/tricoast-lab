@@ -193,6 +193,8 @@ export function createKit(A, platform) {
         changed_fields: ev.changed_fields || null,
         event: { type: ev.type || 'update', entity_name: ev.entity_name || wf.trigger?.config?.entity_name, entity_id: ev.entity_id || ev.data?.id },
       };
+      // shown live while "Run this test" runs
+      this.say?.(`The automation “${wf.name}” fires.`);
       const runs = [];
       for (const s of wf.steps) {
         const args = fill(s.args, trig);
@@ -241,10 +243,13 @@ export function createKit(A, platform) {
 }
 
 /** Run the cases of one stage (or only `ids`). Each case gets an empty test database with the standard setup. */
-export async function runStage(stage, A, platform, { ids = null, resetAfter = true, withSonnet = false, log = () => {}, snap = null } = {}) {
+export async function runStage(stage, A, platform, { ids = null, resetAfter = true, withSonnet = false, log = () => {}, snap = null, say = null } = {}) {
   const t = createKit(A, platform);
   // t.snap(label, appPath?): a picture of the app part-way through (only when Reproduce asks for pictures).
-  t.snap = async (label, appPath) => { if (snap) await snap(label, appPath); };
+  // caption: one plain sentence shown under the picture.
+  t.snap = async (label, appPath, caption) => { if (snap) await snap(label, appPath, caption); };
+  // t.say(text): one plain sentence about what is happening now, shown live while "Run this test" runs.
+  t.say = (text, extra) => { if (say) say(String(text), extra); };
   const out = [];
   for (const c of stage.cases) {
     if (ids && !ids.includes(c.id)) continue;

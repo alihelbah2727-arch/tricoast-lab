@@ -875,6 +875,94 @@
   .snap-ph a { margin-left:auto; font-size:13px; }
   .snap-tag { font-size:12px; color:var(--warn); background:var(--warn-soft); padding:2px 8px; border-radius:999px; }
   .snap-row.one .snap { max-width:60%; }
+  /* The run on screen: a grid of numbered screens, with stage marks across the full width */
+  .snap-row.film { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:12px; align-items:start; }
+  .film-card figcaption { display:grid; grid-template-columns:auto 1fr; gap:4px 8px; align-items:start; border-bottom:0; border-top:1px solid var(--line); font-size:12.5px; line-height:1.4; }
+  .film-n { display:inline-grid; place-items:center; min-width:22px; height:22px; border-radius:50%; background:var(--accent); color:var(--accent-ink); font-weight:800; font-size:11.5px; }
+  .film-c { color:var(--ink); } .film-c i { color:var(--muted); }
+  .snap a.film-go { grid-column:2; line-height:1.4; font-size:11.5px; color:var(--accent); text-decoration:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .film-mark { grid-column:1 / -1; font-size:13px; font-weight:700; padding:7px 12px; border-radius:8px; background:var(--surface-2); border:1px solid var(--line); }
+  .film-mark.quiet { font-weight:400; font-size:12.5px; color:var(--muted); background:none; border-style:dashed; padding:4px 12px; }
+  .film-mark.ok { color:var(--ok); background:var(--ok-soft); border-color:transparent; } .film-mark.bad { color:var(--bad); background:var(--bad-soft); border-color:transparent; }
+  /* Live run: a slim bar on the page; the screens are in the pop-up player */
+  .liverun { display:flex; flex-wrap:wrap; align-items:center; gap:10px; border:2px solid var(--accent); border-radius:12px; padding:10px 14px; margin:14px 0 18px; background:var(--surface); font-size:14px; }
+  .lr-time { font-variant-numeric:tabular-nums; font-weight:700; color:var(--accent); }
+  .lr-hint { font-size:12.5px; color:var(--muted); flex:1 1 300px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .lr-spin { display:inline-block; width:15px; height:15px; border-radius:50%; border:3px solid var(--line); border-top-color:var(--accent); animation:lrspin .8s linear infinite; vertical-align:-2px; }
+  @keyframes lrspin { to { transform:rotate(360deg); } }
+  .lr-old { flex-basis:100%; font-size:12px; color:var(--muted); }
+  .film-bar { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:0 0 12px; }
+  .film-open { all:unset; display:block; cursor:zoom-in; line-height:0; width:100%; }
+  .film-open:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+  /* The run player (pop-up) */
+  body.rp-open { overflow:hidden; }
+  #runPlayer { position:fixed; inset:0; z-index:9000; background:rgba(8, 12, 24, .74); display:grid; place-items:center; }
+  #runPlayer[hidden] { display:none; }
+  .rp-box { width:min(1680px, 97vw); height:95vh; background:var(--surface); color:var(--ink); border-radius:14px; display:grid; grid-template-rows:auto 1fr auto; overflow:hidden; box-shadow:0 20px 70px rgba(0, 0, 0, .45); }
+  .rp-head { display:flex; align-items:center; gap:14px; padding:12px 16px; border-bottom:1px solid var(--line); }
+  .rp-title { font-weight:800; font-size:15.5px; flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .rp-status { font-size:13.5px; font-weight:700; white-space:nowrap; padding:4px 12px; border-radius:999px; background:var(--surface-2); }
+  .rp-status.run { color:var(--accent); } .rp-status.v-bad { color:var(--bad); background:var(--bad-soft); } .rp-status.v-ok { color:var(--ok); background:var(--ok-soft); } .rp-status.v-warn { color:var(--warn); background:var(--warn-soft); }
+  .rp-x { all:unset; cursor:pointer; font-size:18px; width:34px; height:34px; display:grid; place-items:center; border-radius:8px; } .rp-x:hover { background:var(--surface-2); }
+  .rp-main { display:grid; grid-template-columns:minmax(280px, 360px) 1fr; min-height:0; }
+  .rp-list { margin:0; padding:8px; list-style:none; overflow:auto; border-right:1px solid var(--line); background:var(--surface-2); font-size:12.5px; line-height:1.4; }
+  .rp-list li { display:grid; grid-template-columns:26px 1fr; gap:6px; padding:6px 8px; border-radius:8px; cursor:pointer; color:var(--muted); border:1px solid transparent; }
+  .rp-list li:hover { background:var(--surface); }
+  .rp-list li.on { background:var(--surface); border-color:var(--accent); color:var(--ink); box-shadow:0 1px 4px rgba(0, 0, 0, .08); }
+  .rp-list li.stage { color:var(--ink); font-weight:700; margin-top:8px; }
+  .rp-list li.ok { color:var(--ok); font-weight:700; } .rp-list li.bad { color:var(--bad); font-weight:700; } .rp-list li.done { color:var(--ink); font-weight:700; }
+  .rp-list li i { font-style:normal; font-weight:400; color:var(--muted); display:block; font-size:11.5px; }
+  .rp-n { display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:var(--accent); color:var(--accent-ink); font-weight:800; font-size:11px; }
+  .rp-n.none { background:none; color:var(--muted); }
+  .rp-view { display:grid; grid-template-rows:auto 1fr; min-height:0; min-width:0; }
+  .rp-cap { padding:12px 16px; border-bottom:1px solid var(--line); min-height:74px; }
+  .rp-what { font-size:16px; font-weight:700; line-height:1.4; } .rp-what.bad { color:var(--bad); } .rp-what.ok { color:var(--ok); }
+  .rp-where { font-size:12.5px; color:var(--muted); margin-top:5px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; } .rp-where b { color:var(--ink); }
+  .rp-count { margin-left:auto; }
+  .rp-img { overflow:auto; background:var(--sunken, #eef1f6); padding:14px; min-height:0; }
+  .rp-img img { display:block; width:100%; max-width:1280px; margin:0 auto; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  .rp-wait { padding:80px 20px; text-align:center; color:var(--muted); }
+  .rp-foot { display:flex; align-items:center; gap:10px; padding:10px 16px; border-top:1px solid var(--line); }
+  .rp-sep { width:1px; height:22px; background:var(--line); margin:0 4px; } .rp-badbtn { color:var(--bad); border-color:var(--bad); font-weight:700; }
+  .rp-pos { font-weight:700; font-variant-numeric:tabular-nums; min-width:150px; text-align:center; }
+  .rp-keys { font-size:12px; color:var(--muted); margin-left:auto; }
+  @media (max-width:1000px) { .rp-main { grid-template-columns:1fr; grid-template-rows:170px 1fr; } .rp-list { border-right:0; border-bottom:1px solid var(--line); } .rp-keys { display:none; } }
+  /* The result card, compact: label, headline, short labelled lines, one small meta line */
+  .verdict { margin:20px 0 24px !important; padding:12px 16px !important; gap:12px !important; }
+  /* Clear gaps between the sections of a result: terms, the result card, the three cards, each titled section */
+  .trow { margin:14px 0 0 !important; }
+  .cards3 { margin:0 0 32px !important; }
+  .sec { margin:0 0 32px !important; } .sec-t { margin:0 0 14px !important; }
+  .verdict .v-icon { width:30px; height:30px; font-size:15px; margin-top:2px; }
+  .verdict .v-label { font-size:11.5px; }
+  .verdict .v-headline { font-size:16.5px !important; line-height:1.35 !important; margin-top:1px !important; }
+  .v-facts { margin-top:6px; display:grid; gap:3px; }
+  .v-fact { display:grid; grid-template-columns:auto 1fr; gap:8px; font-size:13.5px; line-height:1.45; align-items:baseline; }
+  .v-fact > b { font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; white-space:nowrap; padding:1px 7px; border-radius:6px; background:color-mix(in srgb, currentColor 13%, transparent); }
+  .v-fact > span { color:var(--ink); }
+  .v-livebtn { margin-top:10px; }
+  /* "On the live system" pop-up: the Live monitor's records table, filtered to this test's problem */
+  #liveModal { position:fixed; inset:0; z-index:9000; background:rgba(8, 12, 24, .74); display:grid; place-items:center; }
+  #liveModal[hidden] { display:none; }
+  .lm-box { width:min(1500px, 96vw); max-height:92vh; background:var(--surface); color:var(--ink); border-radius:14px; display:grid; grid-template-rows:auto 1fr auto; overflow:hidden; box-shadow:0 20px 70px rgba(0, 0, 0, .45); }
+  .lm-head { display:flex; align-items:center; gap:12px; padding:12px 16px; border-bottom:1px solid var(--line); }
+  .lm-title { flex:1 1 auto; font-weight:800; font-size:15.5px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .lm-title span { font-weight:600; color:var(--muted); }
+  .lm-body { overflow:auto; padding:14px 16px; font-size:14px; line-height:1.5; min-height:120px; }
+  .lm-body .la-line { font-size:16px; } .lm-table { margin-top:10px; } .lm-table td code { white-space:nowrap; }
+  .lm-foot { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:10px 16px; border-top:1px solid var(--line); font-size:12.5px; color:var(--muted); }
+  .live-ans { border:1px solid var(--mon, var(--accent)); border-left-width:4px; border-radius:10px; padding:12px 16px; margin:-12px 0 24px; background:var(--surface); font-size:14px; line-height:1.5; }
+  .la-line { margin:2px 0; } .la-line.yes > b { color:var(--bad); } .la-line.no > b { color:var(--ok); }
+  .la-when { color:var(--muted); }
+  .la-src { font-size:12.5px; color:var(--muted); margin:0 0 8px; }
+  .la-foot { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:10px; font-size:12.5px; color:var(--muted); }
+  .v-meta { margin-top:6px; font-size:12px; color:var(--muted); }
+  .v-meta .v-old { color:var(--warn); font-weight:600; } .v-meta .v-ran { color:var(--ok); font-weight:700; }
+  .verdict.just { animation:ranflash 1.6s ease-out 1; }
+  .iss-head h2 { margin-bottom:2px; }
+  .stale-result { opacity:.35; filter:grayscale(.7); pointer-events:none; }
+  .ran-banner { border:1px solid transparent; background:var(--ok-soft); color:var(--ink); border-radius:10px; padding:10px 14px; margin:0 0 14px; font-size:13.5px; line-height:1.5; animation:ranflash 1.6s ease-out 1; }
+  .ran-banner > b:first-child { color:var(--ok); }
+  @keyframes ranflash { 0% { box-shadow:0 0 0 4px var(--ok); } 100% { box-shadow:0 0 0 0 transparent; } }
   .snap-diff { margin-top:10px; border:1px solid var(--line); border-radius:10px; background:var(--surface); padding:10px 14px; font-size:13px; }
   .snap-diff .sd-h { font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
   .snap-diff .sd-cols { display:grid; grid-template-columns:1fr 1fr; gap:4px 16px; }
@@ -1033,6 +1121,7 @@
   .mon-table td { vertical-align:middle; }
   .mon-res { display:inline-block; font-size:12.5px; font-weight:800; padding:2px 10px; border-radius:999px; white-space:nowrap; }
   .mon-res.r-ok { color:var(--ok); background:var(--ok-soft); } .mon-res.r-bad { color:var(--bad); background:var(--bad-soft); } .mon-res.r-warn { color:var(--warn); background:var(--warn-soft); }
+  .mon-reads { margin:0 0 14px; font-size:13.5px; } .mon-reads summary { cursor:pointer; padding:8px 12px; border:1px solid var(--line); border-radius:10px; background:var(--surface); } .mon-reads table { margin-top:8px; }
   .mon-recent { display:inline-block; font-size:12px; font-weight:700; padding:1px 8px; border-radius:999px; white-space:nowrap; }
   .mon-recent.r-bad { color:var(--bad); background:var(--bad-soft); } .mon-recent.r-warn { color:var(--warn); background:var(--warn-soft); } .mon-recent.r-ok { color:var(--ok); background:var(--ok-soft); }
   .mon-hist { font-size:12px; white-space:nowrap; font-variant-numeric:tabular-nums; }
@@ -1519,6 +1608,10 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 const APP = 'http://127.0.0.1:5173';
+// "Open in the app" links: the lab signs this browser in to the LOCAL app (fake data) as the test admin and opens the page.
+const appLink = (path) => '/open-app?path=' + encodeURIComponent(path || '/');
+document.addEventListener('click', (e) => { const a = e.target.closest?.('a[href^="' + APP + '"]'); if (a) a.href = appLink(a.getAttribute('href').slice(APP.length)); }, true);
+document.addEventListener('auxclick', (e) => { const a = e.target.closest?.('a[href^="' + APP + '"]'); if (a) a.href = appLink(a.getAttribute('href').slice(APP.length)); }, true);
 
 // Plain-language status names (the report keeps the technical ones).
 const STATUS = {
@@ -1541,6 +1634,7 @@ const STAGES = [
   { key:'jobs', name:'Installation & Jobs', plan:['Contractor matching and restrictions', 'Contractor invoices', 'Job issues and escalations'] },
   { key:'finance', name:'Commission & Finance', plan:['Add-on commission (M21)', 'Finance digests and reports', 'Subcontractor payments'] },
   { key:'after', name:'Warranty & Support', plan:['Warranty claims', 'Support tickets'] },
+  { key:'journey', name:'Whole job', star:true, plan:['One job from the lead email to the final payment'] },
 ];
 
 let status = null, stage = 'leads', selected = store.get('lab-selected');
@@ -1600,7 +1694,7 @@ function showArea(a) {
 }
 function renderNav() {
   const extras = `<span class="nav-extras">${RESULT_EXTRAS.map(([k, l, t]) => `<button data-k="${k}" class="extra ${k === stage ? 'on' : ''}" title="${esc(t)}">${l}</button>`).join('')}<button id="presentBtn" class="extra" title="Step through the issues one at a time, to present or review (keys: → next, ← back, Esc exit)">▶ Walkthrough</button></span>`;
-  $('#nav').innerHTML = STAGES.map((s, i) => { const ok = isReady(s); return `<button data-k="${s.key}" class="${s.key === stage ? 'on' : ''} ${ok ? '' : 'soon'}"><span class="num">${i + 1}</span>${esc(s.name)}${ok ? '': '<span class="soon-tag">soon</span>'}</button>`; }).join('') + extras;
+  $('#nav').innerHTML = [...STAGES.filter((s) => s.star), ...STAGES.filter((s) => !s.star)].map((s) => { const i = STAGES.indexOf(s); const ok = isReady(s); return `<button data-k="${s.key}" class="${s.key === stage ? 'on' : ''} ${ok ? '' : 'soon'}" ${s.star ? 'title="One job followed from the lead email to the final payment, with the app screen at every stage"' : ''}><span class="num">${s.star ? '★' : i + 1}</span>${esc(s.name)}${ok ? '': '<span class="soon-tag">soon</span>'}</button>`; }).join('') + extras;
 }
 function showStage() {
   // Any page inside Test results: make sure that area is the one showing.
@@ -1623,7 +1717,7 @@ function showStage() {
     $('#otherStage').innerHTML = `<h2 style="margin-top:0">Stage ${i + 1} · ${esc(s.name)}</h2><p>Not built yet. Planned issues for this stage, from the code review’s bug list:</p><ul>${s.plan.map((p) => `<li>${esc(p)}</li>`).join('')}</ul><p class="hint">It will work like Leads: one card per issue, a Run button, and the result left in the test database to see in the app.</p>`;
     return;
   }
-  $('#sTitle').textContent = `Stage ${i + 1} · ${sd.name}`;
+  $('#sTitle').textContent = s.star ? `★ ${sd.name}: one job, start to finish` : `Stage ${i + 1} · ${sd.name}`;
   $('#sBlurb').textContent = sd.blurb || '';
   renderStageScore(); renderStageList(); renderStageDetail(); renderCoverage(stage, '#sCov'); renderRegisterCoverage(stage, '#sReg'); renderChips(stage);
 }
@@ -1731,7 +1825,12 @@ function renderSnaps(r, runLabel = 'Reproduce') {
   const pairs = s.pairs || (s.shots ? (s.unchanged ? [] : [{ path: s.page, title: 'Stage page', state: 'changed', shots: s.shots }]) : []);
   if (!pairs.length) {
     const looked = (s.looked || [s.page]).map((p) => `<code>${esc(p)}</code>`).join(', ');
-    return `<div class="sec snaps">${head}<div class="snap-none">Nothing changed on the app pages the lab looked at (${looked}). This issue happens behind the scenes: it does not show on a screen. See “What happens, step by step” below.</div></div>`;
+    const none = `<div class="snap-none">Nothing changed on the app pages the lab looked at (${looked}). This issue happens behind the scenes: it does not change a screen. See “What happens, step by step” below.</div>`;
+    // Still show the pages as they are now, so there is a screen to look at.
+    const same = (s.same || []).filter((p) => p.shots?.length && !p.shots[0].error);
+    if (!same.length) return `<div class="sec snaps">${head}${none}</div>`;
+    const cards = same.map((p) => { const x = p.shots[p.shots.length - 1]; return `<div class="snap-pair"><div class="snap-ph"><b>${esc(p.title)}</b><code>${esc(p.path)}</code><span class="snap-tag">looks the same before and after</span><a href="${esc(APP + p.path)}" target="_blank">Open in the app ↗</a></div><div class="snap-row one"><figure class="snap snap-after" data-snap-label="As it is now" data-snap-meta="${esc(p.path + ' · ' + new Date(x.at).toLocaleTimeString())}"><figcaption><b>As it is now</b><span>${esc(new Date(x.at).toLocaleTimeString())}</span></figcaption><button class="snap-open" title="Open large"><img src="${esc(x.file)}" alt="${esc(p.path)} in the app" loading="lazy"></button></figure></div></div>`; }).join('');
+    return `<div class="sec snaps">${head}${none}${cards}</div>`;
   }
   const NAME = { before: 'Before', after: 'After' };
   const card = (x) => {
@@ -1751,6 +1850,309 @@ function renderSnaps(r, runLabel = 'Reproduce') {
     return `<div class="snap-pair"><div class="snap-ph"><b>${esc(p.title)}</b><code>${esc(p.path)}</code>${note}<a href="${esc(APP + p.path)}" target="_blank">Open in the app ↗</a></div><div class="snap-row${p.shots.length === 1 ? ' one' : ''}">${cards}</div>${chg}</div>`;
   }).join('');
   return `<div class="sec snaps">${head}<div class="snap-hint">The app pages this test changed, on the local copy with fake data. Before = just before the test’s first step; After = when the steps finished. Click a picture to open it large and flip between Before and After.</div>${rows}</div>`;
+}
+
+// ---------------------------------------------------------------- ▶ The run, step by step
+// Every step of a run is one slide: what happened, and the screen of the local app at that moment.
+// A step without a new screen (a stage heading, a check, a step that changed nothing) keeps the last screen.
+function stepsOf(events) {
+  const out = [];
+  for (const e of events || []) {
+    if (e.error && !e.shot) continue;
+    const prev = out[out.length - 1];
+    // "the app ran X" followed by the picture taken for it = one step
+    if (e.shot && prev && !prev.shot && prev.text === e.text) { Object.assign(prev, { shot: e.shot, path: e.path, title: e.title, same: !!e.same }); continue; }
+    // the last step says how the test ended, in the words used on the page
+    const end = e.done && e.result ? { text: `Finished: ${VERDICT[e.result] || e.result}. ${e.headline || ''}`.trim(), ok: (STATUS[e.result] || {}).cls === 'bad' ? false : (STATUS[e.result] || {}).cls === 'ok' ? true : undefined } : {};
+    out.push({ text: e.text, shot: e.shot || null, path: e.path || null, title: e.title || null, same: !!e.same, stage: e.stage, ok: e.ok, done: !!e.done, failed: !!e.failed, ...end });
+  }
+  let last = null;
+  for (const st of out) { if (st.shot) last = st; st.view = st.shot ? st : last; }
+  const firstBad = out.find((x) => x.ok === false && !x.done);
+  for (const st of out) if (st.done && firstBad?.view) st.view = firstBad.view;
+  return out;
+}
+
+// The pop-up player. Used live while a test runs (new steps are added at the end; you stay where you are
+// unless "Follow the run" is on) and afterwards to replay a finished run.
+const rp = { steps: [], i: 0, follow: true, running: false, title: '', t0: 0, verdict: null, timer: null, lastMove: 0, shown: null, listN: -1, onClose: null };
+function rpEl() {
+  let el = document.getElementById('runPlayer');
+  if (el) return el;
+  el = document.createElement('div'); el.id = 'runPlayer'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'The run, step by step');
+  el.innerHTML = '<div class="rp-box"><div class="rp-head"><div class="rp-title" id="rpTitle"></div><div class="rp-status" id="rpStatus"></div><button class="rp-x" id="rpClose" title="Close (Esc). The test keeps running.">✕</button></div>'
+    + '<div class="rp-main"><ol class="rp-list" id="rpList"></ol><div class="rp-view"><div class="rp-cap" id="rpCap"></div><div class="rp-img" id="rpImg"><div class="rp-wait" id="rpWait">The first screen appears in a few seconds.</div><img id="rpPic" alt="" hidden></div></div></div>'
+    + '<div class="rp-foot"><button class="btn" id="rpPrev" title="Previous step (←)">◀ Back</button><span class="rp-pos" id="rpPos"></span><button class="btn" id="rpNext" title="Next step (→)">Next ▶</button><span class="rp-sep"></span><button class="btn" id="rpPrevS" title="Back to the previous new screen (↑)">⏮ Previous screen</button><button class="btn" id="rpNextS" title="On to the next new screen (↓)">Next screen ⏭</button><button class="btn rp-badbtn" id="rpBad" title="Jump to the first step that is not as expected">✕ Where it goes wrong</button><button class="btn" id="rpLive" title="Jump to the newest step and keep following">⏭ Follow the run</button><span class="rp-keys">← → step · ↑ ↓ screen · Esc to close</span><button class="btn primary" id="rpDone">See the full result</button></div></div>';
+  document.body.appendChild(el);
+  el.addEventListener('click', (e) => {
+    if (e.target === el || e.target.closest('#rpClose') || e.target.closest('#rpDone')) { rpClose(); return; }
+    if (e.target.closest('#rpPrev')) { rpGo(rp.i - 1, true); return; }
+    if (e.target.closest('#rpNext')) { rpGo(rp.i + 1, true); return; }
+    if (e.target.closest('#rpNextS')) { rpScreen(1); return; }
+    if (e.target.closest('#rpPrevS')) { rpScreen(-1); return; }
+    if (e.target.closest('#rpBad')) { const k = rp.steps.findIndex((x) => x.ok === false && !x.done); if (k >= 0) rpGo(k, true); return; }
+    if (e.target.closest('#rpLive')) { rp.follow = true; rpGo(rp.steps.length - 1, false); return; }
+    const li = e.target.closest('[data-rp-i]'); if (li) rpGo(Number(li.dataset.rpI), true);
+  });
+  return el;
+}
+document.addEventListener('keydown', (e) => {
+  const el = document.getElementById('runPlayer');
+  if (!el || el.hidden) return;
+  if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); rpClose(); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); e.stopImmediatePropagation(); rpGo(rp.i + 1, true); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopImmediatePropagation(); rpGo(rp.i - 1, true); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); e.stopImmediatePropagation(); rpScreen(1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); e.stopImmediatePropagation(); rpScreen(-1); }
+}, true);
+/** The list of steps is rebuilt only when a step is added: moving between steps never redraws it. */
+function rpList() {
+  const el = rpEl();
+  if (rp.listN === rp.steps.length) return;
+  rp.listN = rp.steps.length;
+  let n = 0;
+  el.querySelector('#rpList').innerHTML = rp.steps.map((st, k) => {
+    const cls = st.ok === false || st.failed ? 'bad' : st.ok === true ? 'ok' : st.stage != null ? 'stage' : st.done ? 'done' : '';
+    const num = st.shot && !st.same ? '<span class="rp-n">' + (++n) + '</span>' : '<span class="rp-n none">·</span>';
+    return '<li class="' + cls + '" data-rp-i="' + k + '">' + num + '<span class="rp-t">' + (st.ok === false ? '✕ ' : st.ok === true ? '✓ ' : '') + esc(maskPersonal(st.text)) + (st.shot && st.title ? ' <i>' + esc(st.title) + '</i>' : '') + '</span></li>';
+  }).join('') || '<li class="stage"><span class="rp-n none">·</span><span class="rp-t">Starting…</span></li>';
+  rpMark();
+}
+function rpMark() {
+  const el = rpEl();
+  el.querySelectorAll('#rpList li').forEach((li) => li.classList.toggle('on', Number(li.dataset.rpI) === rp.i));
+  el.querySelector('#rpList li.on')?.scrollIntoView({ block: 'nearest' });
+}
+/** Show step i. byHand = the person moved: stop following the run. */
+function rpGo(i, byHand) {
+  const el = rpEl(), n = rp.steps.length;
+  if (!n) return;
+  i = Math.max(0, Math.min(n - 1, i));
+  if (byHand) rp.follow = i === n - 1 && rp.running;
+  rp.i = i; rp.lastMove = Date.now();
+  const st = rp.steps[i], v = st.view;
+  rpMark();
+  const screens = rp.steps.filter((x) => x.shot && !x.same).length;
+  el.querySelector('#rpPos').textContent = 'Step ' + (i + 1) + ' of ' + n + (rp.running ? ' so far' : '');
+  el.querySelector('#rpPrev').disabled = i === 0;
+  el.querySelector('#rpNext').disabled = i === n - 1;
+  el.querySelector('#rpLive').hidden = !rp.running || rp.follow;
+  el.querySelector('#rpBad').hidden = !rp.steps.some((x) => x.ok === false && !x.done);
+  const tone = st.ok === false || st.failed ? 'bad' : st.ok === true ? 'ok' : '';
+  el.querySelector('#rpCap').innerHTML = '<div class="rp-what ' + tone + '">' + (st.ok === false ? '✕ ' : st.ok === true ? '✓ ' : '') + esc(maskPersonal(st.text)) + '</div>'
+    + '<div class="rp-where">' + (v ? (st.shot ? (st.same ? 'This step changed nothing on this screen: ' : 'The app after this step: ') : 'No new screen for this step. Still showing: ') + '<b>' + esc(v.title || v.path) + '</b> <code>' + esc(v.path) + '</code> <a href="' + esc(APP + v.path) + '" target="_blank">Open this page in the app ↗</a>' : 'No screen yet.') + '<span class="rp-count">' + screens + ' screen' + (screens === 1 ? '' : 's') + (rp.running ? ' so far' : '') + '</span></div>';
+  // Swap the picture only once the new one is loaded: no blank flash between steps.
+  const pic = el.querySelector('#rpPic'), wait = el.querySelector('#rpWait');
+  if (!v) { pic.hidden = true; wait.hidden = false; rp.shown = null; return; }
+  if (rp.shown === v.shot) return;
+  rp.shown = v.shot;
+  const im = new Image();
+  im.onload = () => { if (rp.shown !== v.shot) return; pic.src = v.shot; pic.alt = 'The local app: ' + v.path; pic.hidden = false; wait.hidden = true; el.querySelector('#rpImg').scrollTop = 0; };
+  im.src = v.shot;
+}
+/** Jump to the next (dir 1) or previous (dir -1) step that has a new screen. */
+function rpScreen(dir) {
+  for (let k = rp.i + dir; k >= 0 && k < rp.steps.length; k += dir) if (rp.steps[k].shot && !rp.steps[k].same) { rpGo(k, true); return; }
+}
+function rpStatus() {
+  const el = rpEl(), box = el.querySelector('#rpStatus');
+  if (rp.running) { box.className = 'rp-status run'; box.innerHTML = '<span class="lr-spin"></span> Running… ' + Math.round((Date.now() - rp.t0) / 1000) + ' s' + (rp.follow ? '' : ' · you are looking at an earlier step'); }
+  else if (rp.verdict) { const stt = STATUS[rp.verdict] || STATUS['Test error']; box.className = 'rp-status v-' + stt.cls; box.textContent = 'Finished: ' + (VERDICT[rp.verdict] || rp.verdict); }
+  else { box.className = 'rp-status'; box.textContent = ''; }
+  el.querySelector('#rpDone').hidden = rp.running;
+  el.querySelector('#rpLive').hidden = !rp.running || rp.follow;
+}
+/** New steps arrived (live) or a finished run is loaded. */
+function rpSet(events) {
+  const steps = stepsOf(events);
+  if (steps.length < rp.steps.length) return; // never go backwards
+  const grew = steps.length !== rp.steps.length || steps.some((x, k) => x.shot !== rp.steps[k]?.shot);
+  rp.steps = steps;
+  if (!grew) return;
+  rp.listN = -1; rpList();
+  if (rp.steps.length && rp.shown === null && !rp.follow) rpGo(rp.i, false);
+  if (rp.steps.length === 1) rpGo(0, false);
+  else rpGo(rp.i, false); // refresh position text and a screen that arrived for the step being shown
+}
+function rpOpen({ title, running = false, events = [], verdict = null, at = null, onClose = null }) {
+  const el = rpEl();
+  clearInterval(rp.timer);
+  Object.assign(rp, { steps: [], i: 0, follow: running, running, title, t0: Date.now(), verdict, lastMove: 0, shown: null, listN: -1, onClose });
+  el.querySelector('#rpTitle').textContent = title;
+  el.querySelector('#rpPic').hidden = true; el.querySelector('#rpWait').hidden = false; el.querySelector('#rpCap').innerHTML = '';
+  el.querySelector('#rpWait').textContent = running ? 'The first screen appears in a few seconds.' : 'No screen for this step.';
+  el.hidden = false; document.body.classList.add('rp-open');
+  rpList(); rpSet(events);
+  if (at != null) rpGo(at, true); else if (rp.steps.length) rpGo(0, false);
+  rpStatus();
+  // While following a live run: move on one step at a time, never faster than one every 1.5 s, so each can be read.
+  rp.timer = setInterval(() => {
+    rpStatus();
+    if (rp.follow && rp.i < rp.steps.length - 1 && Date.now() - rp.lastMove > 1500) rpGo(rp.i + 1, false);
+    if (!rp.running && (!rp.follow || rp.i >= rp.steps.length - 1)) { clearInterval(rp.timer); rpStatus(); }
+  }, 300);
+}
+function rpFinish(result) {
+  rp.running = false; rp.verdict = result?.result || 'Test error';
+  if (result?.runLog) rpSet(result.runLog);
+  rpStatus(); if (rp.steps.length) rpGo(rp.i, false);
+}
+function rpClose() { const el = document.getElementById('runPlayer'); if (el) el.hidden = true; document.body.classList.remove('rp-open'); const f = rp.onClose; rp.onClose = null; if (f) f(); }
+const rpIsOpen = () => { const el = document.getElementById('runPlayer'); return Boolean(el && !el.hidden); };
+
+// The run on screen, in the result: every screen in order. Click one to open the player at that step.
+const filmStore = [];
+function renderRunFilm(r, title) {
+  const steps = stepsOf(r?.runLog);
+  const screens = steps.filter((x) => x.shot && !x.same);
+  if (screens.length < 2) return '';
+  const id = filmStore.push({ r, title }) - 1;
+  let n = 0, h = '';
+  steps.forEach((st, k) => {
+    if (st.shot && st.same) { h += '<div class="film-mark quiet">' + esc(maskPersonal(st.text)) + ' <i>No change on screen.</i></div>'; return; }
+    if (!st.shot) { if (st.stage != null) h += '<div class="film-mark ' + (st.ok === false ? 'bad' : st.ok === true ? 'ok' : '') + '">' + (st.ok === false ? '✕ ' : st.ok === true ? '✓ ' : '') + esc(maskPersonal(st.text)) + '</div>'; return; }
+    n += 1;
+    h += '<figure class="snap film-card"><button class="film-open" data-film="' + id + '" data-film-step="' + k + '" title="Open large, step by step"><img src="' + esc(st.shot) + '" alt="Screen ' + n + ': ' + esc(st.path) + '" loading="lazy"></button><figcaption><span class="film-n">' + n + '</span><span class="film-c">' + esc(maskPersonal(st.text)) + '</span><a class="film-go" href="' + esc(APP + st.path) + '" target="_blank" title="Open this page in the local app">' + esc(st.title || st.path) + ' ↗</a></figcaption></figure>';
+  });
+  return '<div class="sec snaps"><div class="sec-t">The run on screen, step by step (' + screens.length + ' screens)</div><div class="film-bar"><button class="btn primary" data-film="' + id + '" data-film-step="0">▶ Play the run step by step</button><span class="snap-hint" style="margin:0">Opens large. Go back and forth with ◀ ▶ or the ← → keys; each step shows what happened and the screen of the local app (fake data) at that moment. Or click any screen below.</span></div><div class="snap-row film">' + h + '</div></div>';
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-film]'); if (!b) return;
+  const f = filmStore[Number(b.dataset.film)]; if (!f) return;
+  rpOpen({ title: f.title || 'The run, step by step', running: false, events: f.r.runLog, verdict: f.r.result, at: Number(b.dataset.filmStep) || 0 });
+});
+
+// ---- "Run this test": the player opens and follows the run; a slim bar stays on the page.
+let liveStop = null;
+function liveRunStart(elSel, title) {
+  if (liveStop) liveStop();
+  const t0 = Date.now();
+  let stopped = false;
+  const mount = () => {
+    const root = document.querySelector(elSel); if (!root) return null;
+    let box = root.querySelector('#liveRun');
+    if (!box) {
+      const head = root.querySelector('.iss-head'); if (!head) return null;
+      [...root.children].forEach((ch) => { if (ch !== head) ch.classList.add('stale-result'); });
+      head.insertAdjacentHTML('afterend', '<div class="liverun" id="liveRun"><span class="lr-spin"></span><b>Running this test…</b><span class="lr-time" id="lrTime"></span><span class="lr-hint" id="lrNow">Starting…</span><button class="btn" id="lrShow">▶ Show the run</button><div class="lr-old">Below: the previous result. It is replaced when this run finishes.</div></div>');
+      box = root.querySelector('#liveRun');
+      box.querySelector('#lrShow').onclick = () => { const el = rpEl(); el.hidden = false; document.body.classList.add('rp-open'); };
+    }
+    return box;
+  };
+  rpOpen({ title, running: true });
+  const tick = async () => {
+    if (stopped) return;
+    let run = null;
+    try { run = (await api('/api/reproduce/progress')).run; } catch { /* keep the last */ }
+    if (stopped) return;
+    const box = mount();
+    if (box) box.querySelector('#lrTime').textContent = Math.round((Date.now() - t0) / 1000) + ' s';
+    if (!run || Date.parse(run.startedAt) < t0 - 5000) return; // an earlier run
+    rpSet(run.events);
+    const last = run.events[run.events.length - 1];
+    if (box && last) box.querySelector('#lrNow').textContent = maskPersonal(last.text);
+  };
+  tick();
+  const timer = setInterval(tick, 1000);
+  liveStop = (result) => { stopped = true; clearInterval(timer); liveStop = null; rpFinish(result); };
+  return liveStop;
+}
+
+// ---------------------------------------------------------------- 🩺 Is this test's problem on the live system?
+// Answers come from the read-only Live monitor check linked to the test (lab/live-links.mjs).
+const liveAns = {}; // key -> { loading, data, running, step, err, limit }
+let liveKey = null; // the test whose pop-up is open
+const liveAnsBox = () => ''; // (the answer used to open under the card; it is a pop-up now)
+const lday = (d) => (d ? new Date(String(d).length <= 10 ? d + 'T12:00:00' : d).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : '');
+function liveModalEl() {
+  let el = document.getElementById('liveModal');
+  if (el) return el;
+  el = document.createElement('div'); el.id = 'liveModal'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Is this happening on the live system?');
+  el.innerHTML = '<div class="lm-box"><div class="lm-head"><div class="lm-title" id="lmTitle"></div><button class="rp-x" data-lm-close title="Close (Esc)">✕</button></div><div class="lm-body" id="lmBody"></div><div class="lm-foot" id="lmFoot"></div></div>';
+  document.body.appendChild(el);
+  el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('[data-lm-close]')) liveModalClose(); });
+  return el;
+}
+function liveModalClose() { const el = document.getElementById('liveModal'); if (el) el.hidden = true; document.body.classList.remove('rp-open'); liveKey = null; }
+document.addEventListener('keydown', (e) => { if (liveKey && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); liveModalClose(); } }, true);
+function liveModalDraw() {
+  const key = liveKey; if (!key) return;
+  const el = liveModalEl(), a = liveAns[key] || {};
+  const [stageKey, id] = key.split(':');
+  const c = (stageKey === 'leads' ? status.lead_catalog.find((x) => x.id === id) : null) || stageData(stageKey)?.cases.find((x) => x.id === id);
+  el.querySelector('#lmTitle').innerHTML = '🩺 On the live system: <span>' + esc(id) + ' · ' + esc(c?.title || '') + '</span>';
+  let h = '', foot = '';
+  if (a.err) h += '<div class="ai-msg ai-bad">' + esc(a.err) + '</div>';
+  const d = a.data?.answer;
+  if (a.loading && !d) h += '<p><span class="lr-spin"></span> Looking at the copy of the live data on this PC…</p>';
+  else if (d && !d.covered) {
+    const real = realOf(key) || realOf(id);
+    h += '<div class="la-line"><b>No live check covers this test yet.</b> The Live monitor has no read-only check that can see this problem in the live data, so the lab cannot show records for it.' + (real?.how ? ' What is known from the code: ' + esc(maskPersonal(real.how)) : '') + '</div><p class="hint">Checks exist today for: lead numbers, payment schedules and their totals, contract locks, material order totals, AI call results, add-ons of cancelled jobs, lead-type switches.</p>';
+  } else for (const l of d?.links || []) {
+    if (l.never) { h += '<div class="la-line"><b>Not checked yet.</b> The live check “' + esc(l.title || l.check) + '” has not been run' + (l.error ? ' (last try: ' + esc(l.error) + ')' : '') + '. It counts ' + esc(l.what) + '.</div>'; continue; }
+    const yes = l.count > 0;
+    h += '<div class="la-line ' + (yes ? 'yes' : 'no') + '"><b>' + (yes ? 'Yes: ' + l.count.toLocaleString() : 'No sign of it: 0') + '</b> ' + esc(l.what) + (yes ? '' : ' were found') + ', out of ' + (l.checked || 0).toLocaleString() + ' records checked.' + (yes && l.dated ? ' <span class="la-when">' + l.last7 + ' from the last 7 days, ' + l.last30 + ' from the last 30' + (l.newest ? '; newest ' + esc(lday(l.newest)) : '') + (l.oldest && l.oldest !== l.newest ? ', oldest ' + esc(lday(l.oldest)) : '') + '.</span>' : '') + '</div>';
+    h += '<div class="la-src">From the read-only live check “' + esc(l.title) + '”, data as of ' + esc(new Date(l.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + (l.since ? ' (records from ' + esc(l.since) + ' only)' : '') + '.' + (l.note ? ' ' + esc(l.note) : '') + '</div>';
+    // the same records table as the Live monitor, only the records that show this test's problem
+    const rows = l.rows || [], shown = rows.slice(0, a.limit || 100);
+    if (rows.length) {
+      h += '<div class="rel-tablewrap lm-table"><table class="rel-table mon-rows"><thead><tr><th>Record ID</th><th>Result</th><th>Why</th>' + (l.cols || []).map(([, t]) => '<th>' + esc(t) + '</th>').join('') + '<th></th></tr></thead><tbody>'
+        + shown.map((r) => '<tr class="' + esc(r.result) + '"><td><code title="' + esc(r.id) + '">…' + esc(String(r.id).slice(-8)) + '</code></td><td><span class="mon-res r-' + (r.result === 'pass' ? 'ok' : r.result === 'info' ? 'warn' : 'bad') + '">' + (r.result === 'pass' ? '✓ Pass' : r.result === 'info' ? 'ⓘ Note' : '✕ Fail') + '</span></td><td>' + esc(r.why || '') + '</td>' + (l.cols || []).map(([k]) => '<td>' + esc(String(r[k] ?? '')) + '</td>').join('') + '<td class="mon-links">' + (r.link ? '<a href="' + esc(r.link) + '" target="_blank" rel="noopener">Open in live ↗</a>' : '') + '</td></tr>').join('')
+        + '</tbody></table></div>';
+      if (rows.length > shown.length) h += '<div class="mon-more"><button class="btn" data-lm-more>Show 100 more</button><span class="hint">' + shown.length + ' of ' + rows.length.toLocaleString() + ' shown</span></div>';
+      else if (l.count > rows.length) h += '<p class="hint">The first ' + rows.length.toLocaleString() + ' of ' + l.count.toLocaleString() + ' are listed.</p>';
+    }
+  }
+  const ids = [...new Set((d?.links || []).map((l) => l.check))];
+  if (a.running) foot += '<span class="lr-spin"></span> <span>Bringing the copy up to date from the live system (read-only)… ' + esc(a.step || '') + '</span>';
+  else if (ids.length) foot += '<button class="btn primary" data-lm-run ' + (a.data?.token ? '' : 'disabled title="No access token saved: set it up on the Live monitor page"') + '>↻ Check the live system now</button><span class="hint">Read-only. Fetches only what changed on live since the data above was read; ids, numbers, dates and amounts only.</span><button class="btn" data-lm-mon="' + esc(ids[0]) + '" title="The full check, with the job flow and comments for each record">Open this check in the Live monitor</button>';
+  foot += '<button class="btn" data-lm-close style="margin-left:auto">Close</button>';
+  const body = el.querySelector('#lmBody'), top = body.scrollTop;
+  body.innerHTML = h; body.scrollTop = top;
+  el.querySelector('#lmFoot').innerHTML = foot;
+}
+async function liveAnsLoad(key) {
+  const a = (liveAns[key] ||= {}); a.loading = true;
+  try { a.data = await api('/api/live/for-test?key=' + encodeURIComponent(key)); a.err = null; } catch (e) { a.err = e.message; }
+  a.loading = false;
+}
+document.addEventListener('click', async (e) => {
+  const open = e.target.closest('[data-livecheck]');
+  if (open) {
+    liveKey = open.dataset.livecheck; (liveAns[liveKey] ||= {}).limit = 100;
+    liveModalEl().hidden = false; document.body.classList.add('rp-open'); liveModalDraw();
+    const key = liveKey; await liveAnsLoad(key); if (liveKey === key) liveModalDraw();
+    return;
+  }
+  if (!liveKey) return;
+  if (e.target.closest('[data-lm-more]')) { liveAns[liveKey].limit = (liveAns[liveKey].limit || 100) + 100; liveModalDraw(); return; }
+  const m = e.target.closest('[data-lm-mon]');
+  if (m) { const id = m.dataset.lmMon; liveModalClose(); mon.open = id; mon.filter = 'fail'; showArea('monitor'); return; }
+  if (!e.target.closest('[data-lm-run]')) return;
+  const key = liveKey, a = liveAns[key];
+  const ids = [...new Set((a.data?.answer?.links || []).map((l) => l.check))];
+  a.running = true; a.step = 'starting'; a.err = null; liveModalDraw();
+  try {
+    await api('/api/live/checks', { ids });
+    for (;;) {
+      await new Promise((r) => setTimeout(r, 1500));
+      const st = await api('/api/live');
+      if (!st.job?.running) { if (st.job?.result?.error) a.err = st.job.result.error; break; }
+      if (a.step !== st.job.step) { a.step = st.job.step || ''; if (liveKey === key) liveModalDraw(); }
+    }
+  } catch (err) { a.err = err.message; }
+  a.running = false;
+  await liveAnsLoad(key); if (liveKey === key) liveModalDraw();
+});
+
+// Shown on a result that was just run: so a finished run is never mistaken for "nothing happened".
+const justRan = {};
+function ranNote(key, r) {
+  const j = key && justRan[key];
+  if (!j || !r || Date.now() - j.at > 15 * 60 * 1000) return '';
+  const now = VERDICT[r.result] || r.result, was = j.prev ? (VERDICT[j.prev] || j.prev) : null;
+  return `<span class="v-ran">✓ Just ran (${j.secs} s)${was ? (was === now ? ': same result as the last run' : `: result changed, was “${esc(was)}”`) : ''}</span>`;
 }
 
 // Large viewer: flip between the pictures of one issue (buttons, ← →, Esc closes).
@@ -1807,10 +2209,10 @@ function renderIssue(o) {
   const st = r ? (STATUS[r.result] || STATUS['Test error']) : null;
   const f = r?.flow;
   let h = `<div class="iss-head"><div><div class="kicker"><span class="idc">${esc(c.id)}</span><span>${esc(c.area)}</span>${sevBadge(sev)}${o.noteKey ? vulnTag(o.noteKey) + realTag(o.noteKey) + decisionTag(o.noteKey) : ''}${registerChips(c.register)}${c.sonnet ? '<span class="badge b-none">uses Claude Sonnet</span>' : ''}</div>`;
-  h += `<h2>${esc(c.title)}</h2>${o.noteKey && plainStories[o.noteKey] ? '' : `<div class="iss-sub">${esc(c.plain)}</div>`}</div>`;
+  h += `<h2>${esc(c.title)}</h2>${r || (o.noteKey && plainStories[o.noteKey]) ? '' : `<div class="iss-sub">${esc(c.plain)}</div>`}</div>`;
   h += `<div class="iss-run"><button class="btn primary" id="${o.runId}" title="Runs the app's real backend code on fake data. Never touches the live system." ${o.busy || o.cantRun ? 'disabled' : ''}>${o.busy ? 'Running…' : r ? '↻ ' + o.runLabel + ' again' : '▶ ' + o.runLabel}</button></div></div>`;
 
-  const howTo = `<div class="rcols"><div><div class="rh">In the Test Lab (fake data)</div><ol><li>${o.labText}</li><li>Then open <a href="${esc(o.appUrl)}" target="_blank">${esc(o.appLabel)} ↗</a> (log in, refresh).</li><li>${esc(c.see)}</li></ol></div>`
+  const howTo = `<div class="rcols"><div><div class="rh">In the Test Lab (fake data)</div><ol><li>${o.labText}</li><li>Then open <a href="${esc(o.appUrl)}" target="_blank">${esc(o.appLabel)} ↗</a> (the lab signs you in as the test admin; fake data only).</li><li>${esc(c.see)}</li></ol></div>`
     + `<div><div class="rh">By hand</div>${c.reproduce?.length ? `<ol>${c.reproduce.map((x) => `<li>${esc(maskPersonal(x))}</li>`).join('')}</ol>` : '<div class="hint">No manual steps written yet.</div>'}</div></div>`;
 
   h += plainBox(o.noteKey);
@@ -1823,18 +2225,24 @@ function renderIssue(o) {
     return h;
   }
 
-  // 1. The answer
+  // 1. The answer: ONE card. Result and headline; then short labelled lines (impact, when it happens on live);
+  //    then one small line: which code was tested, when, and whether it was just run.
   const VICON = { bad: '✕', ok: '✓', warn: '?', info: 'i', live: '↗', none: '!' };
-  h += `<div class="verdict v-${st.cls}"><div class="v-icon">${VICON[st.cls] || '!'}</div><div class="v-text"><div class="v-label">${esc(VERDICT[r.result] || r.result)}</div><div class="v-headline">${esc(maskPersonal(f?.headline || r.title || c.title))}</div>${f?.impact_big ? `<div class="v-impact"><span>Impact</span>${esc(maskPersonal(f.impact_big))}</div>` : ''}</div></div>`;
-  // Which version of the app code this result came from (📦 App code).
   {
+    const real = o.noteKey ? realOf(o.noteKey) : null, rk2 = real && REAL[real.kind];
+    const facts = [];
+    if (f?.impact_big) facts.push(`<div class="v-fact"><b>Impact</b><span>${esc(maskPersonal(f.impact_big))}</span></div>`);
+    if (rk2) facts.push(`<div class="v-fact ${rk2.cls}"><b>${rk2.icon} ${esc(rk2.label || rk2.long)}</b><span>${esc(maskPersonal(real.how || rk2.long))}${real.misuse ? ' Only on purpose: it takes someone deliberately sending a hand-made request.' : ''}</span></div>`);
+    // which version of the app code this result came from, and when
     const now = codeInfo?.running, rc = r.codeVersion;
-    const when = r.at ? ' · ' + esc(new Date(r.at).toLocaleString()) : '';
-    if (rc && now && rc.sha !== now.sha) h += `<div class="code-tag old">⚠ Tested on other code: ${esc(rc.label)} · <code>${esc(rc.short)}</code>${when}. The lab now runs ${esc(now.label)} · <code>${esc(now.short)}</code>: press ${esc(o.runLabel)} to test it.</div>`;
-    else if (rc) h += `<div class="code-tag">Tested on ${esc(rc.label)} · <code>${esc(rc.short)}</code>${when}</div>`;
-    else if (now) h += `<div class="code-tag">Tested before code versions were recorded${when}.</div>`;
+    const when = r.at ? new Date(r.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+    let meta = '';
+    if (rc && now && rc.sha !== now.sha) meta = `<span class="v-old">⚠ Tested on other code (${esc(rc.label)} · <code>${esc(rc.short)}</code>${when ? ', ' + esc(when) : ''}). The lab now runs <code>${esc(now.short)}</code>: press ${esc(o.runLabel)}.</span>`;
+    else if (rc) meta = `Tested on ${esc(rc.label)} · <code>${esc(rc.short)}</code>${when ? ' · ' + esc(when) : ''}`;
+    else if (when) meta = `Tested ${esc(when)}`;
+    const ran = ranNote(o.noteKey, r);
+    h += `<div class="verdict v-${st.cls}${ran ? ' just' : ''}"><div class="v-icon">${VICON[st.cls] || '!'}</div><div class="v-text"><div class="v-label">${esc(VERDICT[r.result] || r.result)}</div><div class="v-headline">${esc(maskPersonal(f?.headline || r.title || c.title))}</div>${facts.length ? `<div class="v-facts">${facts.join('')}</div>` : ''}<div class="v-meta">${meta}${meta && ran ? ' · ' : ''}${ran}</div><div class="v-livebtn"><button class="btn" data-livecheck="${esc((o.stageKey || 'leads') + ':' + c.id)}" title="Read-only: looks in the live data for records that show this problem. Changes nothing.">🩺 Check if this is happening on the live system</button></div></div></div>` + liveAnsBox((o.stageKey || 'leads') + ':' + c.id);
   }
-  if (o.noteKey) h += realBanner(o.noteKey);
   // 2. Three short cards
   h += `<div class="cards3">`
     + `<div class="card3 c-impact"><div class="h"><span class="ci">⚠</span>Why it matters ${sevBadge(sev)}</div><div class="cb">${esc(c.impact || c.why)}</div></div>`
@@ -1843,12 +2251,15 @@ function renderIssue(o) {
   // 2a. Pointers into the code that are out of date on this code version
   if (r.codeDrift?.length) h += `<div class="drift-note"><b>🔧 This test needs updating</b><span>The result above still comes from running the app. But the test also points at code to explain it, and ${r.codeDrift.length === 1 ? 'that code has' : `${r.codeDrift.length} of those places have`} changed in this version:</span><ul>${r.codeDrift.map((d) => `<li><code>${esc(d.file)}</code>: ${esc(d.what)}</li>`).join('')}</ul></div>`;
   // 2b. Before / after pictures of the local app (taken by Reproduce)
-  h += renderSnaps(r, o.runLabel);
-  // 3. Step by step
-  if (f?.steps?.length) h += `<div class="sec"><div class="sec-t">What happens, step by step</div>${renderTimeline(f.steps)}</div>`;
-  else h += `<div class="sec"><div class="sec-t">What happened</div><div class="card3">${esc(maskPersonal(r.observed))}</div></div>`;
+  // 3. Step by step (for a long story, e.g. a whole job, the story comes first and the screens after it)
+  const story = f?.steps?.length ? `<div class="sec"><div class="sec-t">What happens, step by step</div>${renderTimeline(f.steps)}</div>` : '';
+  const film = renderRunFilm(r, `${c.id} · ${c.title}`);
+  if (film) h += story + film + renderSnaps(r, o.runLabel);
+  else h += renderSnaps(r, o.runLabel) + story;
+  if (!f?.steps?.length) h += `<div class="sec"><div class="sec-t">What happened</div><div class="card3">${esc(maskPersonal(r.observed))}</div></div>`;
   // 4. Everything else sits behind one "More details" button.
   let more = '', parts = [];
+  more += `<div class="md-note"><b>What this test checks:</b> ${esc(maskPersonal(c.plain))}</div>`;
   if (r.note) { more += `<div class="md-note"><b>Also noticed:</b> ${esc(maskPersonal(r.note))}</div>`; parts.push('also noticed'); }
   more += fold('How to reproduce it', howTo); parts.push('how to reproduce');
   more += fold('The technical result (exactly what the test did and saw)', `<div class="two"><div class="box"><div class="h">Expected</div>${esc(maskPersonal(r.expected || '—'))}</div><div class="box happened"><div class="h">What actually happened</div>${esc(maskPersonal(r.observed))}</div></div>${r.steps?.length ? `<div class="h" style="margin-top:10px">Steps the test ran</div><ol>${r.steps.map((x) => `<li>${esc(maskPersonal(x))}</li>`).join('')}</ol>` : ''}`); parts.push('technical result');
@@ -2421,8 +2832,11 @@ function wireFix(el, key, id) {
 
 async function reproduceStage(key, id, el = '#sDetail') {
   renderStageDetail(true, key, el, id);
+  const stop = liveRunStart(el, `${id} · ${stageData(key)?.cases.find((x) => x.id === id)?.title || 'Test'}`), t0 = Date.now(), prev = lastResult[rk(key, id)]?.result || null;
   try { lastResult[rk(key, id)] = (await api('/api/reproduce', { id, stage: key })).result; }
   catch (e) { lastResult[rk(key, id)] = { result: 'Test error', observed: e.message }; }
+  stop(lastResult[rk(key, id)]); justRan[resKey(key, id)] = { at: Date.now(), secs: Math.round((Date.now() - t0) / 1000), prev };
+  { const go = () => document.querySelector(el)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); if (rpIsOpen()) rp.onClose = go; else setTimeout(go, 60); }
   saveResults();
   if (key === 'leads') { renderIssues(); renderScore(); } else { renderStageScore(); renderStageList(); }
   renderStageDetail(false, key, el, id); refresh();
@@ -2662,8 +3076,11 @@ function renderDbLeads(leads) {
 
 async function reproduce(id) {
   renderDetail(true);
+  const stop = liveRunStart('#detail', `${id} · ${status.lead_catalog.find((x) => x.id === id)?.title || 'Test'}`), t0 = Date.now(), prev = lastResult[id]?.result || null;
   try { lastResult[id] = (await api('/api/reproduce', { id })).result; }
   catch (e) { lastResult[id] = { result:'Test error', observed: e.message }; }
+  stop(lastResult[id]); justRan[id] = { at: Date.now(), secs: Math.round((Date.now() - t0) / 1000), prev };
+  { const go = () => document.querySelector('#detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); if (rpIsOpen()) rp.onClose = go; else setTimeout(go, 60); }
   saveResults(); renderIssues(); renderDetail(); await refresh();
 }
 
@@ -3172,7 +3589,7 @@ function renderMonitor() {
     <div class="mon-find"><input id="flowFind" type="search" placeholder="Quote or lead number" autocomplete="off" spellcheck="false"><button class="btn" data-flow-find title="Show the whole job as a flow chart">📜 Find a job</button></div>
     <div class="mon-conn"><span class="mon-pill p-${pill[0]}"><i></i>${pill[1]}</span>${info('conn', connInfo, { right: true, label: 'Connection details' })}</div>
     <div class="mon-ctl"><label>From <input type="date" id="monSince" value="${esc(mon.since || '')}" ${running ? 'disabled' : ''} title="Optional: limits leads, payment schedules and emails to records created from this date"></label>
-      ${runningChecks ? '<button class="btn" data-mon="stop">■ Stop</button>' : `<button class="btn primary" data-mon="checks" ${!s.token || running ? 'disabled' : ''}>▶ Run all checks</button>`}${info('run', runInfo, { right: true, label: 'About running the checks' })}</div>
+      ${runningChecks ? '<button class="btn" data-mon="stop">■ Stop</button>' : `<button class="btn primary" data-mon="checks" ${!s.token || running ? 'disabled' : ''} title="Uses the copy of the live data kept on this PC and fetches only what changed on live since the last read">▶ Run all checks</button><button class="btn" data-mon="checks-full" ${!s.token || running ? 'disabled' : ''} title="Ignore the copy on this PC and read everything from live again (about 190 requests, a few minutes). Needed only if something looks wrong.">↻ Read everything again</button>`}${info('run', runInfo, { right: true, label: 'About running the checks' })}</div>
   </div>`;
   if (mon.err) h += `<div class="ai-msg ai-bad">${esc(mon.err)}</div>`;
   if (running) h += `<div class="mon-progress"><b>${esc(j.step || 'Working')}…</b><span>${monStats(j.stats)}</span>${runningConn ? '<button class="btn" data-mon="stop">■ Stop</button>' : ''}</div>`;
@@ -3190,6 +3607,14 @@ function renderMonitor() {
     <div class="mon-tile ${unknown ? 't-warn' : ''}"><b>${unknown}</b><span>could not check</span></div>
     <div class="mon-tile"><b class="mon-date">${esc(new Date(run.at).toLocaleDateString())}</b><span>last run · ${esc(new Date(run.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}${run.since ? ` · from ${esc(run.since)}` : ''}</span></div>
   </div>`;
+
+  // How the data was read: from the copy on this PC, the copy plus what changed on live, or everything.
+  if (run.reads?.length) {
+    const rd = run.reads, sum = (k) => rd.reduce((n, x) => n + (x[k] || 0), 0);
+    const all = rd.every((x) => x.mode === 'copy'), anyFull = rd.some((x) => x.mode === 'full');
+    const words = { copy: 'copy on this PC, not re-read', changes: 'changes only', full: 'read in full' };
+    h += `<details class="mon-reads"><summary><b>${all ? 'No live read needed' : anyFull ? 'Live data read' : 'Only changes read from live'}</b>: ${sum('records').toLocaleString()} records used, ${sum('requests')} request${sum('requests') === 1 ? '' : 's'} to live${all ? ' (the copy on this PC is less than 15 minutes old)' : `, ${sum('changed').toLocaleString()} new or changed, ${sum('removed').toLocaleString()} removed`}.</summary><table class="rel-table mon-rows"><thead><tr><th>Kind of data</th><th>How it was read</th><th class="n">Records</th><th class="n">New or changed</th><th class="n">Removed</th><th class="n">Requests</th><th>Copy last brought up to date</th></tr></thead><tbody>${rd.map((x) => `<tr><td><code>${esc(x.entity)}</code>${x.name !== x.entity ? ' <span class="hint">' + esc(x.name) + '</span>' : ''}</td><td>${words[x.mode] || esc(x.mode)}</td><td class="n">${(x.records || 0).toLocaleString()}</td><td class="n">${x.mode === 'changes' ? (x.changed || 0).toLocaleString() : '—'}</td><td class="n">${x.mode === 'changes' ? (x.removed || 0).toLocaleString() : '—'}</td><td class="n">${x.requests || 0}</td><td>${x.readAt ? esc(new Date(x.readAt).toLocaleString()) : '—'}</td></tr>`).join('')}</tbody></table></details>`;
+  }
 
   // The checks table.
   const st = { pass: ['✓', 'Pass', 'ok'], fail: ['✕', 'Fail', 'bad'], error: ['?', 'Could not check', 'warn'] };
@@ -3671,6 +4096,7 @@ document.addEventListener('click', async (e) => {
   try {
     if (b.dataset.mon === 'connect') { await api('/api/live/connect', {}); }
     if (b.dataset.mon === 'checks') { mon.since = since; await api('/api/live/checks', { since }); }
+    if (b.dataset.mon === 'checks-full') { mon.since = ''; await api('/api/live/checks', { since: '', full: true }); }
     if (b.dataset.mon === 'inventory') { await api('/api/live/inventory', {}); }
     if (b.dataset.mon === 'stop') { await api('/api/live/stop', {}); }
   } catch (err) { mon.err = err.message; }

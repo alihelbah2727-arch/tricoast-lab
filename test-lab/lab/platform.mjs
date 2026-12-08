@@ -89,7 +89,32 @@ export async function startPlatform({ log = () => {} } = {}) {
   // Coverage: every backend function a test runs, directly or from inside another function.
   const called = new Set();
   const originalCall = runner.call;
-  runner.call = (name, opts) => { called.add(name); return originalCall(name, opts); };
+  // "Run this test" follows the run live: callHook runs after every call a test makes into the app
+  // (not the calls functions make to each other), once the call's writes are stored.
+  let callHook = null;
+  runner.call = async (name, opts) => {
+    called.add(name);
+    const res = await originalCall(name, opts);
+    if (callHook) {
+      try { await env.flush().catch(() => {}); await callHook({ name, status: res.status, authorization: opts?.authorization || null }); } catch { /* following a run never breaks it */ }
+    }
+    return res;
+  };
+  /** Who a call was made as, in plain words: no login, an automation, or a user with a role. */
+  async function whoIs(authorization) {
+    if (!authorization) return 'with no login';
+    const id = auth.verify(String(authorization).replace(/^Bearer\s+/i, ''));
+    if (!id) return 'with an invalid login';
+    if (serviceUser && String(id) === String(serviceUser.id)) return 'by an automation';
+    const { rows } = await pool.query("SELECT data->>'email' e, data->>'role' r FROM public.records WHERE entity = 'User' AND id = $1", [String(id)]);
+    const ROLE = { user: 'sales rep', admin: 'admin', finance: 'finance', scheduling: 'scheduling', project_manager: 'project manager', po_orderer: 'purchasing', sales_manager: 'sales manager', subcontractor: 'subcontractor', contract_admin: 'contract admin', data_admin: 'data admin' };
+    return rows[0] ? `as ${ROLE[rows[0].r] || rows[0].r || 'a user'} (${rows[0].e})` : 'as a signed-in user';
+  }
+  /** A sign-in token for the LOCAL app (fake data) for one of the fake test accounts, or null. */
+  async function localLoginToken(email) {
+    const { rows } = await pool.query("SELECT id FROM public.records WHERE entity = 'User' AND lower(data->>'email') = lower($1)", [email]);
+    return rows[0] ? auth.mint(rows[0].id) : null;
+  }
   const originalInvoker = env.realInvoker;
   env.realInvoker = (target, payload, scope) => {
     called.add(target);
@@ -157,6 +182,9 @@ export async function startPlatform({ log = () => {} } = {}) {
     pool, store, env, runner,
     // Bearer header for calling a function as a given user id (a signed-in user).
     authFor(userId) { return 'Bearer ' + auth.mint(userId); },
+    setCallHook(fn) { callHook = typeof fn === 'function' ? fn : null; },
+    whoIs,
+    localLoginToken,
     get serviceUser() { return serviceUser; },
     coverage: { called, take() { const out = [...called]; called.clear(); return out; } },
     inbox,

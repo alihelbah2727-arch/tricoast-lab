@@ -156,58 +156,108 @@ async function pageOf(pool, entity, id, data) {
 }
 
 /**
- * A picture-taker for one reproduce run.
+ * A picture-taker for one "Run this test" run.
  *  snap('before'): the stage's list page plus the page of every record that already exists
  *                  (taken right before the test's first call into the app).
+ *  step(caption):  after a step of the test: the page of the record the step changed, and the
+ *                  stage's list page. Only screens that look different from their last picture
+ *                  are kept (if none does, one is kept and marked "no change on screen").
  *  snap('after'):  the same pages again plus the pages of records the steps created or changed.
- *  snap(label, path): one extra picture part-way through.
- * result() pairs the pictures by page and keeps the pairs where something changed.
+ *  snap(label, path, caption): one extra picture the test asks for itself.
+ * Every picture is also reported through onShot (to follow the run live) and kept, in the
+ * order taken, in result().timeline.
+ * result() pairs the before/after pictures by page and keeps the pairs where something changed;
+ * when nothing changed, the pages looked at are returned in "same" so there is still a screen to look at.
  */
-export function snapper(key, appPath, pool) {
+export function snapper(key, appPath, pool, { onShot = () => {}, maxSteps = 12 } = {}) {
   const dirKey = String(key).replace(/[^\w-]/g, '_');
-  const pages = new Map(); // path -> { path, title, rank, before, after, steps: [] }
-  let enabled = true, skipped = null, since = null;
+  const pages = new Map(); // path -> { path, title, rank, before, after, steps: [], lastLines }
+  const timeline = [];
+  let enabled = true, skipped = null, since = null, last = null, lastRecordPage = null, stepN = 0, chain = Promise.resolve();
   const slug = (p) => p.replace(/[^\w]+/g, '_').replace(/^_|_$/g, '').slice(0, 30) || 'home';
   const add = (pg) => { if (pg && !pages.has(pg.path)) pages.set(pg.path, { ...pg, steps: [] }); return pages.get(pg?.path); };
+  const stagePage = () => add({ path: appPath, title: 'Stage page', rank: 3 });
+  // The page TEXT with clock times and "x minutes ago" removed: a blinking cursor or a clock is not a change.
+  const lines = (shot) => String(shot?.text || '').replace(/\b\d{1,2}:\d{2}(:\d{2})?\s*([AaPp]\.?[Mm]\.?)?/g, '')
+    .replace(/\b(just now|\d+\s+(seconds?|minutes?|mins?|hours?)\s+ago|less than a minute ago|a minute ago|about \d+ hours? ago)\b/gi, '')
+    .split('\n').map((x) => x.replace(/\s+/g, ' ').trim()).filter((x) => x.length > 1);
+  const sameText = (a, b) => a && b && a.length === b.length && a.every((l, i) => l === b[i]);
+  const keep = (pg, shot, caption, extra = {}) => {
+    if (!shot) return;
+    if (!shot.error) pg.lastLines = lines(shot);
+    const { text, ...pic } = shot;
+    const e = { ...pic, title: pg.title, caption: caption || '', ...extra };
+    timeline.push(e);
+    try { onShot(e); } catch { /* following a run never breaks it */ }
+  };
   async function recordPages(where, params) {
     const { rows } = await pool.query(`SELECT entity, id, data FROM public.records WHERE ${where} ORDER BY seq DESC LIMIT 40`, params);
     const out = [];
     for (const r of rows) { const pg = await pageOf(pool, r.entity, r.id, r.data || {}); if (pg && !out.some((x) => x.path === pg.path)) out.push(pg); }
     return out.sort((a, b) => a.rank - b.rank).slice(0, 3);
   }
+  const nowMark = async () => { const { rows: [n] } = await pool.query('SELECT now() AS t, coalesce(max(seq), 0)::bigint AS s FROM public.records'); return { t: n.t, s: n.s }; };
+  const changedSince = (m) => recordPages(`entity <> ALL($1) AND (seq > $2 OR updated_date >= $3)`, [[...IGNORE], m.s, m.t]);
+  // One picture-taking job at a time, in the order asked (two calls can finish at the same moment).
+  const queued = (fn) => (chain = chain.then(fn, fn).catch((err) => { skipped = skipped || 'Pictures could not be taken: ' + String(err?.message || err).slice(0, 200); }));
   return {
     async start() {
       if (!(await appRunning())) { enabled = false; skipped = 'The Tri Coast app (127.0.0.1:5173) is not running, so no pictures were taken. Start it and run the issue again.'; return; }
       fs.rmSync(path.join(SNAP_DIR, dirKey), { recursive: true, force: true }); // never show a stale picture
     },
-    snap: async (label, pagePath) => {
+    snap: (label, pagePath, caption) => queued(async () => {
       if (!enabled) return;
-      try {
-        if (label === 'before') {
-          const { rows: [n] } = await pool.query('SELECT now() AS t, coalesce(max(seq), 0)::bigint AS s FROM public.records');
-          since = { t: n.t, s: n.s };
-          pages.clear();
-          add({ path: appPath, title: 'Stage page', rank: 3 });
-          for (const pg of await recordPages(`entity <> ALL($1)`, [[...IGNORE]])) add(pg);
-          await signedIn();
-          await Promise.all([...pages.values()].map(async (pg) => { pg.before = await capture(key, 'before', pg.path, `before-${slug(pg.path)}`); }));
-        } else if (label === 'after') {
-          if (since) for (const pg of await recordPages(`entity <> ALL($1) AND (seq > $2 OR updated_date >= $3)`, [[...IGNORE], since.s, since.t])) add(pg);
-          else add({ path: appPath, title: 'Stage page', rank: 3 });
-          await signedIn();
-          await Promise.all([...pages.values()].slice(0, 5).map(async (pg) => { pg.after = await capture(key, 'after', pg.path, `after-${slug(pg.path)}`); }));
-        } else {
-          const pg = add({ path: pagePath || appPath, title: pagePath || 'Stage page', rank: 2 });
-          pg.steps.push(await capture(key, label, pg.path, `${label}-${slug(pg.path)}`));
+      if (label === 'before') {
+        since = await nowMark(); last = since;
+        pages.clear();
+        stagePage();
+        for (const pg of await recordPages(`entity <> ALL($1)`, [[...IGNORE]])) add(pg);
+        lastRecordPage = [...pages.values()].find((p) => p.rank === 1) || null;
+        await signedIn();
+        await Promise.all([...pages.values()].map(async (pg) => { pg.before = await capture(key, 'before', pg.path, `before-${slug(pg.path)}`); }));
+        for (const pg of [...pages.values()].sort((x, y) => x.rank - y.rank)) keep(pg, pg.before, 'Before the first step: the records the test starts from');
+      } else if (label === 'after') {
+        if (since) for (const pg of await changedSince(since)) add(pg);
+        else stagePage();
+        await signedIn();
+        const list = [...pages.values()].slice(0, 5);
+        await Promise.all(list.map(async (pg) => { pg.after = await capture(key, 'after', pg.path, `after-${slug(pg.path)}`); }));
+        for (const pg of list.sort((x, y) => x.rank - y.rank)) {
+          // the end state of a page is worth a place in the timeline only if it differs from its last picture
+          if (pg.after && !pg.after.error && sameText(pg.lastLines, lines(pg.after))) { pg.lastLines = lines(pg.after); continue; }
+          keep(pg, pg.after, 'When the steps finished');
         }
-      } catch (err) { skipped = 'Pictures could not be taken: ' + String(err?.message || err).slice(0, 200); }
-    },
+      } else {
+        const pg = add({ path: pagePath || appPath, title: pagePath ? (pages.get(pagePath)?.title || pagePath) : 'Stage page', rank: 2 });
+        await signedIn();
+        const shot = await capture(key, label, pg.path, `${String(label).replace(/[^\w]+/g, "_").slice(0, 30)}-${slug(pg.path)}`);
+        pg.steps.push(shot);
+        keep(pg, { ...shot, label }, caption || label);
+      }
+    }),
+    /** After one step of the test (a call into the app): photograph what the step changed. */
+    step: (caption) => queued(async () => {
+      if (!enabled || !since || stepN >= maxSteps) return;
+      const changed = await changedSince(last);
+      last = await nowMark();
+      const rec = changed.find((p) => p.rank === 1) || lastRecordPage || changed[0] || null;
+      if (rec && rec.rank === 1) lastRecordPage = rec;
+      const want = [rec && add(rec), stagePage()].filter((p, i, arr) => p && arr.indexOf(p) === i);
+      stepN += 1;
+      await signedIn();
+      const shots = await Promise.all(want.map((pg) => capture(key, `step ${stepN}`, pg.path, `step${stepN}-${slug(pg.path)}`)));
+      let kept = 0;
+      want.forEach((pg, i) => {
+        const shot = shots[i];
+        if (shot.error || sameText(pg.lastLines, lines(shot))) return;
+        pg.steps.push(shot); keep(pg, shot, caption); kept += 1;
+      });
+      // nothing looks different: still show where the job stands, and say so
+      if (!kept && want[0] && !shots[0].error) { want[0].steps.push(shots[0]); keep(want[0], shots[0], caption, { same: true }); }
+    }),
+    /** Wait for pictures still being taken. */
+    idle: () => chain,
     result() {
-      // Compare the page TEXT (clock times and "x minutes ago" removed), not the pixels:
-      // a blinking cursor or a clock would otherwise count as a change.
-      const lines = (s) => String(s?.text || '').replace(/\b\d{1,2}:\d{2}(:\d{2})?\s*([AaPp]\.?[Mm]\.?)?/g, '')
-        .replace(/\b(just now|\d+\s+(seconds?|minutes?|mins?|hours?)\s+ago|less than a minute ago|a minute ago|about \d+ hours? ago)\b/gi, '')
-        .split('\n').map((x) => x.replace(/\s+/g, ' ').trim()).filter((x) => x.length > 1);
       const diff = (a, b) => {
         const left = new Map(); for (const l of a) left.set(l, (left.get(l) || 0) + 1);
         const added = []; for (const l of b) { if (left.get(l)) left.set(l, left.get(l) - 1); else added.push(l); }
@@ -216,15 +266,18 @@ export function snapper(key, appPath, pool) {
       };
       const pairs = [...pages.values()].filter((p) => p.after || p.steps.length).map((p) => {
         const d = p.before && p.after && !p.before.error && !p.after.error ? diff(lines(p.before), lines(p.after)) : null;
-        const state = !p.before ? 'new' : d && !d.added.length && !d.removed.length && !p.steps.length ? 'same' : 'changed';
+        const state = !p.before ? 'new' : d && !d.added.length && !d.removed.length ? 'same' : 'changed';
+        const ends = [p.before && { ...p.before, label: 'before' }, p.after && { ...p.after, label: 'after' }].filter(Boolean);
         return {
           path: p.path, title: p.title, rank: p.rank, state,
           added: d ? d.added.slice(0, 8) : [], removed: d ? d.removed.slice(0, 8) : [], more: d ? Math.max(0, d.added.length + d.removed.length - 16) : 0,
-          shots: [p.before && { ...p.before, label: 'before' }, ...p.steps, p.after && { ...p.after, label: 'after' }].filter(Boolean).map(({ text, ...s }) => s),
+          shots: (ends.length ? ends : p.steps.slice(-1)).map(({ text, ...x }) => x),
         };
       });
       const changed = pairs.filter((p) => p.state !== 'same').sort((a, b) => (a.state === 'changed' ? 0 : 1) - (b.state === 'changed' ? 0 : 1) || a.rank - b.rank);
-      return { page: appPath, skipped, pairs: changed.slice(0, 3), unchanged: !skipped && !changed.length, looked: pairs.map((p) => p.path) };
+      // Pages that look the same before and after: one picture each (the end state), so there is still a screen to look at.
+      const same = pairs.filter((p) => p.state === 'same').sort((a, b) => a.rank - b.rank).slice(0, 2).map((p) => ({ ...p, shots: p.shots.slice(-1) }));
+      return { page: appPath, skipped, pairs: changed.slice(0, 3), same: changed.length ? [] : same, unchanged: !skipped && !changed.length, looked: pairs.map((p) => p.path), timeline };
     },
   };
 }

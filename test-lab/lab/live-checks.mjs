@@ -8,6 +8,7 @@
 // Each rule below was checked against the app code (Dec 6 accuracy review): the code
 // reference is next to the rule.
 
+import { cachedAll, cachedChildren } from './live-cache.mjs';
 import { LIVE_APP } from './live.mjs';
 
 const SOLD = new Set(['Sold', 'Sold Paid in Full']);
@@ -29,10 +30,16 @@ const isId = (v) => /^[a-f0-9]{24}$/.test(String(v || ''));
  * Data loaders shared by the checks of one run (each data type is read once).
  * `since` (YYYY-MM-DD) limits the big tables to records created from that date.
  */
-function loaders(s, since, progress) {
+function loaders(s, since, progress, { full = false, report = () => {} } = {}) {
   const cache = {};
   const from = since ? { created_date: { $gte: since } } : undefined;
-  const load = (key, entity, fields, query) => (cache[key] ||= s.all(entity, { fields, query, sort: '-created_date', max: 20000, onPage: (n) => progress(`${entity}: ${n} read`) }));
+  // Without a from date, each kind of data comes from the local copy, brought up to date with only
+  // what changed on live since the last read (lab/live-cache.mjs). With a from date, live is read directly.
+  const onPage = (entity) => (n) => progress(`${entity}: ${n} read`);
+  const load = (key, entity, fields, query, opts = {}) => (cache[key] ||= since
+    ? s.all(entity, { fields, query, sort: '-created_date', max: 20000, onPage: onPage(entity) })
+    : cachedAll(s, entity, entity, fields, { query, full, report, onPage: onPage(entity), ...opts }));
+  const day90 = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
   return {
     // failed_entities = names of data types (no personal data); the free-text "notes" are not read
     backups: () => load('backups', 'BackupRun', ['id', 'created_date', 'status', 'trigger', 'run_date', 'started_at', 'completed_at', 'verified', 'entities_failed', 'failed_entities', 'count_mismatches', 'missing_object_count', 'size_mismatch_count', 'extra_object_count']),
@@ -41,12 +48,13 @@ function loaders(s, since, progress) {
     reports: () => load('reports', 'QuoteReport', ['id', 'quote_id', 'created_date', 'payment_1_amount', 'payment_2_amount', 'payment_3_amount', 'payment_1_verified', 'payment_2_verified', 'payment_3_verified', 'commission_billed_1', 'commission_billed_2', 'commission_billed_3', 'commission_billed_1_date', 'commission_billed_2_date', 'commission_billed_3_date'], from),
     allReports: () => load('allReports', 'QuoteReport', ['id', 'quote_id', 'payment_1_verified', 'payment_2_verified', 'payment_3_verified', 'commission_billed_1', 'commission_billed_2', 'commission_billed_3', 'commission_billed_1_date', 'commission_billed_2_date', 'commission_billed_3_date']),
     // email log is big (12,000+): the last 90 days unless a from date is given
-    emails: () => load('emails', 'EmailLog', ['id', 'created_date', 'type', 'status', 'direction', 'sent_at', 'quote_id'], { created_date: { $gte: since || new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10) } }),
+    emails: () => load('emails', 'EmailLog', ['id', 'created_date', 'type', 'status', 'direction', 'sent_at', 'quote_id'], { created_date: { $gte: since || day90 } }, { base: 'last-90-days', keep: (x) => String(x.created_date || '') >= day90 }),
     aiLogs: () => load('aiLogs', 'AICallLog', ['id', 'created_date', 'lead_id', 'call_status', 'duration_seconds', 'qualification_outcome', 'start_time', 'end_time', 'webhook_event_id']),
     aiQueue: () => load('aiQueue', 'AICallQueue', ['id', 'created_date', 'lead_id', 'status', 'locked_at', 'last_contacted_at', 'attempts']),
     orders: () => load('orders', 'MaterialOrder', ['id', 'created_date', 'quote_id', 'order_number', 'status', 'po_status', 'approval_status', 'total_amount', 'order_date']),
     /** Line totals (total_allowance) of the given orders: read in batches of 40 order ids. */
     orderLines: async (orderIds) => {
+      if (!since) return cachedChildren(s, 'MaterialOrderLines', 'MaterialLineItem', ['id', 'material_order_id', 'total_allowance'], 'material_order_id', orderIds.filter(isId), { full, report, onPage: onPage('MaterialLineItem') });
       const ids = orderIds.filter(isId), out = [];
       for (let i = 0; i < ids.length; i += 40) {
         const { items } = await s.all('MaterialLineItem', { fields: ['id', 'material_order_id', 'total_allowance'], query: { material_order_id: { $in: ids.slice(i, i + 40) } }, max: 5000, onPage: (n) => progress(`MaterialLineItem: ${out.length + n} read`) });
@@ -464,8 +472,10 @@ export function recentOf(rows) {
 }
 
 /** Run the checks; `onStep(text)` reports progress. Each check's error is kept, the others still run. */
-export async function runChecks(s, { since = '', ids = null, onStep = () => {} } = {}) {
-  const d = loaders(s, since, (t) => onStep(t));
+export async function runChecks(s, { since = '', ids = null, onStep = () => {}, full = false } = {}) {
+  // how each kind of data was read this run: from the copy as it was, the copy plus changes, or everything
+  const reads = [];
+  const d = loaders(s, since, (t) => onStep(t), { full, report: (i) => { const k = reads.findIndex((x) => x.name === i.name); if (k < 0) reads.push(i); else if (i.mode !== 'copy') reads[k] = { ...i, requests: i.requests + reads[k].requests }; } });
   d.since = since;
   const out = [];
   for (const c of CHECKS.filter((x) => !ids || ids.includes(x.id))) {
@@ -480,5 +490,6 @@ export async function runChecks(s, { since = '', ids = null, onStep = () => {} }
       out.push({ id: c.id, title: c.title, finding: c.finding, status: 'error', error: err.message, rows: [], cols: c.cols, ms: Date.now() - t0, requests: s.stats.requests - r0 });
     }
   }
+  out.reads = reads;
   return out;
 }

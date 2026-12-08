@@ -30,6 +30,7 @@ import { scanCode, saveScan, listScans, getScan, compareScans } from './lab/perf
 import { fixList, proofJob, lastProof, startProof } from './lab/fix-proof.mjs';
 import { repairPlan, repairCounts, planCsv } from './lab/repair-plan.mjs';
 import { issueCards } from './lab/issues.mjs';
+import { liveAnswer } from './lab/live-links.mjs';
 import { notesSummary, getThread, jobThreads, addEntry, deleteEntry } from './lab/notes.mjs';
 import { liveStatus, startConnectionTest, startChecks, lastChecks, stopLive, startFlow, savedFlow, startInventory, lastInventory } from './lab/live-monitor.mjs';
 
@@ -42,6 +43,7 @@ const platform = await startPlatform({ log: (l) => { if (!/^\[http\]/.test(l)) c
 const A = createActions(platform);
 
 let busy = false;
+const LOCAL_APP = 'http://127.0.0.1:5173', LOCAL_APP_LOGIN = 'admin1@example.test';
 async function exclusive(fn) {
   if (busy) throw Object.assign(new Error('Another run is in progress. Wait for it to finish.'), { status: 409 });
   busy = true;
@@ -136,19 +138,44 @@ function readGlossary() {
 // Stage files are re-read when they change, so new test cases appear without a restart.
 const stagesNow = () => loadStages((l) => console.log(l));
 
+// ---- "Run this test", followed live.
+// repro = the run in progress (or the last one). The page polls it (GET /api/reproduce/progress)
+// and shows each step and each picture of the local app as they happen.
+let repro = null;
+const reproSay = (text, extra = {}) => { if (repro && repro.events.length < 400) repro.events.push({ at: new Date().toISOString(), text: String(text ?? '').slice(0, 300), ...extra }); };
+
 // One issue, left in the test database so it can be seen in the app.
 // With pictures on (the default), the app pages of the records the test works on are
-// photographed right before its first step ("before") and when it is done ("after");
-// see lab/snapshots.mjs.
-async function reproduce({ id, stage, pictures = true }) {
+// photographed right before its first step ("before"), after every call the test makes
+// into the app (the screens that changed), and when it is done ("after"); see lab/snapshots.mjs.
+async function reproduce(b) {
+  repro = { id: b.id, stage: b.stage || 'leads', startedAt: new Date().toISOString(), running: true, events: [] };
+  try { return await reproduceRun(b); }
+  catch (err) { reproSay('The test could not run: ' + String(err?.message || err).slice(0, 200), { failed: true }); throw err; }
+  finally { platform.setCallHook(null); repro.running = false; repro.finishedAt = new Date().toISOString(); }
+}
+async function reproduceRun({ id, stage, pictures = true }) {
   const entry = stage && stage !== 'leads' ? null : LEAD_CATALOG.find((x) => x.id === id);
   const withPictures = async (key, appPath, run) => {
-    if (!pictures) return run(null);
-    const s = snapper(key, appPath, platform.pool);
-    await s.start();
-    const result = await run(s.snap);
-    if (result && result.result !== 'Test error') await s.snap('after');
-    if (result) result.snapshots = s.result();
+    const s = pictures ? snapper(key, appPath, platform.pool, { onShot: (e) => reproSay(e.caption || e.label, { shot: e.error ? null : e.file, path: e.path, title: e.title, label: e.label, ...(e.same ? { same: true } : {}), ...(e.error ? { error: e.error } : {}) }) }) : null;
+    reproSay('The test database is emptied and set up again: stores, sales reps and lead types (fake data only).');
+    if (s) await s.start();
+    // After every call the test makes into the app: say what ran, then photograph what it changed.
+    platform.setCallHook(async (c) => {
+      const who = await platform.whoIs(c.authorization).catch(() => '');
+      const how = c.status < 300 ? 'it answered OK' : c.status < 500 ? `it refused (HTTP ${c.status})` : `it failed (HTTP ${c.status})`;
+      const text = `The app ran “${c.name}” ${who}: ${how}.`;
+      reproSay(text, { call: c.name, status: c.status });
+      if (s) await s.step(text);
+    });
+    const result = await run(s ? s.snap : null);
+    platform.setCallHook(null);
+    if (s) {
+      await s.idle();
+      if (result && result.result !== 'Test error') await s.snap('after');
+      if (result) result.snapshots = s.result();
+    }
+    if (result) { reproSay(`Finished: ${result.result}.`, { done: true, result: result.result, headline: String(result.flow?.headline || result.title || '').slice(0, 280) }); result.runLog = repro.events.slice(); }
     return result;
   };
   if (!entry) {
@@ -157,7 +184,7 @@ async function reproduce({ id, stage, pictures = true }) {
       if (!c) continue;
       if (c.sonnet && !sonnetAvailable()) throw Object.assign(new Error('Claude Code was not found, so the real-AI issues cannot run. Set it up in 🤖 AI account.'), { status: 400 });
       const result = await withPictures(`${st.key}:${id}`, c.appPath || st.appPath || '/', async (snap) =>
-        (await runStage(st, A, platform, { ids: [id], withSonnet: Boolean(c.sonnet), resetAfter: false, snap, log: (l) => console.log(l) }))[0]);
+        (await runStage(st, A, platform, { ids: [id], withSonnet: Boolean(c.sonnet), resetAfter: false, snap, say: reproSay, log: (l) => console.log(l) }))[0]);
       record(st.key, [result]);
       return { result };
     }
@@ -195,6 +222,17 @@ const server = http.createServer(async (req, res) => {
       if (!/^[\w.-]+\.html$/.test(name) || !fs.existsSync(file)) return send(res, 404, { error: 'report not found' });
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       return res.end(fs.readFileSync(file));
+    }
+    if (req.method === 'GET' && url.pathname === '/open-app') {
+      // Only ever the local copy on fake data (127.0.0.1:5173), as the fake admin the pictures use.
+      const p = String(url.searchParams.get('path') || '/');
+      const safe = /^\/(?!\/)[\w\-./?=&%]*$/.test(p) && !/[?&](access_token|from_url|app_id|app_base_url)=/i.test(p) ? p : '/';
+      let token = null;
+      try { token = await platform.localLoginToken(LOCAL_APP_LOGIN); } catch { /* open without signing in */ }
+      const to = new URL(LOCAL_APP + safe);
+      if (token) to.searchParams.set('access_token', token);
+      res.writeHead(302, { Location: to.toString(), 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+      return res.end();
     }
     if (req.method === 'GET' && url.pathname.startsWith('/snapshots/')) {
       // results/snapshots/<test key>/<label>.png (pictures of the local app, fake data only)
@@ -283,6 +321,8 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'GET' && url.pathname === '/api/live') return send(res, 200, liveStatus());
       if (req.method === 'GET' && url.pathname === '/api/live/checks/last') return send(res, 200, { run: lastChecks() });
       // 🛠 repair plan of one check, from the last saved run (nothing is read from or written to live)
+      // 🩺 one test: is its problem in the live data? (read from saved check runs; contacts nothing)
+      if (req.method === 'GET' && url.pathname === '/api/live/for-test') return send(res, 200, { answer: liveAnswer(String(url.searchParams.get('key') || '')), token: liveStatus().token, job: liveStatus().job });
       if (req.method === 'GET' && url.pathname === '/api/live/repair') {
         const run = lastChecks();
         if (!run) return send(res, 404, { error: 'No checks run yet.' });
@@ -323,7 +363,7 @@ const server = http.createServer(async (req, res) => {
         const node = lb.node && typeof lb.node.stage === 'string' && Number.isInteger(lb.node.index) ? lb.node : null;
         return send(res, 200, await askAboutJob({ flow, node, tests, question: lb.question, history: Array.isArray(lb.history) ? lb.history : [] }));
       }
-      if (url.pathname === '/api/live/checks') return send(res, 200, { job: startChecks({ since: String(lb.since || ''), ids: Array.isArray(lb.ids) ? lb.ids : null }) });
+      if (url.pathname === '/api/live/checks') return send(res, 200, { job: startChecks({ since: String(lb.since || ''), ids: Array.isArray(lb.ids) ? lb.ids : null, full: lb.full === true }) });
       if (url.pathname === '/api/live/stop') { stopLive(); return send(res, 200, { job: liveStatus().job }); }
       return send(res, 404, { error: 'Unknown.' });
     }
@@ -450,6 +490,8 @@ const server = http.createServer(async (req, res) => {
       const b = await readJson(req);
       return send(res, 200, await exclusive(() => sendLeadEmail(b)));
     }
+    // What "Run this test" is doing right now (or did last): steps and pictures, for the live view.
+    if (req.method === 'GET' && url.pathname === '/api/reproduce/progress') return send(res, 200, { run: repro });
     if (req.method === 'POST' && url.pathname === '/api/reproduce') {
       const b = await readJson(req);
       return send(res, 200, await exclusive(() => reproduce(b)));
