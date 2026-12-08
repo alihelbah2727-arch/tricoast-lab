@@ -1151,7 +1151,7 @@
   .ipop .mon-steps { margin:8px 0; }
   .ipop .mon-steps li { padding:6px 10px; }
   .ipop .btn { margin-top:6px; }
-  .mon-bar { display:flex; align-items:center; gap:14px 22px; flex-wrap:wrap; padding:14px 20px; border-top:4px solid var(--mon); }
+  .mon-bar { display:flex; align-items:center; gap:8px 18px; flex-wrap:wrap; padding:9px 16px; border-top:4px solid var(--mon); }
   .mon-title { display:flex; align-items:center; gap:10px; margin-right:auto; }
   .mon-title h1 { margin:0; font-size:20px; }
   .mon-title .live-badge { margin:0; }
@@ -1166,6 +1166,11 @@
   .mon-progress { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:14px; padding:10px 16px; border-radius:12px; background:var(--mon-soft); border:1px solid var(--mon); font-size:13.5px; }
   .mon-progress .btn { margin-left:auto; }
   #monView > .ai-msg { margin-top:14px; }
+  .mon-sum { display:flex; flex-wrap:wrap; gap:6px 22px; margin:12px 4px; font-size:14px; color:var(--muted); } .mon-sum b { color:var(--ink); font-variant-numeric:tabular-nums; }
+  .mon-sum .bad b { color:var(--bad); } .mon-sum .ok b { color:var(--ok); } .mon-sum .warn b { color:var(--warn); }
+  .mon-asof { font-size:13px; color:var(--muted); white-space:nowrap; } .mon-asof b { color:var(--ink); }
+  .mon-bar .mon-ctl select { width:auto; padding:5px 8px; }
+  .mon-from { display:inline-flex; align-items:center; gap:8px; margin-left:10px; font-size:13px; font-weight:600; } .mon-from input { width:auto; padding:4px 8px; }
   .mon-tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:14px; margin:18px 0; }
   .mon-tile { display:flex; flex-direction:column; gap:2px; padding:14px 18px; border-radius:14px; background:var(--surface); border:1px solid var(--line); box-shadow:var(--shadow); }
   .mon-tile b { font-size:28px; line-height:1.15; font-variant-numeric:tabular-nums; color:var(--ink); }
@@ -3582,31 +3587,30 @@ function renderMonitor() {
     ${runningConn ? steps(j.steps || []) : `<button class="btn" data-mon="connect" ${!s.token || running ? 'disabled' : ''}>${conn ? 'Test the connection again' : 'Test the connection'}</button> <span class="hint">About 15 requests.</span>`}`;
 
   const about = `<b>What this page does</b><p>Read-only checks on the real Tri Coast system, to find real errors: backups, lead numbers, payment schedules and totals, contract value locks, emails, AI calls, material orders, commission and payouts (roles cannot be read with the token).</p><p>Only ids, dates, statuses, quote numbers and amounts are read: never names, emails, phones, addresses or notes. Results stay on this PC; only when you press Ask AI are a job's steps (dates, amounts, statuses, with ids replaced by placeholders) sent to Claude.</p><p class="hint">${(s.checksList || []).length} checks: ${(s.checksList || []).map((c) => esc(c.title)).join(' · ')}.</p>`;
-  const runInfo = `<b>Running the checks</b><p>Leave the date empty to check everything: about 170 requests, around 3 minutes, one request at a time. Emails are always the last 90 days only.</p><p>A date limits leads, payment schedules and emails to records created from that date (quicker; sold quotes without a schedule are then not counted). All other checks still read everything.</p>${run ? `<p class="hint">Last run ${esc(new Date(run.at).toLocaleString())}${run.since ? ` · records from ${esc(run.since)}` : ' · all records'} · ${monStats(run.stats)}${run.stopped ? ' · stopped early' : ''}</p>` : ''}`;
+  const connOk = s.token && conn?.ok;
+  const auto = monAuto();
+  const moreInfo = `<b>Updating from live</b><p><b>↻ Update from live</b> fetches only the records created or changed on live since the last update, then runs every check again on the copy kept on this PC. Read-only, one request at a time. Emails are the last 90 days only.</p><p><b>Auto</b> does the same by itself at the interval you pick, while this Test Lab page is open in the browser. Off by default.</p>${run ? `<p class="hint">Last update ${esc(new Date(run.at).toLocaleString())} · ${monStats(run.stats)}${run.stopped ? ' · stopped early' : ''}</p>` : ''}
+    <p><button class="btn" data-mon="checks-full" ${!s.token || running ? 'disabled' : ''}>Read everything again</button> <span class="hint">Ignores the copy and reads all of live again (about 190 requests, a few minutes). Only needed if something looks wrong.</span></p><hr>${connInfo}`;
 
   let h = `<div class="card mon-bar">
     <div class="mon-title"><span class="live-badge">LIVE · read-only</span><h1>🩺 Live monitor</h1>${info('about', about)}</div>
     <div class="mon-find"><input id="flowFind" type="search" placeholder="Quote or lead number" autocomplete="off" spellcheck="false"><button class="btn" data-flow-find title="Show the whole job as a flow chart">📜 Find a job</button></div>
-    <div class="mon-conn"><span class="mon-pill p-${pill[0]}"><i></i>${pill[1]}</span>${info('conn', connInfo, { right: true, label: 'Connection details' })}</div>
-    <div class="mon-ctl"><label>From <input type="date" id="monSince" value="${esc(mon.since || '')}" ${running ? 'disabled' : ''} title="Optional: limits leads, payment schedules and emails to records created from this date"></label>
-      ${runningChecks ? '<button class="btn" data-mon="stop">■ Stop</button>' : `<button class="btn primary" data-mon="checks" ${!s.token || running ? 'disabled' : ''} title="Uses the copy of the live data kept on this PC and fetches only what changed on live since the last read">▶ Run all checks</button><button class="btn" data-mon="checks-full" ${!s.token || running ? 'disabled' : ''} title="Ignore the copy on this PC and read everything from live again (about 190 requests, a few minutes). Needed only if something looks wrong.">↻ Read everything again</button>`}${info('run', runInfo, { right: true, label: 'About running the checks' })}</div>
+    <div class="mon-ctl">${connOk ? '' : `<span class="mon-pill p-${pill[0]}"><i></i>${pill[1]}</span>`}
+      ${run ? `<span class="mon-asof" title="When the data below was last brought up to date from live">Data as of <b>${esc(new Date(run.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}</b></span>` : ''}
+      ${runningChecks ? '<button class="btn" data-mon="stop">■ Stop</button>' : `<button class="btn primary" data-mon="checks" ${!s.token || running ? 'disabled' : ''} title="Fetch what is new or changed on live since the last update, then check it. Read-only.">↻ Update from live</button>`}
+      <label title="Update by itself while this page is open">Auto <select id="monAuto">${[[0, 'Off'], [30, '30 min'], [60, '1 hour'], [240, '4 hours']].map(([m, t]) => `<option value="${m}" ${auto === m ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      ${info('run', moreInfo, { right: true, label: 'More: read everything again, connection' })}</div>
   </div>`;
   if (mon.err) h += `<div class="ai-msg ai-bad">${esc(mon.err)}</div>`;
   if (running) h += `<div class="mon-progress"><b>${esc(j.step || 'Working')}…</b><span>${monStats(j.stats)}</span>${runningConn ? '<button class="btn" data-mon="stop">■ Stop</button>' : ''}</div>`;
 
-  if (!run) { el.innerHTML = h + `<div class="card pad mon-empty">${s.lastChecks ? 'Loading the last results…' : 'No checks run yet. Press <b>▶ Run all checks</b>.'}</div>` + renderInventory(s); return; }
+  if (!run) { el.innerHTML = h + `<div class="card pad mon-empty">${s.lastChecks ? 'Loading the last results…' : 'Nothing read from live yet. Press <b>↻ Update from live</b>.'}</div>` + renderInventory(s); return; }
 
   // Summary tiles.
   const checks = run.checks || [];
   const failing = checks.filter((c) => c.status === 'fail').length, unknown = checks.filter((c) => c.status === 'error').length;
   const problems = checks.reduce((n, c) => n + (c.failed || 0), 0), checked = checks.reduce((n, c) => n + (c.checked || 0), 0);
-  h += `<div class="mon-tiles">
-    <div class="mon-tile ${failing ? 't-bad' : 't-ok'}"><b>${failing}<small> of ${checks.length}</small></b><span>checks failing</span></div>
-    <div class="mon-tile ${problems ? 't-bad' : 't-ok'}"><b>${problems.toLocaleString()}</b><span>problems found (rows; one record can appear in two checks)</span></div>
-    <div class="mon-tile"><b>${checked.toLocaleString()}</b><span>rows checked (all checks together)</span></div>
-    <div class="mon-tile ${unknown ? 't-warn' : ''}"><b>${unknown}</b><span>could not check</span></div>
-    <div class="mon-tile"><b class="mon-date">${esc(new Date(run.at).toLocaleDateString())}</b><span>last run · ${esc(new Date(run.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}${run.since ? ` · from ${esc(run.since)}` : ''}</span></div>
-  </div>`;
+  h += `<div class="mon-sum"><span class="${failing ? 'bad' : 'ok'}"><b>${failing}</b> of ${checks.length} checks failing</span><span class="${problems ? 'bad' : 'ok'}" title="Rows; one record can appear in two checks"><b>${problems.toLocaleString()}</b> problems</span>${unknown ? `<span class="warn"><b>${unknown}</b> could not check</span>` : ''}<span><b>${checked.toLocaleString()}</b> rows checked</span>${run.since ? `<span>records from ${esc(run.since)} only</span>` : ''}</div>`;
 
   // How the data was read: from the copy on this PC, the copy plus what changed on live, or everything.
   if (run.reads?.length) {
@@ -3779,12 +3783,15 @@ function flowWant(c, r) {
 }
 function renderCheckRows(c) {
   const f = mon.filter || 'fail';
-  const rows = c.rows.filter((r) => f === 'all' || r.result === f);
+  const rdate = (r) => { const d = r.when || r.created || r.date || r.started || ''; return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : ''; };
+  const dated = c.rows.some(rdate), from = dated ? (mon.from || '') : '';
+  const inFilter = c.rows.filter((r) => f === 'all' || r.result === f);
+  const rows = from ? inFilter.filter((r) => rdate(r) >= from) : inFilter;
   const shown = rows.slice(0, mon.limit || 100);
   const btn = (k, label, n) => `<button class="rf ${f === k ? 'on' : ''}" data-mon-filter="${k}">${label} (${n})</button>`;
-  let h = `<div class="mon-filters">${btn('fail', '✕ Failed', c.failed)}${c.info ? btn('info', 'ⓘ Notes', c.info) : ''}${btn('pass', '✓ Passed', c.passed)}${btn('all', 'All', c.checked)}${c.failed ? `<button class="rf ${f === 'repair' ? 'on' : ''}" data-mon-filter="repair" title="What a one-off repair of the failed records would change, and how to do it in the app">🛠 Repair plan</button>` : ''}${info('rows-' + c.id, '<b>The records</b><p>One row per record this check looked at. The ID is the record id in Base44 (not personal).</p><p><b>Open in live ↗</b> opens it in the real app (or the page it belongs to, e.g. its quote or lead): look only. Change nothing there from here: fixes go through GitHub.</p><p><b>🛠 Repair plan</b>: the fixes in the code only change what happens from now on. The plan lists each failed record, the change a one-off repair would make, and how to do it in the app. The lab never changes live.</p>', { label: 'About these records' })}</div>`;
+  let h = `<div class="mon-filters">${btn('fail', '✕ Failed', c.failed)}${c.info ? btn('info', 'ⓘ Notes', c.info) : ''}${btn('pass', '✓ Passed', c.passed)}${btn('all', 'All', c.checked)}${c.failed ? `<button class="rf ${f === 'repair' ? 'on' : ''}" data-mon-filter="repair" title="What a one-off repair of the failed records would change, and how to do it in the app">🛠 Repair plan</button>` : ''}${dated && f !== 'repair' ? `<label class="mon-from" title="Show only records dated from this day. A filter on what is shown: nothing is read from live.">From <input type="date" id="monFrom" value="${esc(from)}">${from ? `<span class="hint">${rows.length.toLocaleString()} of ${inFilter.length.toLocaleString()}</span><button class="rf" data-mon-fromclear>Clear</button>` : ''}</label>` : ''}${info('rows-' + c.id, '<b>The records</b><p>One row per record this check looked at. The ID is the record id in Base44 (not personal).</p><p><b>Open in live ↗</b> opens it in the real app (or the page it belongs to, e.g. its quote or lead): look only. Change nothing there from here: fixes go through GitHub.</p><p><b>🛠 Repair plan</b>: the fixes in the code only change what happens from now on. The plan lists each failed record, the change a one-off repair would make, and how to do it in the app. The lab never changes live.</p>', { label: 'About these records' })}</div>`;
   if (f === 'repair') return h + renderRepairPlan(c);
-  if (!rows.length) return h + `<p class="hint">${f === 'fail' ? 'Nothing failed.' : 'No records.'}</p>`;
+  if (!rows.length) return h + `<p class="hint">${from ? 'No records from that date.' : f === 'fail' ? 'Nothing failed.' : 'No records.'}</p>`;
   h += `<div class="rel-tablewrap"><table class="rel-table mon-rows"><thead><tr><th>Record ID</th><th>Result</th><th>Job flow</th><th>Why</th><th>Comments</th>${c.cols.map(([, l]) => `<th>${esc(l)}</th>`).join('')}<th></th></tr></thead><tbody>`;
   if (!inotes.sum) notesLoadSum().then(() => { if (area === 'monitor') renderMonitor(); });
   h += shown.map((r) => `<tr class="${r.result}"><td><code title="${esc(r.id)}">…${esc(String(r.id).slice(-8))}</code></td><td><span class="mon-res r-${r.result === 'pass' ? 'ok' : r.result === 'info' ? 'warn' : 'bad'}" ${r.result === 'info' ? 'title="A note: worth knowing (e.g. done on purpose by the app, old leftovers, or work the app still has to do). Not counted as a problem; see Why."' : ''}>${r.result === 'pass' ? '✓ Pass' : r.result === 'info' ? 'ⓘ Note' : '✕ Fail'}</span></td><td>${flowWant(c, r) ? `<button class="btn fv-open" data-flow-open='${esc(JSON.stringify(flowWant(c, r)))}' title="The whole job, start to finish, as a flow chart">📜 Flow</button>` : '<span class="hint" title="This record is not part of a job (no lead or quote)">not a job</span>'}</td><td>${esc(r.why || '')}</td><td class="note-col">${rowNoteCell(c, r)}</td>${c.cols.map(([k]) => `<td>${esc(String(r[k] ?? ''))}</td>`).join('')}<td class="mon-links">${r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">Open in live ↗</a>` : ''}</td></tr>${inotes.open === 'rec:' + r.id ? rowNoteEditor(c, r) : ''}`).join('');
@@ -4090,18 +4097,37 @@ document.addEventListener('click', async (e) => {
   const f = e.target.closest('[data-mon-filter]');
   if (f) { mon.filter = f.dataset.monFilter; mon.limit = 100; renderMonitor(); return; }
   if (e.target.closest('[data-mon-more]')) { mon.limit = (mon.limit || 100) + 100; renderMonitor(); return; }
+  if (e.target.closest('[data-mon-fromclear]')) { mon.from = ''; mon.limit = 100; renderMonitor(); return; }
   const b = e.target.closest('[data-mon]'); if (!b || b.disabled) return;
-  const since = $('#monSince')?.value || '';
   b.disabled = true;
   try {
     if (b.dataset.mon === 'connect') { await api('/api/live/connect', {}); }
-    if (b.dataset.mon === 'checks') { mon.since = since; await api('/api/live/checks', { since }); }
-    if (b.dataset.mon === 'checks-full') { mon.since = ''; await api('/api/live/checks', { since: '', full: true }); }
+    if (b.dataset.mon === 'checks') { await api('/api/live/checks', {}); }
+    if (b.dataset.mon === 'checks-full') { mon.info = null; await api('/api/live/checks', { full: true }); }
     if (b.dataset.mon === 'inventory') { await api('/api/live/inventory', {}); }
     if (b.dataset.mon === 'stop') { await api('/api/live/stop', {}); }
   } catch (err) { mon.err = err.message; }
   await monLoad(); renderMonitor(); monTrack();
 });
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'monFrom') { mon.from = e.target.value || ''; mon.limit = 100; renderMonitor(); }
+  if (e.target.id === 'monAuto') { store.set('lab-mon-auto', Number(e.target.value) || 0); }
+});
+// Auto update (off unless chosen): while this page is open, update from live when the data is older than the chosen interval.
+function monAuto() { const m = Number(store.get('lab-mon-auto')) || 0; return [30, 60, 240].includes(m) ? m : 0; }
+setInterval(async () => {
+  const mins = monAuto(); if (!mins || false) return;
+  try {
+    await monLoad();
+    const s = mon.status; if (!s?.token || s.job?.running) return;
+    const at = s.lastChecks?.at ? Date.parse(s.lastChecks.at) : 0;
+    if (Date.now() - at < mins * 60000) return;
+    if (mon.autoTried && Date.now() - mon.autoTried < mins * 60000) return; // a failed try is not repeated every minute
+    mon.autoTried = Date.now();
+    await api('/api/live/checks', {});
+    await monLoad(); if (area === 'monitor') renderMonitor(); monTrack();
+  } catch { /* the next tick tries again */ }
+}, 60000);
 // ---------------------------------------------------------------- presentation mode
 // Slides: one test each. Playlist saved in localStorage ('lab-present-list'): ["stage|id", ...].
 const pv = { list: [], i: 0, reveal: Infinity, busy: false };
